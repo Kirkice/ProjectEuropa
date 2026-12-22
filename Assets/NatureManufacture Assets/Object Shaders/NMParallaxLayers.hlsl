@@ -24,35 +24,42 @@ float4 BlendLightenLayers(float4 Base, float4 Blend, float Opacity)
 void ParallaxLayers(float Steps, float2 uv, float StartOffset, float OffsetScale, float3 viewTangent, float3 viewWorld,
                     float blend, bool isPlanar, UnityTexture2D ParalaxMapTex, out float4 Out)
 {
-    //float3 viewTG = isPlanar ? float3(float2(viewTangent.x, viewTangent.z), abs(viewTangent.y)) : viewTangent;
-    float3 viewTG = isPlanar ? float3(float2(viewWorld.x, viewWorld.z), abs(viewWorld.y)) : viewTangent;
+    float2 direction = isPlanar ? viewWorld.xz : viewTangent.xy;
+    float2 origin = uv + direction * (StartOffset * 0.01);
+    float2 layerOffset = direction * (OffsetScale * 0.01);
+    // Steps also defines the authored depth. Skip layers rather than shortening the ray.
+    float samples = min(Steps - 1.0, 24.0);
+    float fade = 1.0;
+#if defined(SHADER_STAGE_FRAGMENT)
+    float2 dx = ddx(uv);
+    float2 dy = ddy(uv);
+    float footprint = max(length(dx), length(dy));
+    float span = length(direction) * (abs(StartOffset) + abs(OffsetScale) * Steps) * 0.01;
+    float pixels = span / max(footprint, 1e-6);
+    fade = smoothstep(1.0, 4.0, pixels);
+    samples = min(samples, max(4.0, pixels));
+#endif
 
-    //float3 viewDirUV = normalize(float3(viewTG.xy, viewTG.z)); // * amplitude * 0.01
+    Out = 0;
+    if (samples <= 0 || fade == 0 || blend <= 0)
+        return;
 
-
-    float4 parallax = 0;
-    for (int j = 0; j < Steps; j++)
+    float stride = (Steps - 1.0) / samples;
+    // Preserve the accumulated blend weight when one sample replaces several layers.
+    float weight = 1.0 - pow(saturate(1.0 - blend), stride);
+    [loop]
+    for (int i = 0; i < samples; ++i)
     {
-        if (j == 0)
-            parallax = float4(0, 0, 0, 0);
-        else
-        {
-            float ratio = (float)j / Steps;
-            //float4 newParalax = (SAMPLE_TEXTURE2D(_ParalaxMap, sampler_ParalaxMap, uv + lerp(0, OffsetScale * 0.01, ratio) * viewTangent.xy) * lerp(1, 0, ratio));
-
-            float4 newParalax = SAMPLE_TEXTURE2D(ParalaxMapTex.tex, ParalaxMapTex.samplerstate,
-                                                 uv + j * OffsetScale * 0.01 * viewTG.xy + viewTG.xy * 0.01 *
-                                                 StartOffset);
-            //float4 newParalax = _ParalaxMap.Sample(SamplerParalax, uv + j * OffsetScale * 0.01 * viewTG.xy + viewTG.xy * 0.01 *   StartOffset);
-
-            newParalax = lerp(newParalax, float4(0, 0, 0, 0), ratio);
-
-
-            parallax = BlendLightenLayers(parallax, newParalax, blend);
-        }
+        float layer = 1.0 + i * stride;
+        float2 sampleUV = origin + layer * layerOffset;
+#if defined(SHADER_STAGE_FRAGMENT)
+        float4 value = SAMPLE_TEXTURE2D_GRAD(ParalaxMapTex.tex, ParalaxMapTex.samplerstate, sampleUV, dx, dy);
+#else
+        float4 value = SAMPLE_TEXTURE2D(ParalaxMapTex.tex, ParalaxMapTex.samplerstate, sampleUV);
+#endif
+        Out = BlendLightenLayers(Out, value * (1.0 - layer / Steps), weight);
     }
-
-    Out = parallax;
+    Out *= fade;
 }
 
 
