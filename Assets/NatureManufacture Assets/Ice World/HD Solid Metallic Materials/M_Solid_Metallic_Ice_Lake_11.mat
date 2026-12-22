@@ -217,7 +217,7 @@ Material:
     - _ReceivesSSRTransparent: 0
     - _RefractionModel: 0
     - _RefractionPower: 0.155
-    - _RenderQueueType: 5
+    - _RenderQueueType: 1
     - _RequireSplitLighting: 0
     - _SPec: 0.34
     - _ShadowPower: 1.4
@@ -278,9 +278,10 @@ Material:
     - _BaseTilingOffset: {r: 1, g: 1, b: 0, a: 0}
     - _Color0: {r: 0.83823526, g: 0.83823526, b: 0.83823526, a: 0}
     - _Color1: {r: 0, g: 0.048731543, b: 0.22794023, a: 0}
-    - _DeepColor: {r: 0, g: 0, b: 0, a: 0}
+    - _DeepColor: {r: 0.15614986, g: 0.19437686, b: 0.2735849, a: 0}
     - _DetailTilingOffset: {r: 1, g: 1, b: 0, a: 0}
-    - _DiffusionProfileAsset: {r: -1.845205e-10, g: 0.00000016402193, b: 1.2515078e+26, a: 1.3716078e-30}
+    - _DiffusionProfileAsset: {r: -1.845205e-10, g: 0.00000016402193, b: 1.2515078e+26,
+        a: 1.3716078e-30}
     - _DoubleSidedConstants: {r: 1, g: 1, b: -1, a: 0}
     - _EmissionColor: {r: 1, g: 1, b: 1, a: 1}
     - _FogColorMultiply: {r: 1, g: 1, b: 1, a: 1}

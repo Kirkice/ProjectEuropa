@@ -1,0 +1,18 @@
+<Solution>
+  <Configurations>
+    <BuildType Name="Analysis" />
+    <BuildType Name="Debug" />
+    <BuildType Name="Release" />
+    <BuildType Name="StandaloneWindows64+Analysis" />
+    <BuildType Name="StandaloneWindows64+Checked" />
+    <BuildType Name="StandaloneWindows64+Debug" />
+    <BuildType Name="StandaloneWindows64+Instrumented" />
+    <BuildType Name="StandaloneWindows64+Release" />
+    <BuildType Name="StandaloneWindows64+Tests" />
+  </Configurations>
+  <Folder Name="/Packages/" />
+  <Project Path="Assets/Assembly-CSharp-Editor.gen.csproj" />
+  <Project Path="Assets/Assembly-CSharp-firstpass.gen.csproj" />
+  <Project Path="Assets/Assembly-CSharp.gen.csproj" />
+  <Project Path="Main.EntryPoint.csproj" />
+</Solution>

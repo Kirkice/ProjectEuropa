@@ -145,22 +145,22 @@ Material:
     - _BackgroundColorPower: 0.1
     - _BaseAO: 1
     - _BaseMetallic: 0
-    - _BaseNormalScale: 1
+    - _BaseNormalScale: 0.85
     - _BaseUsePlanarUV: 0
     - _Blend: 0
     - _BlendMode: 0
     - _CleanColorPower: 0.7
-    - _CleanFalloffMultiply: -0.66
-    - _CleanFalloffPower: 0.06
+    - _CleanFalloffMultiply: 0.5
+    - _CleanFalloffPower: 0.5
     - _ConservativeDepthOffsetEnable: 0
     - _CullMode: 0
     - _CullModeForward: 0
     - _Depth: 0.98
     - _DepthFalloff: -13
     - _DepthOffsetEnable: 0
-    - _DetailAlbedoScale: 2
-    - _DetailNormalScale: 0
-    - _DetailSmoothnessScale: 1.07
+    - _DetailAlbedoScale: 1.486
+    - _DetailNormalScale: 0.08
+    - _DetailSmoothnessScale: 1
     - _DiffusionProfile: 0
     - _DiffusionProfileHash: 2.6452253
     - _Distortion: 0.06
@@ -190,26 +190,26 @@ Material:
     - _FogHardness: 2.44
     - _GlossyReflections: 1
     - _IceAmountOpacity: 1
-    - _IceCrackSmoothness: 0.432
-    - _IceDepth: -0.15
+    - _IceCrackSmoothness: 0.5
+    - _IceDepth: -0.2
     - _IceDistortion: 16
     - _IceNoiseContrast: 0.55
     - _IceNoisePower: 1.5
     - _IceNoiseScale: 0.1
-    - _IceNoiseSmoothness: 0.864
+    - _IceNoiseSmoothness: 0.5
     - _IceNoiseTiling: 15
     - _IceNormalScale: 1.4
     - _IceParallaxNoiseMax: 1
-    - _IceParallaxNoiseMin: 0.814
+    - _IceParallaxNoiseMin: 0.5
     - _IceParallaxNoiseScale: 4
-    - _IceParallaxSteps: 50
-    - _IceSmoothness: 1
+    - _IceParallaxSteps: 64
+    - _IceSmoothness: 0.75
     - _Ice_Noise_Distortion: 9
     - _Ice_Thickness: 9
     - _MaskClipValue: 0.5
     - _MetalicPower: 0.3
     - _NoiseBlend: 0.244
-    - _NoiseNormalScale: 1
+    - _NoiseNormalScale: 3
     - _NoisePower: 1
     - _NormalScale: 0.7
     - _OpaqueCullMode: 2
@@ -228,8 +228,8 @@ Material:
     - _ShadowSpecularOcclusion: 0
     - _ShadowSpecularOcclusionPower: 2
     - _ShadowSpecularPower: 0
-    - _ShalowFalloffMultiply: 1.31
-    - _ShalowFalloffPower: 1.39
+    - _ShalowFalloffMultiply: 2
+    - _ShalowFalloffPower: 2
     - _Smoothness: 0.9
     - _Smothness: 0.869
     - _SpecPower: 1
@@ -265,7 +265,7 @@ Material:
     - _TransparentZWrite: 1
     - _UseShadowThreshold: 0
     - _WaterAlphaMultiply: 2.5
-    - _WaterAlphaPower: 0.45
+    - _WaterAlphaPower: 8.89
     - _WaterDepth: 0.3
     - _WaterFalloff: 0.65
     - _WaterSmoothness: 0.9
@@ -283,7 +283,7 @@ Material:
     - _BaseTilingOffset: {r: 8, g: 8, b: 0, a: 0}
     - _Color0: {r: 0.83823526, g: 0.83823526, b: 0.83823526, a: 0}
     - _Color1: {r: 0, g: 0.048731543, b: 0.22794023, a: 0}
-    - _DeepColor: {r: 0, g: 0, b: 0, a: 1}
+    - _DeepColor: {r: 0.14012992, g: 0.24201293, b: 0.4433962, a: 1}
     - _DetailTilingOffset: {r: 1, g: 1, b: 0, a: 0}
     - _DiffusionProfileAsset: {r: -1.845205e-10, g: 0.00000016402193, b: 1.2515078e+26,
         a: 1.3716078e-30}
@@ -293,7 +293,7 @@ Material:
     - _IceColorBackground: {r: 0.875, g: 0.875, b: 0.875, a: 1}
     - _IceColorTop: {r: 1, g: 1, b: 1, a: 1}
     - _RefractionColor: {r: 0.10294107, g: 0.11217027, b: 0.11764697, a: 1}
-    - _ShalowColor: {r: 0.3724635, g: 0.46560335, b: 0.509434, a: 0}
+    - _ShalowColor: {r: 0.5660378, g: 0.5660378, b: 0.5660378, a: 0}
     - _SpecColor: {r: 1, g: 1, b: 1, a: 1}
-    - _WetColor: {r: 0.7735849, g: 0.7735849, b: 0.7735849, a: 0}
+    - _WetColor: {r: 0.41509432, g: 0.41509432, b: 0.41509432, a: 0}
   m_BuildTextureStacks: []
