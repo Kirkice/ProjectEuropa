@@ -23,6 +23,10 @@ Material:
   m_SavedProperties:
     serializedVersion: 3
     m_TexEnvs:
+    - _JupiterClouds:
+        m_Texture: {fileID: 2800000, guid: 669fc72b9ac05b64f8293e891e963001, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
     - _Strata:
         m_Texture: {fileID: 2800000, guid: 03480c215eb949c2a58025cbed46aafa, type: 3}
         m_Scale: {x: 1, y: 1}
@@ -52,6 +56,7 @@ Material:
     - _Relief: 0.75
     - _Glint: 2
     - _JupiterFill: 1
+    - _JupiterReflection: 1
     - _FogStart: 90
     - _FogEnd: 780
     - _FogStrength: 0.19
@@ -59,7 +64,8 @@ Material:
     - _Salts: 1
     m_Colors:
     - _DeepIce: {r: 0.14, g: 0.34, b: 0.46, a: 1}
-    - _JupiterDirection: {r: 0.02, g: 0.50, b: -0.866, a: 0}
+    - _JupiterSphere: {r: -139.6978, g: 806.309, b: -1079.64, a: 825.6}
+    - _JupiterRotation: {r: 0.21315141, g: -0.03758434, b: -0.16953202, a: 0.96146387}
     - _Rime: {r: 0.84, g: 0.92, b: 0.97, a: 1}
     - _Mineral: {r: 0.65, g: 0.36, b: 0.2, a: 1}
   m_BuildTextureStacks: []

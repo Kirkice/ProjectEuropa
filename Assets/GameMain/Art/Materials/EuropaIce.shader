@@ -13,7 +13,10 @@ Shader "Europa/Ice Shell"
         _PlateSize("Plate scale (m)", Range(20, 300)) = 92
         _Relief("Ridge relief", Range(0, 2)) = 0.75
         _Glint("Sun glint", Range(0, 6)) = 2
-        _JupiterDirection("Direction to Jupiter (world)", Vector) = (0.02, 0.50, -0.866, 0)
+        [NoScaleOffset] _JupiterClouds("Jupiter cloud atlas", 2D) = "black" {}
+        _JupiterSphere("Jupiter center XYZ / cloud radius (m)", Vector) = (-139.6978,806.309,-1079.64,825.6)
+        _JupiterRotation("Jupiter rotation (quaternion)", Vector) = (0.21315141,-0.03758434,-0.16953202,0.96146387)
+        _JupiterReflection("Cloud reflection", Range(0, 2)) = 1
         _JupiterFill("Jupiter bounce", Range(0, 2)) = 1
         _FogStart("Linear fog start (m)", Float) = 90
         _FogEnd("Linear fog end (m)", Float) = 780
@@ -38,8 +41,8 @@ Shader "Europa/Ice Shell"
             float4 _DeepIce, _Rime, _Mineral;
             float _PlateSize, _Relief, _Salts, _Glint, _CrystalSlope;
             float _IceDepth, _Transmission, _SnowCover, _JupiterFill;
-            float4 _JupiterDirection;
-            float _FogStart, _FogEnd, _FogStrength;
+            float4 _JupiterSphere, _JupiterRotation;
+            float _FogStart, _FogEnd, _FogStrength, _JupiterReflection;
         CBUFFER_END
         TEXTURE2D(_Banks);
         SAMPLER(sampler_Banks);
@@ -87,6 +90,51 @@ Shader "Europa/Ice Shell"
             SAMPLER(sampler_Fractures);
             TEXTURE2D(_Grain);
             SAMPLER(sampler_Grain);
+            TEXTURE2D(_JupiterClouds);
+            SAMPLER(sampler_JupiterClouds);
+
+            // Trace only the cloud sphere. Its radius is 0.48 of the Jupiter proxy scale.
+            float3 CloudReflection(float3 ray, float3 center, float rough)
+            {
+                float3 eye = -center / _JupiterSphere.w;
+                float along = -dot(eye, ray);
+                float3 tangent = eye + ray * along;
+                float r2 = dot(tangent, tangent);
+                float disk = (1.0 - smoothstep(0.72, 1.04, r2)) * smoothstep(0.0, 0.34, ray.y);
+                UNITY_BRANCH
+                if (along <= 0.0 || disk <= 0.0 || rough >= 0.62)
+                    return 0;
+                float3 normal = tangent - ray * sqrt(saturate(1.0 - r2));
+                float3 axis = _JupiterRotation.xyz;
+                float3 local = normal + 2.0 * cross(axis, cross(axis, normal) - _JupiterRotation.w * normal);
+                // Match the cloud deck's longitude and spin. Mip filtering hides the finer jet shear.
+                float2 uv = float2(atan2(-local.x, local.z) * INV_TWO_PI + 0.459 - _Time.y * 0.0016,
+                                   asin(clamp(local.y, -1.0, 1.0)) * INV_PI + 0.5);
+                float3 clouds = SAMPLE_TEXTURE2D_LOD(_JupiterClouds, sampler_JupiterClouds, uv, 2.0 + 8.0 * rough).rgb;
+                float day = smoothstep(-0.18, 0.54, dot(normal, normalize(float3(0.88, 0.48, 0.43))));
+                return clouds * float3(1.27, 0.94, 0.74) * disk * (0.30 + 0.70 * day)
+                     * (1.0 - smoothstep(0.13, 0.62, rough));
+            }
+
+            // One trapped air pocket per occupied cell, fading before it becomes subpixel.
+            float Bubbles(float2 pos)
+            {
+                float2 cell = pos * 12.0;
+                float footprint = max(length(ddx(cell)), length(ddy(cell)));
+                UNITY_BRANCH
+                if (footprint >= 0.32)
+                    return 0;
+                float3 seed = frac(floor(cell).xyx * float3(0.1031, 0.11369, 0.13787));
+                seed += dot(seed, seed.yzx + 19.19);
+                float3 jitter = frac((seed.xxy + seed.yzz) * seed.zyx);
+                float2 delta = frac(cell) - 0.25 - 0.5 * jitter.xy;
+                float radius = 0.025 + 0.088 * jitter.x * jitter.x;
+                float radial = length(delta * float2(1.0, 0.8 + 0.6 * jitter.y));
+                float lens = 1.0 - smoothstep(radius * 0.45, radius + 0.5 * footprint, radial);
+                float highlight = saturate(0.46 + (delta.y - delta.x) / radius);
+                return lens * (0.22 + highlight) * (1.0 - smoothstep(0.07, 0.32, footprint))
+                     * smoothstep(0.56, 0.94, jitter.z);
+            }
 
             struct Varyings
             {
@@ -151,8 +199,11 @@ Shader "Europa/Ice Shell"
                 float2 regionalSlope = mul(float2x2(0.8, 0.6, -0.6, 0.8), region.rg - 0.5);
                 float2 slope = (shell.rg - 0.5 + regionalSlope * 0.68) * _Relief;
                 float incidence = saturate(dot(face, V));
-                float path = _IceDepth * rsqrt(0.72 + incidence * incidence);
-                float2 offset = (V.xz - face.xz * incidence + slope * 0.12) * path;
+                float thinEdge = saturate(layer * exposed + 0.55 * detail.b + 0.28 * wall);
+                float thickness = lerp(0.76, 1.42, region.b) + 0.82 * depth - 0.52 * thinEdge;
+                float path = _IceDepth * thickness * rsqrt(0.72 + incidence * incidence);
+                float3 tangentView = V - face * incidence;
+                float2 offset = (tangentView.xz + float2(0.61, 0.79) * tangentView.y + slope * 0.12) * path;
                 float vein = SAMPLE_TEXTURE2D(_Fractures, sampler_Fractures, (rock - offset * 0.3) * 0.068).r;
                 float buried = SAMPLE_TEXTURE2D(_Fractures, sampler_Fractures, (rock - offset).yx * 0.112).r;
                 float3 absorption = exp2(-float3(2.9, 1.15, 0.78) * path);
@@ -166,7 +217,9 @@ Shader "Europa/Ice Shell"
                 snow *= (1.0 - wall) * (1.0 - i.relief.b * 0.38) * (1.0 - depth);
                 float chipped = smoothstep(0.12, 0.48, 1.0 - face.y) * (1.0 - wall);
                 snow = max(snow, chipped * smoothstep(0.20, 0.56, detail.a + 0.25 * detail.b));
-                float2 facets = (grain + 0.55 * micro) * _CrystalSlope;
+                float clearIce = (1.0 - snow) * (1.0 - saturate(frost + 0.65 * salts + fissure));
+                float polish = clearIce * (1.0 - hoar) * (1.0 - exposed);
+                float2 facets = (grain + 0.55 * micro) * _CrystalSlope * (1.0 - 0.48 * polish);
                 slope = lerp(slope + facets, 0.28 * facets, snow);
                 slope += (bank.rg - 0.5) * 0.5;
                 float3 N = normalize(face + float3(slope.x, 0, slope.y) * (1.0 - 0.68 * wall)
@@ -175,11 +228,14 @@ Shader "Europa/Ice Shell"
                 base += float3(0.34, 0.65, 0.76) * saturate(vein * 2.6 - 0.035) * (1.0 - frost);
                 base = lerp(base, _Mineral.rgb, salts * (1.0 - exposed) * (1.0 - chipped) * 0.62);
                 base *= lerp(1.0.xxx, float3(0.06, 0.24, 0.35), fissure);
-                base += absorption * (0.28 * saturate(buried * 3.5 - 0.05)) * _Transmission;
+                base *= lerp(1.0.xxx, float3(0.54, 0.69, 0.82) + absorption * 0.57, clearIce);
                 float3 frostTint = float3(0.65, 0.83, 0.91);
                 float3 cutIce = lerp(float3(0.055, 0.21, 0.28), frostTint, saturate(hoar * 0.62 + rind * 0.39));
                 base = lerp(base, cutIce, max(exposed * 0.86, plate * 0.72));
                 base += frostTint * detail.b * (0.14 + 0.63 * exposed);
+                float pockets = Bubbles(rock - offset * 0.16) * saturate(vein * 3.0 + detail.a);
+                float internal = 0.41 * saturate(buried * 3.5 - 0.05) + 0.85 * pockets;
+                base += absorption * internal * (1.0 - hoar * 0.6) * _Transmission;
                 float3 snowAlbedo = _Rime.rgb * (0.72 + 0.28 * frost + 0.35 * detail.a);
 
                 // The exterior has one HDRP sun. No per-tile light list or scene-color copy.
@@ -195,7 +251,8 @@ Shader "Europa/Ice Shell"
                 float3 H = SafeNormalize(L + V);
                 float NoH = saturate(dot(N, H));
                 float rough = lerp(0.13 + frost * frost * 0.32 + fissure * 0.25 + salts * 0.14, 0.88, snow);
-                rough = lerp(rough, 0.26 + 0.38 * hoar, exposed);
+                rough = lerp(rough, 0.22 + 0.43 * hoar, exposed);
+                rough = lerp(rough, 0.115, polish);
                 float alpha = rough * rough;
                 float a2 = alpha * alpha;
                 float denom = 1.0 + (a2 - 1.0) * NoH * NoH;
@@ -209,17 +266,22 @@ Shader "Europa/Ice Shell"
                 float3 diffuse = base * (float3(0.055, 0.085, 0.14) + sun * (0.055 + 0.46 * NoL));
                 // Diffuse multiple scattering in snow fills the blue shadows between ridges.
                 float3 powder = snowAlbedo * (float3(0.14, 0.19, 0.27) + sun * (0.16 + 0.84 * NoL));
-                // Europa is tidally locked. Approximate the broad Jovian disk, not a second point sun.
-                float3 J = SafeNormalize(_JupiterDirection.xyz);
-                float facing = saturate(dot(N, J));
-                float reflected = smoothstep(0.70, 0.96, dot(reflect(-V, N), J));
-                float3 bounce = lerp(base, snowAlbedo, snow) * facing * 0.14;
-                bounce += reflected * (1.0 - snow) * (1.0 - rough) * (0.06 + 0.28 * F);
-                float3 jovian = float3(1.0, 0.64, 0.38) * bounce * _JupiterFill;
+                float3 center = _JupiterSphere.xyz - world;
+                float facing = saturate(0.16 + 0.84 * dot(N, SafeNormalize(center)));
+                float3 bounce = lerp(base, snowAlbedo, snow) * facing * (0.11 + 0.16 * exposed);
+                float3 jovian = float3(1.0, 0.60, 0.33) * bounce * _JupiterFill;
+                // The extended disk averages out crystal-scale slopes; the sun still glints off them.
+                float3 diskNormal = normalize(lerp(face, N, 0.23 + 0.55 * rough));
+                float3 reflected = CloudReflection(reflect(-V, diskNormal), center, rough);
+                jovian += reflected * (0.24 + 0.67 * rim) * (1.0 - snow)
+                        * (0.26 + 0.74 * clearIce) * _JupiterReflection;
                 float3 ice = lerp(lerp(diffuse, sky, rim) + glint, powder, snow) + jovian;
                 float backlit = saturate(dot(-V, L) * 0.75 + 0.25);
                 float thin = exposed * (1.0 - snow) * (0.35 + 0.65 * (1.0 - incidence));
-                ice += absorption * sun * thin * (0.11 + backlit * 0.37) * (1.0 - hoar * 0.65) * _Transmission;
+                float wrap = saturate((dot(face, L) + 0.42) * 0.704);
+                float scatter = thin * (0.10 + backlit * 0.34 + 0.14 * thinEdge)
+                              + clearIce * wrap * (0.06 + 0.12 * internal);
+                ice += absorption * sun * scatter * (1.0 - hoar * 0.65) * _Transmission;
                 ice += exposed * float3(0.085, 0.155, 0.21) * (0.24 + 0.44 * hoar + 0.72 * detail.b);
                 ice += rind * frostTint * (0.018 + 0.06 * hoar);
                 ice *= i.relief.g * lerp(1.0.xxx, float3(0.04, 0.16, 0.32), depth);
