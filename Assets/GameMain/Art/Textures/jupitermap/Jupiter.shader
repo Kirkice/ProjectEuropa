@@ -96,7 +96,8 @@ Shader "Europa/Jupiter"
                 float3 scatter = lerp(float3(0.045, 0.09, 0.19), float3(0.48, 0.72, 1.0), day);
                 scatter *= _Haze * (0.45 + 0.65 * saturate(sun));
                 float disk = 1.0 - smoothstep(1.0 - fwidth(r2), 1.0 + fwidth(r2), r2);
-                float visibility = smoothstep(-0.05, 0.34, rayWS.y);
+                // Let the atmospheric sky show through the lower limb, not the upper cloud deck.
+                float visibility = smoothstep(-0.045, 0.43, rayWS.y);
                 float3 color = surface * disk + scatter * limb * halo;
                 return float4(color * visibility, disk * visibility);
             }

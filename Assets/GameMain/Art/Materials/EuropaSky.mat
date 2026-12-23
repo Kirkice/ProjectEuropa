@@ -1,0 +1,20 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!21 &2100000
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_Name: EuropaSky
+  m_Shader: {fileID: 4800000, guid: a825af9f15f7454080c61f60bb5da16a, type: 3}
+  m_CustomRenderQueue: -1
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _Stars:
+        m_Texture: {fileID: 2800000, guid: a058c8c17ec5459a851c29e9e9ce867c, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Floats:
+    - _Starlight: 125000
+    - _Glare: 1
+    - _Horizon: 1

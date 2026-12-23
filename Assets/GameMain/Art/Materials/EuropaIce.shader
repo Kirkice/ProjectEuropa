@@ -11,6 +11,11 @@ Shader "Europa/Ice Shell"
         _PlateSize("Plate scale (m)", Range(20, 300)) = 92
         _Relief("Ridge relief", Range(0, 2)) = 0.75
         _Glint("Sun glint", Range(0, 6)) = 2
+        _JupiterDirection("Direction to Jupiter (world)", Vector) = (0.02, 0.50, -0.866, 0)
+        _JupiterFill("Jupiter bounce", Range(0, 2)) = 1
+        _FogStart("Linear fog start (m)", Float) = 90
+        _FogEnd("Linear fog end (m)", Float) = 780
+        _FogStrength("Linear fog opacity", Range(0, 1)) = 0.38
         _CrystalSlope("Crystal slope", Range(0, 3)) = 1.55
         _Salts("Mineral deposits", Range(0, 2)) = 1
         _DeepIce("Dense ice", Color) = (0.14, 0.34, 0.46, 1)
@@ -30,7 +35,9 @@ Shader "Europa/Ice Shell"
         CBUFFER_START(UnityPerMaterial)
             float4 _DeepIce, _Rime, _Mineral;
             float _PlateSize, _Relief, _Salts, _Glint, _CrystalSlope;
-            float _BankHeight, _SnowCover;
+            float _BankHeight, _SnowCover, _JupiterFill;
+            float4 _JupiterDirection;
+            float _FogStart, _FogEnd, _FogStrength;
         CBUFFER_END
         TEXTURE2D(_Banks);
         SAMPLER(sampler_Banks);
@@ -163,7 +170,26 @@ Shader "Europa/Ice Shell"
                 float3 diffuse = base * (float3(0.055, 0.085, 0.14) + sun * (0.055 + 0.46 * NoL));
                 // Diffuse multiple scattering in snow fills the blue shadows between ridges.
                 float3 powder = snowAlbedo * (float3(0.14, 0.19, 0.27) + sun * (0.16 + 0.84 * NoL));
-                return float4(lerp(lerp(diffuse, sky, rim) + glint, powder, snow), 1.0);
+                // Europa is tidally locked. Approximate the broad Jovian disk, not a second point sun.
+                float3 J = SafeNormalize(_JupiterDirection.xyz);
+                float facing = saturate(dot(N, J));
+                float reflected = smoothstep(0.70, 0.96, dot(reflect(-V, N), J));
+                float3 bounce = lerp(base, snowAlbedo, snow) * facing * 0.14;
+                bounce += reflected * (1.0 - snow) * (1.0 - rough) * (0.06 + 0.28 * F);
+                float3 jovian = float3(1.0, 0.64, 0.38) * bounce * _JupiterFill;
+                float3 ice = lerp(lerp(diffuse, sky, rim) + glint, powder, snow) + jovian;
+                // Match the volume's constant fog color before HDRP applies height extinction.
+                float distanceToEye = distance(GetCurrentViewPosition(), i.positionRWS);
+                float ramp = saturate((distanceToEye - _FogStart) / max(_FogEnd - _FogStart, 0.01));
+                float3 mist = _FogColor.rgb * GetCurrentExposureMultiplier();
+                // Fade the finite sheet out before its edge, even when viewed from above.
+                float3 boundsMin, boundsMax;
+                GetAbsoluteWorldRendererBounds(boundsMin, boundsMax);
+                float2 margin = min(p - boundsMin.xz, boundsMax.xz - p);
+                float edgeVisibility = smoothstep(5.0, 115.0, min(margin.x, margin.y));
+                float farFade = smoothstep(0.43, 0.95, ramp);
+                float transmission = (1.0 - ramp * _FogStrength) * min(edgeVisibility, 1.0 - farFade);
+                return float4(lerp(ice, mist, (1.0 - transmission) * _FogEnabled), 1.0);
             }
             ENDHLSL
         }
