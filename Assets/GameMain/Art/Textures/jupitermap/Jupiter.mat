@@ -30,6 +30,8 @@ Material:
     m_Ints: []
     m_Floats:
     - _Brightness: 1.2
+    - _CloudRelief: 1.15
+    - _NightFill: 1
     - _Haze: 1
     - _Longitude: 0.459
     - _RotationSpeed: 0.0016
