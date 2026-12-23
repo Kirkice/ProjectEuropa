@@ -23,6 +23,10 @@ Material:
   m_SavedProperties:
     serializedVersion: 3
     m_TexEnvs:
+    - _Strata:
+        m_Texture: {fileID: 2800000, guid: 03480c215eb949c2a58025cbed46aafa, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
     - _Banks:
         m_Texture: {fileID: 2800000, guid: 9238c611c643404fa337f88135ad542d, type: 3}
         m_Scale: {x: 1, y: 1}
@@ -41,7 +45,8 @@ Material:
         m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
-    - _BankHeight: 3.2
+    - _IceDepth: 0.72
+    - _Transmission: 1
     - _SnowCover: 0.44
     - _PlateSize: 92
     - _Relief: 0.75
