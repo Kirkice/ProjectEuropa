@@ -21,6 +21,9 @@ Shader "Europa/Ice Shell"
         _FogStart("Linear fog start (m)", Float) = 90
         _FogEnd("Linear fog end (m)", Float) = 780
         _FogStrength("Linear fog opacity", Range(0, 1)) = 0.19
+        _AerialDepth("Cool aerial perspective", Range(0, 1)) = 0.32
+        _CrystalMist("Low ice mist opacity", Range(0, 0.3)) = 0.115
+        _MistHeight("Ice mist half-height (m)", Range(1, 12)) = 3.6
         _CrystalSlope("Crystal slope", Range(0, 3)) = 1.55
         _Salts("Mineral deposits", Range(0, 2)) = 1
         _DeepIce("Dense ice", Color) = (0.14, 0.34, 0.46, 1)
@@ -43,6 +46,7 @@ Shader "Europa/Ice Shell"
             float _IceDepth, _Transmission, _SnowCover, _JupiterFill;
             float4 _JupiterSphere, _JupiterRotation;
             float _FogStart, _FogEnd, _FogStrength, _JupiterReflection;
+            float _AerialDepth, _CrystalMist, _MistHeight;
         CBUFFER_END
         TEXTURE2D(_Banks);
         SAMPLER(sampler_Banks);
@@ -285,10 +289,28 @@ Shader "Europa/Ice Shell"
                 ice += exposed * float3(0.085, 0.155, 0.21) * (0.24 + 0.44 * hoar + 0.72 * detail.b);
                 ice += rind * frostTint * (0.018 + 0.06 * hoar);
                 ice *= i.relief.g * lerp(1.0.xxx, float3(0.04, 0.16, 0.32), depth);
-                // Match the volume's constant fog color before HDRP applies height extinction.
+                if (!_FogEnabled)
+                    return float4(ice, 1);
+
                 float distanceToEye = distance(GetCurrentViewPosition(), i.positionRWS);
                 float ramp = saturate((distanceToEye - _FogStart) / max(_FogEnd - _FogStart, 0.01));
-                float3 mist = _FogColor.rgb * GetCurrentExposureMultiplier();
+                float3 horizon = _FogColor.rgb * GetCurrentExposureMultiplier();
+                // Compress distant colour contrast without washing out the foreground glints.
+                float aerial = _AerialDepth * smoothstep(0.4, 2.6, distanceToEye / max(_FogStart, 1.0));
+                float luma = dot(ice, float3(0.2126, 0.7152, 0.0722));
+                ice = lerp(ice, luma.xxx, aerial);
+                float3 blueAir = horizon * float3(0.68, 0.86, 1.06);
+                ice = lerp(ice, blueAir, aerial * 0.55);
+
+                // Sample the low layer along the sight line. The existing drift field breaks
+                // up the mist in sheltered basins; no extra texture or volume pass.
+                float cameraY = GetAbsolutePositionWS(GetCurrentViewPosition()).y;
+                float2 heights = lerp(cameraY.xx, world.yy, float2(0.25, 0.75));
+                float2 density = exp2(-abs(heights - 1.5) / _MistHeight);
+                float pocketsOfMist = smoothstep(0.16, 0.78, bank.a * 0.6 + bank.b * 0.4);
+                float veil = dot(density, float2(0.35, 0.65)) * lerp(0.48, 1.0, pocketsOfMist);
+                veil *= _CrystalMist * smoothstep(28.0, 145.0, distanceToEye) * (1.0 - depth);
+                ice = lerp(ice, horizon * float3(0.93, 1.02, 1.12), veil);
                 // Fade the finite sheet out before its edge, even when viewed from above.
                 float3 boundsMin, boundsMax;
                 GetAbsoluteWorldRendererBounds(boundsMin, boundsMax);
@@ -296,7 +318,8 @@ Shader "Europa/Ice Shell"
                 float edgeVisibility = smoothstep(5.0, 115.0, min(margin.x, margin.y));
                 float farFade = smoothstep(0.43, 0.95, ramp);
                 float transmission = (1.0 - ramp * _FogStrength) * min(edgeVisibility, 1.0 - farFade);
-                return float4(lerp(ice, mist, (1.0 - transmission) * _FogEnabled), 1.0);
+                // Converge to the exact sky colour at the mesh boundary, after both layers.
+                return float4(lerp(horizon, ice, transmission), 1.0);
             }
             ENDHLSL
         }

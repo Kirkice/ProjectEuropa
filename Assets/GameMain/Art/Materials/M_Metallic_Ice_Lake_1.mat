@@ -60,6 +60,9 @@ Material:
     - _FogStart: 90
     - _FogEnd: 780
     - _FogStrength: 0.19
+    - _AerialDepth: 0.32
+    - _CrystalMist: 0.115
+    - _MistHeight: 3.6
     - _CrystalSlope: 1.55
     - _Salts: 1
     m_Colors:
