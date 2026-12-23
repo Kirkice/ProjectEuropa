@@ -1,0 +1,17 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!21 &2100000
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_Name: EuropaActivity
+  m_Shader: {fileID: 4800000, guid: 8f52adb3f63e4aae893bdcf58a027809, type: 3}
+  m_CustomRenderQueue: -1
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs: []
+    m_Floats:
+    - _Sparkle: 1
+    - _Dust: 1
+    - _Plume: 1
+    m_Colors: []
