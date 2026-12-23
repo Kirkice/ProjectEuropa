@@ -149,7 +149,7 @@ MonoBehaviour:
   active: 1
   quality:
     m_OverrideState: 1
-    m_Value: 1
+    m_Value: 0
   enabled:
     m_OverrideState: 1
     m_Value: 1
@@ -161,7 +161,7 @@ MonoBehaviour:
     m_Value: {r: 0.5, g: 0.5, b: 0.5, a: 1}
   tint:
     m_OverrideState: 1
-    m_Value: {r: 1, g: 1, b: 1, a: 1}
+    m_Value: {r: 0.56, g: 0.56, b: 0.56, a: 1}
   maxFogDistance:
     m_OverrideState: 1
     m_Value: 5000
@@ -182,10 +182,10 @@ MonoBehaviour:
     m_Value: 35.4
   meanFreePath:
     m_OverrideState: 1
-    m_Value: 64.72
+    m_Value: 170
   enableVolumetricFog:
     m_OverrideState: 1
-    m_Value: 1
+    m_Value: 0
   albedo:
     m_OverrideState: 1
     m_Value: {r: 1, g: 1, b: 1, a: 1}
@@ -220,6 +220,9 @@ MonoBehaviour:
     m_OverrideState: 1
     m_Value: 0.5
   directionalLightsOnly:
+    m_OverrideState: 1
+    m_Value: 1
+  volumetricLightingDensityCutoff:
     m_OverrideState: 0
     m_Value: 0
 --- !u!114 &11400000
