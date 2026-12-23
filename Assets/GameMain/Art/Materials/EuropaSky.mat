@@ -17,4 +17,6 @@ Material:
     m_Floats:
     - _Starlight: 125000
     - _Glare: 1
+    - _Diffraction: 0.58
+    - _LensGhost: 0.75
     - _Horizon: 1
