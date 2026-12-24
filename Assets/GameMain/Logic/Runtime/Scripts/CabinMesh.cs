@@ -3,7 +3,7 @@ using UnityEngine;
 using UnityEngine.Rendering;
 
 // Cabin fittings are batched by moving assembly, not by paint or individual switch.
-internal sealed class CabinMesh
+internal sealed partial class CabinMesh
 {
     public static readonly Color Hull = new(.62f,.69f,.72f), Graphite = new(.046f,.074f,.102f),
         Steel = new(.26f,.345f,.41f,.5f), Rubber = new(.012f,.019f,.027f), Orange = new(.92f,.155f,.018f),
@@ -23,6 +23,11 @@ internal sealed class CabinMesh
 
     void Block(Vector3 c, Vector3 size, Color32 paint, Quaternion q)
     {
+        if (fittings != null && paint.a != 0 && Mathf.Min(size.x,Mathf.Min(size.y,size.z)) >= .004f)
+        {
+            Bevel(c,size,paint,q);
+            return;
+        }
         Vector3 x=q*Vector3.right, y=q*Vector3.up, z=q*Vector3.forward;
         Vector3 a=x*(size.x*.5f), b=y*(size.y*.5f), d=z*(size.z*.5f);
         Face(c+a,b,d,x,paint); Face(c-a,d,b,-x,paint);
@@ -82,11 +87,35 @@ internal sealed class CabinMesh
         obj.transform.SetParent(parent,false);
         var mesh=new Mesh {name=name};
         if(points.Count>65535) mesh.indexFormat=IndexFormat.UInt32;
-        mesh.SetVertices(points); mesh.SetNormals(normals); mesh.SetColors(colors); mesh.SetTriangles(triangles,0);
-        mesh.UploadMeshData(true);
-        obj.GetComponent<MeshFilter>().sharedMesh=mesh;
+        mesh.SetVertices(points); mesh.SetNormals(normals); mesh.SetColors(colors);
         var renderer=obj.GetComponent<MeshRenderer>();
         renderer.sharedMaterial=material;
+        if (fittings != null)
+        {
+            var lamps = new List<int>();
+            int solid = 0;
+            for (int t=0;t<triangles.Count;t+=3)
+            {
+                if (colors[triangles[t]].a==0)
+                {
+                    lamps.Add(triangles[t]); lamps.Add(triangles[t+1]); lamps.Add(triangles[t+2]);
+                }
+                else
+                    for (int k=0;k<3;k++) triangles[solid++]=triangles[t+k];
+            }
+            if (lamps.Count!=0)
+            {
+                mesh.subMeshCount=2;
+                mesh.SetTriangles(lamps,1);
+                renderer.sharedMaterials=new[]{material,material};
+            }
+            mesh.SetTriangles(triangles,0,solid,0);
+            MapSurface(mesh);
+            fittings.Add(renderer);
+        }
+        else mesh.SetTriangles(triangles,0);
+        mesh.UploadMeshData(true);
+        obj.GetComponent<MeshFilter>().sharedMesh=mesh;
         renderer.shadowCastingMode=ShadowCastingMode.Off;
         renderer.receiveShadows=false;
         points.Clear(); normals.Clear(); colors.Clear(); triangles.Clear();

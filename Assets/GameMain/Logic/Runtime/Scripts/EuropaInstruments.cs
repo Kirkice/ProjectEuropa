@@ -10,11 +10,20 @@ internal sealed class EuropaInstruments
     readonly int[] shown = { -1, -1, -1, -1, -1, -1 };
     int gear = -1;
 
-    public EuropaInstruments(Transform rover, Material material)
+    public EuropaInstruments(Transform rover, Material material, System.Collections.Generic.List<MeshRenderer> fittings)
     {
-        var shell = new CabinMesh();
+        var shell = new CabinMesh(fittings);
         shell.Box(new(0, 1.51f, 2.53f), new(1.88f, .54f, .30f), Graphite);
         shell.Box(new(0, 1.81f, 2.527f), new(1.9f, .065f, .302f), Rubber);
+        shell.Box(new(0,1.807f,2.371f),new(1.83f,.023f,.027f),Titanium);
+        shell.Box(new(0,1.834f,2.417f),new(1.84f,.021f,.052f),Graphite);
+        for(int i=-3;i<=3;i++)
+        {
+            float x=i*.25f;
+            shell.Box(new(x,1.843f,2.54f),new(.233f,.006f,.132f),Graphite);
+            for(int j=-3;j<=3;j++)
+                shell.Box(new(x,1.847f,2.54f+j*.015f),new(.211f,.004f,.008f),Rubber);
+        }
         shell.Box(new(0, 1.46f, 2.307f), new(1.86f, .255f, .185f), Graphite);
         shell.Box(new(0, 1.32f, 2.294f), new(1.87f, .056f, .19f), Steel, -14);
         shell.Box(new(0, 1.49f, 2.19f), new(.58f, .176f, .059f), Rubber);
@@ -25,25 +34,46 @@ internal sealed class EuropaInstruments
             shell.Box(new(side * .608f, 1.45f, 2.204f), new(.61f, .16f, .064f), Hull);
             shell.Box(new(side * .617f, 1.455f, 2.17f), new(.2f, .045f, .014f), Rubber);
             shell.Box(new(side * .617f, 1.461f, 2.162f), new(.166f, .013f, .004f), Steel);
+            shell.Box(new(side*.617f,1.468f,2.155f),new(.157f,.014f,.022f),Titanium);
+            shell.Text(side<0?"EMERGENCY":"SERVICE",new(side*.617f,1.403f,2.17f),.014f,Graphite);
+            for(int k=-1;k<=1;k+=2)
+            {
+                shell.Bolt(side*.883f,1.45f+k*.052f,2.171f,.008f);
+                shell.Bolt(side*.332f,1.45f+k*.052f,2.171f);
+            }
+            float knob = side*.797f;
+            shell.Dial(new(knob,1.45f,2.174f),.058f,.009f,Graphite,36);
+            shell.Dial(new(knob,1.45f,2.165f),.044f,.012f,Steel,36);
+            shell.Dial(new(knob,1.45f,2.154f),.036f,.024f,Rubber,36);
+            shell.Dial(new(knob,1.45f,2.13f),.029f,.007f,Titanium);
+            for(int k=-6;k<=6;k++)
+            {
+                float angle=k*21*Mathf.Deg2Rad;
+                shell.Box(new(knob+.051f*Mathf.Sin(angle),1.45f+.051f*Mathf.Cos(angle),2.164f),
+                    new(.0025f, k%3 == 0 ? .01f : .005f, .002f), Hull,0,0,-k*21);
+            }
+            shell.Box(new(knob+.01f*side,1.465f,2.121f),new(.005f,.022f,.004f),Orange,0,0,-side*34);
             for (int k = 0; k < 4; k++)
                 shell.Box(new(side * (.36f + .029f * k), 1.45f, 2.17f), new(.013f, .064f, .006f), Orange, 0, 0, -25 * side);
         }
         shell.Bake(rover, material, "Dash / crash rail");
 
         // All fascia coordinates share the same inclined plane, including the moving indicators.
-        var face = new CabinMesh();
+        var face = new CabinMesh(fittings);
         var lit = new CabinMesh();
         face.Box(new(0, 0, .076f), new(1.89f, .266f, .146f), Graphite);
         face.Box(new(0, 0, .002f), new(.796f, .257f, .052f), Steel);
         face.Box(new(0, 0, -.015f), new(.78f, .243f, .032f), Rubber);
-        face.Box(new(0, 0, -.032f), new(.74f, .206f, .005f), new Color(.006f, .015f, .022f));
+        face.Box(new(0, 0, -.032f), new(.74f, .206f, .005f), Glass);
+        face.Box(new(0,.107f,-.034f),new(.748f,.006f,.012f),Titanium);
+        face.Box(new(0,-.108f,-.034f),new(.748f,.005f,.009f),Steel);
         face.Box(new(0, .123f, -.03f), new(.808f, .023f, .094f), Graphite, -9);
         face.Box(new(0, -.12f, -.029f), new(.788f, .018f, .045f), Graphite, 15);
         for (int side = -1; side <= 1; side += 2)
         {
             Wing(face, lit, side);
             for (int row = -1; row <= 1; row += 2)
-                face.Box(new(side * .382f, row * .095f, -.032f), new(.01f, .01f, .006f), Steel, 0, 0, 45);
+                face.Bolt(side*.382f,row*.092f,-.032f,.0065f);
         }
         foreach (float x in new[] { -.152f, .039f, .138f })
             face.Box(new(x, 0, -.035f), new(.002f, .158f, .002f), Steel);
@@ -77,7 +107,7 @@ internal sealed class EuropaInstruments
         Numerals(illumination.transform, material, 0, White, -.316f, -.26f, -.204f);
         Numerals(illumination.transform, material, 3, Cyan, -.112f, -.056f, .009f);
         illumination.SetActive(false);
-        yoke = BuildYoke(rover, material);
+        yoke = BuildYoke(rover, material, face);
     }
 
     static void Wing(CabinMesh face, CabinMesh lit, int side)
@@ -86,12 +116,22 @@ internal sealed class EuropaInstruments
         face.Box(new(bank, 0, -.006f), new(.293f, .24f, .034f), Hull);
         face.Box(new(bank, -.012f, -.024f), new(.264f, .167f, .009f), Graphite);
         face.Text(side < 0 ? "ENV / 01" : "AUX / 02", new(bank, .094f, -.026f), .019f, Rubber);
+        for (int s=-1;s<=1;s+=2)
+        {
+            face.Bolt(bank+s*.123f,.092f,-.023f);
+            face.Bolt(bank+s*.123f,-.105f,-.023f);
+        }
         for (int i = -1; i <= 1; i++)
         {
             float x = bank + i * .08f;
             face.Box(new(x, -.02f, -.033f), new(.047f, .092f, .012f), Rubber);
             face.Box(new(x, -.02f, -.046f), new(.034f, .064f, .027f), Steel, i == side ? -23 : 23);
             face.Box(new(x, i == side ? -.044f : .004f, -.061f), new(.04f, .019f, .018f), i == 0 ? Orange : Hull);
+            string label = side < 0 ? (i < 0 ? "O2" : i == 0 ? "HEAT" : "FAN")
+                                    : (i < 0 ? "COM" : i == 0 ? "PWR" : "AUX");
+            face.Text(label, new(x,-.081f,-.03f),.011f,Hull);
+            for(int r=-1;r<=1;r++)
+                face.Box(new(x+r*.009f,i==side?-.044f:.004f,-.071f),new(.002f,.014f,.002f),Titanium);
             lit.Box(new(x, .045f, -.031f), new(.031f, .008f, .005f), i == side ? Amber : Cyan);
         }
         for (int i = -3; i <= 3; i += 2)
@@ -101,10 +141,12 @@ internal sealed class EuropaInstruments
             face.Box(new(x, -.024f, -.061f), new(.009f, .085f, .019f), Steel);
         }
         face.Box(new(vent, 0, -.004f), new(.168f, .226f, .034f), Steel);
-        face.Box(new(vent, 0, -.021f), new(.15f, .204f, .01f), Rubber);
+        face.Box(new(vent, 0, -.021f), new(.15f, .204f, .01f), Recess);
         for (int i = -4; i <= 4; i++)
             face.Box(new(vent, i * .021f, -.035f), new(.144f, .008f, .026f), Graphite, -26);
-        face.Box(new(vent, 0, -.05f), new(.01f, .202f, .01f), Steel);
+        face.Box(new(vent, 0, -.05f), new(.01f, .202f, .01f), Titanium);
+        face.Box(new(vent,.008f,-.055f),new(.058f,.025f,.018f),Steel);
+        face.Box(new(vent,.008f,-.066f),new(.037f,.005f,.004f),Rubber);
         face.Box(new(side * .925f, 0, -.005f), new(.036f, .254f, .063f), Orange, 0, 17 * side);
     }
 
@@ -146,9 +188,8 @@ internal sealed class EuropaInstruments
         }
     }
 
-    static Transform BuildYoke(Transform rover, Material material)
+    static Transform BuildYoke(Transform rover, Material material, CabinMesh rim)
     {
-        var rim = new CabinMesh();
         rim.Box(Vector3.zero, new(.164f, .103f, .078f), Rubber);
         rim.Box(new(0, 0, -.04f), new(.138f, .08f, .022f), Steel);
         rim.Box(new(0, 0, -.053f), new(.117f, .064f, .009f), Graphite);
@@ -162,10 +203,14 @@ internal sealed class EuropaInstruments
                 rim.Box(new((.21f + k * .002f) * side, k * .016f, 0), new(.055f, .005f, .06f), Graphite, 0, 0, -side * 7);
             rim.Box(new(.22f * side, .07f, 0), new(.056f, .016f, .061f), Orange, 0, 0, -side * 7);
             rim.Box(new(.182f * side, .045f, -.008f), new(.046f, .047f, .048f), Graphite, 0, 0, -side * 18);
-            rim.Box(new(.18f * side, .047f, -.035f), new(.023f, .019f, .012f), side < 0 ? Orange : Hull);
+            rim.Dial(new(.18f*side,.047f,-.03f),.018f,.008f,Titanium);
+            rim.Dial(new(.18f*side,.047f,-.038f),.012f,.005f,side<0?Orange:Hull);
+            rim.Bolt(.059f*side,.029f,-.052f,.004f);
+            rim.Bolt(.059f*side,-.029f,-.052f,.004f);
+            rim.Box(new(.223f*side,.084f,.003f),new(.06f,.017f,.064f),Graphite,0,0,-side*7);
         }
         var wheel = rim.Bake(rover, material, "Drive yoke").transform;
-        wheel.localPosition = new(0, 1.62f, 1.99f);
+        wheel.localPosition = new(0, 1.635f, 1.99f);
         wheel.localRotation = Quaternion.Euler(28, 0, 0);
         return wheel;
     }

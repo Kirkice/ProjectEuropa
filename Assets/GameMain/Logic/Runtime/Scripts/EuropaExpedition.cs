@@ -9,6 +9,7 @@ public sealed class EuropaExpedition : MonoBehaviour
     [SerializeField] GameObject suitModel;
     [SerializeField] Shader suitShader;
     [SerializeField] Shader cabinShader;
+    [SerializeField] Material flightDeck;
     [SerializeField] Texture2D suitPaint, visor;
     EuropaGloves gloves;
     float Tuck => mode switch
@@ -43,7 +44,7 @@ public sealed class EuropaExpedition : MonoBehaviour
     {
         view = Camera.main;
         convoy = new EuropaConvoy(rover, surface);
-        cabin = new EuropaCabin(rover, convoy, cabinShader);
+        cabin = new EuropaCabin(rover, convoy, cabinShader, flightDeck);
         pilot = Instantiate(suitModel, transform).transform;
         pilot.name = "EVA-07";
         pilot.localScale = Vector3.one * SuitScale;
