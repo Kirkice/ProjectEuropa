@@ -14,10 +14,12 @@ Shader "Europa/Ice Shell"
         _Relief("Ridge relief", Range(0, 2)) = 0.75
         _Glint("Sun glint", Range(0, 6)) = 2
         [NoScaleOffset] _JupiterClouds("Jupiter cloud atlas", 2D) = "black" {}
+        [NoScaleOffset] _RoverTracks("EU-07 tracks and contact shadow", 2D) = "black" {}
         _JupiterSphere("Jupiter center XYZ / cloud radius (m)", Vector) = (-139.6978,806.309,-1079.64,825.6)
         _JupiterRotation("Jupiter rotation (quaternion)", Vector) = (0.21315141,-0.03758434,-0.16953202,0.96146387)
         _JupiterReflection("Cloud reflection", Range(0, 2)) = 1
         _JupiterFill("Jupiter bounce", Range(0, 2)) = 1
+        [HideInInspector] _IceBounds("Ice world XZ bounds", Vector) = (-600,-600,600,600)
         _FogStart("Linear fog start (m)", Float) = 90
         _FogEnd("Linear fog end (m)", Float) = 780
         _FogStrength("Linear fog opacity", Range(0, 1)) = 0.19
@@ -45,6 +47,7 @@ Shader "Europa/Ice Shell"
             float _PlateSize, _Relief, _Salts, _Glint, _CrystalSlope;
             float _IceDepth, _Transmission, _SnowCover, _JupiterFill;
             float4 _JupiterSphere, _JupiterRotation;
+            float4 _IceBounds;
             float _FogStart, _FogEnd, _FogStrength, _JupiterReflection;
             float _AerialDepth, _CrystalMist, _MistHeight;
         CBUFFER_END
@@ -96,6 +99,17 @@ Shader "Europa/Ice Shell"
             SAMPLER(sampler_Grain);
             TEXTURE2D(_JupiterClouds);
             SAMPLER(sampler_JupiterClouds);
+            TEXTURE2D(_RoverTracks);
+            SAMPLER(sampler_RoverTracks);
+            float4 _Tractor, _Lab, _Cargo, _EVA;
+            float _ConvoyInverseScale;
+            float4x4 _ArrivalPose;
+            float Contact(float2 p, float4 car, float halfLength)
+            {
+                float2 d = (p - car.xy) * _ConvoyInverseScale;
+                float2 q = abs(float2(dot(d, car.wz * float2(1,-1)), dot(d, car.zw)));
+                return saturate(1.5 - q.x) * saturate(halfLength + 0.42 - q.y);
+            }
 
             // Trace only the cloud sphere. Its radius is 0.48 of the Jupiter proxy scale.
             float3 CloudReflection(float3 ray, float3 center, float rough)
@@ -289,6 +303,24 @@ Shader "Europa/Ice Shell"
                 ice += exposed * float3(0.085, 0.155, 0.21) * (0.24 + 0.44 * hoar + 0.72 * detail.b);
                 ice += rind * frostTint * (0.018 + 0.06 * hoar);
                 ice *= i.relief.g * lerp(1.0.xxx, float3(0.04, 0.16, 0.32), depth);
+                // The arrival tracks stay behind when the convoy leaves.
+                float2 roverXZ = mul(_ArrivalPose, float4(world, 1)).xz;
+                float2 trackUV = (roverXZ + float2(10, 32)) / float2(28, 40);
+                float2 trackDx = ddx(trackUV), trackDy = ddy(trackUV);
+                UNITY_BRANCH if (_ConvoyInverseScale > 0 && all(trackUV > 0) && all(trackUV < 1))
+                {
+                    float4 tracks = SAMPLE_TEXTURE2D_GRAD(_RoverTracks, sampler_RoverTracks, trackUV, trackDx, trackDy);
+                    ice *= 1.0 - tracks.r * (0.48 + 0.28 * tracks.a);
+                    ice += frostTint * (0.13 * tracks.b + 0.045 * tracks.a * tracks.r);
+                }
+                float2 nearConvoy = p - _Tractor.xy;
+                if (dot(nearConvoy, nearConvoy) < 144 && dot(_Tractor.zw, _Tractor.zw) > 0.5)
+                {
+                    float contact = max(Contact(p, _Tractor, 2.15), max(Contact(p, _Lab, 1.63), Contact(p, _Cargo, 1.63)));
+                    ice *= 1.0 - 0.79 * contact;
+                }
+                float2 feet = (p - _EVA.xy) * _ConvoyInverseScale;
+                ice *= 1.0 - _EVA.z * 0.69 * saturate(1.0 - dot(feet, feet) * 3.4);
                 if (!_FogEnabled)
                     return float4(ice, 1);
 
@@ -312,9 +344,7 @@ Shader "Europa/Ice Shell"
                 veil *= _CrystalMist * smoothstep(28.0, 145.0, distanceToEye) * (1.0 - depth);
                 ice = lerp(ice, horizon * float3(0.93, 1.02, 1.12), veil);
                 // Fade the finite sheet out before its edge, even when viewed from above.
-                float3 boundsMin, boundsMax;
-                GetAbsoluteWorldRendererBounds(boundsMin, boundsMax);
-                float2 margin = min(p - boundsMin.xz, boundsMax.xz - p);
+                float2 margin = min(p - _IceBounds.xy, _IceBounds.zw - p);
                 float edgeVisibility = smoothstep(5.0, 115.0, min(margin.x, margin.y));
                 float farFade = smoothstep(0.43, 0.95, ramp);
                 float transmission = (1.0 - ramp * _FogStrength) * min(edgeVisibility, 1.0 - farFade);

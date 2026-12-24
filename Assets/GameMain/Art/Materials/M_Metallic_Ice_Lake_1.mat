@@ -23,6 +23,10 @@ Material:
   m_SavedProperties:
     serializedVersion: 3
     m_TexEnvs:
+    - _RoverTracks:
+        m_Texture: {fileID: 2800000, guid: e97bed19a80d412ea08ba76833487a74, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
     - _JupiterClouds:
         m_Texture: {fileID: 2800000, guid: 669fc72b9ac05b64f8293e891e963001, type: 3}
         m_Scale: {x: 1, y: 1}
