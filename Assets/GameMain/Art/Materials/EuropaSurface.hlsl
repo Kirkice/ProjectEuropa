@@ -31,4 +31,34 @@ float3 EuropaSky(float3 R, float rough)
     float3 horizon = float3(.65,.87,1.24)*exp2(-abs(h)*4/(.25+rough));
     return horizon + lerp(float3(.014,.033,.075),float3(.44,.65,.95),ice);
 }
+
+// Pre-exposed diffuse hemispheres. Window light survives loss of cabin power;
+// warm floor and wall bounce builds independently of the task lights.
+float3 CabinIrradiance(float up, float power)
+{
+    float3 daylight = lerp(float3(.48,.57,.68),float3(.84,1.02,1.23),up*.5+.5);
+    float3 bounce = lerp(float3(.39,.32,.26),float3(.24,.22,.19),up*.5+.5);
+    return daylight + power*bounce;
+}
+
+#if defined(SHADERPASS_GBUFFER) && SHADERPASS == SHADERPASS_GBUFFER
+// The ice reflects direct sun back onto downward-facing surfaces. The sky
+// and distant horizon also contribute radiance absent from the light probes.
+float3 EuropaBounce(SurfaceData surface, float3 positionRWS, uint2 pixel)
+{
+    float3 N = surface.geomNormalWS;
+    float3 V = GetWorldSpaceNormalizeViewDir(positionRWS);
+    float3 irradiance = SampleBakedGI(positionRWS,surface.normalWS,pixel,0,0);
+    if (_DirectionalLightCount>0)
+    {
+        float3 incident = _DirectionalLightDatas[0].color*(INV_PI*saturate(-_DirectionalLightDatas[0].forward.y));
+        irradiance += incident*float3(.41,.56,.73)*(.49-.42*N.y);
+    }
+    float rough = 1-surface.perceptualSmoothness;
+    float3 sky = lerp(float3(.115,.168,.241),float3(.036,.055,.098),N.y*.5+.5);
+    float3 ice = EuropaSky(reflect(-V,surface.normalWS),rough);
+    float3 indirect = EuropaIndirect(surface.baseColor,surface.metallic,rough,saturate(dot(N,V)),sky,ice*.52);
+    return irradiance*surface.baseColor*(1-surface.metallic)+indirect*GetInverseCurrentExposureMultiplier();
+}
+#endif
 #endif

@@ -11,7 +11,7 @@ public sealed class EuropaExpedition : MonoBehaviour
     [SerializeField] Shader cabinShader;
     [SerializeField] Material flightDeck;
     [SerializeField] Cubemap iceReflection, bridgeReflection;
-    [SerializeField] Texture2D suitPaint, visor;
+    [SerializeField] Texture2D suitPaint, weave, visor;
     [SerializeField] Shader visorShader;
     EuropaHelmet helmet;
     EuropaGloves gloves;
@@ -27,6 +27,9 @@ public sealed class EuropaExpedition : MonoBehaviour
     Quaternion entryLook;
     float steering, seatBlend, seatYaw, seatPitch, departureYaw, departurePitch;
     const float SeatPitch = 8;
+    // Rover-local clearance: the forward jamb starts at |x|=.267, y=2.16.
+    const float AisleHalfWidth = .19f, DeckHeight = 1.97f;
+    static readonly Vector3 BehindSeat = new(0,DeckHeight,.37f);
     Mode mode;
     PlayableDirector director;
     Camera view;
@@ -48,9 +51,8 @@ public sealed class EuropaExpedition : MonoBehaviour
         pilot.name = "EVA-07";
         pilot.localScale = Vector3.one * SuitScale;
         suit = pilot.gameObject.AddComponent<EuropaSuit>();
-        suit.Paint = suitPaint;
-        suit.Build(suitShader);
-        gloves = new EuropaGloves(transform,pilot,cabinShader,SuitScale);
+        suit.Build(suitShader,suitPaint,weave);
+        gloves = new EuropaGloves(transform,pilot,suitShader,weave,SuitScale);
         helmet = new EuropaHelmet(transform,visorShader,visor,SuitScale);
         pilot.gameObject.SetActive(false);
         // Wake on the lip of the fissure. The Timeline is relative to the standing eye.
@@ -62,7 +64,7 @@ public sealed class EuropaExpedition : MonoBehaviour
         yaw = Quaternion.LookRotation(Vector3.ProjectOnPlane(Door(side) - spawn, Vector3.up)).eulerAngles.y;
         pitch = 0;
         pilot.rotation = Quaternion.Euler(0, yaw, 0);
-        view.nearClipPlane = .045f * convoy.Scale;
+        view.nearClipPlane = .018f * rover.lossyScale.x;
         view.fieldOfView = 70;
         director = GetComponent<PlayableDirector>();
         director.extrapolationMode = DirectorWrapMode.None;
@@ -227,13 +229,17 @@ public sealed class EuropaExpedition : MonoBehaviour
             {
                 Vector3 delta = Quaternion.Euler(0,yaw,0) * new Vector3(move.x,0,move.y);
                 deckEye += delta * (dt * 1.95f);
-                deckEye.x = Mathf.Clamp(deckEye.x,-.30f,.30f);
+                deckEye.x = Mathf.Clamp(deckEye.x,-AisleHalfWidth,AisleHalfWidth);
                 deckEye.z = Mathf.Clamp(deckEye.z,-12.08f,.54f);
             }
             else
             {
                 seatBlend = Mathf.MoveTowards(seatBlend, mode == Mode.Sit ? 0 : 1, dt/1.3f);
-                if (seatBlend == 0) TakeControls();
+                if (seatBlend == 0)
+                {
+                    SetPassage(false);
+                    TakeControls();
+                }
                 else if (seatBlend == 1)
                 {
                     mode = Mode.Deck;
@@ -253,6 +259,12 @@ public sealed class EuropaExpedition : MonoBehaviour
         safeExit = true;
     }
 
+    void SetPassage(bool visible)
+    {
+        cabin.SetPassageVisible(visible);
+        convoy.SetInsidePassage(visible);
+    }
+
     void ChangeSeat()
     {
         if (mode == Mode.Drive && convoy.Speed == 0)
@@ -260,7 +272,8 @@ public sealed class EuropaExpedition : MonoBehaviour
             mode = Mode.Stand;
             departureYaw = orbit;
             departurePitch = pitch;
-            deckEye = new Vector3(0,2.15f,.37f);
+            SetPassage(true);
+            deckEye = BehindSeat;
             seatYaw = 180 * side;
             seatPitch = 8;
         }
@@ -353,10 +366,14 @@ public sealed class EuropaExpedition : MonoBehaviour
             CockpitCamera(deckEye,Quaternion.Euler(pitch,yaw,0),76);
             return;
         }
-        float rise = Ramp(0,.36f,seatBlend), back = Ramp(.3f,.83f,seatBlend), turn = Ramp(.12f,1,seatBlend);
-        Vector3 pos = Vector3.Lerp(EuropaCabin.Eye,deckEye,back);
-        pos.y = Mathf.Lerp(EuropaCabin.Eye.y,deckEye.y,rise);
-        pos.x += side * .438f * (rise - Ramp(.68f,1,seatBlend));
+        // Retrace the same clearance path both ways. Recenter inside the aisle
+        // before passing the jamb, then move around the headrest below the roof rail.
+        float rise = Ramp(0,.27f,seatBlend), back = Ramp(.25f,.7f,seatBlend);
+        float turn = Ramp(.12f,1,seatBlend);
+        Vector3 pos = Vector3.Lerp(EuropaCabin.Eye,BehindSeat,back);
+        pos.y = Mathf.Lerp(EuropaCabin.Eye.y,DeckHeight,rise);
+        pos.x = side * .35f * rise * (1-Ramp(.56f,.78f,seatBlend));
+        pos = Vector3.Lerp(pos,deckEye,Ramp(.78f,1,seatBlend));
         float heading = Mathf.LerpAngle(departureYaw,seatYaw,turn);
         CockpitCamera(pos,Quaternion.Euler(Mathf.Lerp(departurePitch,seatPitch,turn),heading,0),76);
     }

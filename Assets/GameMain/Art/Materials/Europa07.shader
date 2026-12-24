@@ -15,6 +15,7 @@ Shader "Europa/Survey Rover"
         #include "Packages/com.unity.render-pipelines.high-definition/Runtime/ShaderLibrary/ShaderVariables.hlsl"
         #include "Packages/com.unity.render-pipelines.high-definition/Runtime/RenderPipeline/ShaderPass/FragInputs.hlsl"
         #include "Packages/com.unity.render-pipelines.high-definition/Runtime/RenderPipeline/ShaderPass/ShaderPass.cs.hlsl"
+        #include "EuropaPassage.hlsl"
         float4x4 _LabPose, _CargoPose;
         float4 _Roll;
         void Articulate(inout float3 pos, inout float3 normal, float id)
@@ -55,6 +56,18 @@ Shader "Europa/Survey Rover"
             Varyings o;
             // Object-locked finish, independent of both livery seams and animated parts.
             o.grainUV = (pos.zy + pos.x*float2(.73,.61))*2.7;
+            // Only the passage replaces the equipment bay (254) and articulated
+            // trailer skins. Keep the assembled exterior in shadows and outside views.
+            if (_Roll.w > 0 && (color.g*255 > 3.5 || round(color.a*255)==254))
+            {
+                float3 eye = TransformWorldToObject(GetCurrentViewPosition());
+                if (InsidePassage(eye))
+                {
+                    ZERO_INITIALIZE(Varyings,o);
+                    o.positionCS = float4(2,0,0,1);
+                    return o;
+                }
+            }
             if (_Roll.z > 0) Articulate(pos, normal, color.g);
             // Detached leaves have their own object space, with the origin on the hinge.
             float height = pos.y + (_Roll.z > 0 ? 0 : 1.65);
@@ -173,22 +186,14 @@ Shader "Europa/Survey Rover"
                 BuiltinData data;
                 ZERO_INITIALIZE(BuiltinData,data);
                 uint2 pixel = (uint2)i.positionCS.xy;
-                // HDRP handles sun, specular IBL and shadowing. Add only diffuse
-                // bounce from the ice, driven by the same incident sun as the ground.
-                float3 irradiance=SampleBakedGI(i.positionRWS,surface.normalWS,pixel,0,0);
-                if (_DirectionalLightCount>0)
+                // The inner door skin sees the same window light as the dashboard,
+                // not the outdoor ice bounce. Its baked visibility is hull-occluded.
+                if (liner)
                 {
-                    float3 L=-_DirectionalLightDatas[0].forward;
-                    float3 incident=_DirectionalLightDatas[0].color*(INV_PI*saturate(L.y));
-                    irradiance+=incident*float3(.41,.56,.73)*(.49-.42*N.y);
+                    surface.ambientOcclusion = lerp(ao,1,.6);
+                    data.bakeDiffuseLighting = CabinIrradiance(N.y,0)*paint*(1-metal)*GetInverseCurrentExposureMultiplier();
                 }
-                // The ice and deep-space shaders also carry pre-exposed radiance
-                // (snow scatter and Jupiter), which is absent from the light probes.
-                float3 V=GetWorldSpaceNormalizeViewDir(i.positionRWS);
-                float3 sky=lerp(float3(.115,.168,.241),float3(.036,.055,.098),N.y*.5+.5);
-                float3 ice=EuropaSky(reflect(-V,surface.normalWS),rough);
-                float3 indirect=EuropaIndirect(paint,metal,rough,saturate(dot(N,V)),sky,ice*.52);
-                data.bakeDiffuseLighting=irradiance*paint*(1-metal)+indirect*GetInverseCurrentExposureMultiplier();
+                else data.bakeDiffuseLighting = EuropaBounce(surface,i.positionRWS,pixel);
                 if(tag==38 || tag==39) data.emissiveColor=paint*2.4*GetInverseCurrentExposureMultiplier();
                 ENCODE_INTO_GBUFFER(surface,data,pixel,outGBuffer);
             }

@@ -3,8 +3,6 @@ using UnityEngine.Rendering;
 
 public sealed class EuropaSuit : MonoBehaviour
 {
-    public Texture2D Paint { get; set; }
-
     // FlightRig UV indices: pelvis, chest, helmet, then thigh, shin, boot,
     // upper arm and glove for each side. Joint positions below are in FBX metres.
     const int Pelvis = 0, Chest = 1, Helmet = 2, Left = 3, Right = 8;
@@ -13,13 +11,14 @@ public sealed class EuropaSuit : MonoBehaviour
     readonly Matrix4x4[] bones = new Matrix4x4[13];
     Material material;
 
-    public void Build(Shader shader)
+    public void Build(Shader shader, Texture2D paint, Texture2D weave)
     {
         var renderer = GetComponentInChildren<MeshRenderer>(true);
         material = new Material(shader) { name = "Europa EVA" };
-        material.SetTexture("_Paint", Paint);
+        material.SetTexture("_Paint", paint);
+        material.SetTexture("_Weave", weave);
         Pose(0, 0, 0);
-        renderer.shadowCastingMode = ShadowCastingMode.Off;
+        renderer.shadowCastingMode = ShadowCastingMode.On;
         renderer.localBounds = new Bounds(new Vector3(0, .9f, .12f), new Vector3(1.5f, 1.9f, 2.1f));
         renderer.sharedMaterial = material;
     }

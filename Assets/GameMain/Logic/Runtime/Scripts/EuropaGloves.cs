@@ -20,7 +20,7 @@ internal sealed class EuropaGloves
         public int side;
     }
 
-    public EuropaGloves(Transform parent, Transform pilot, Shader shader, float suitScale)
+    public EuropaGloves(Transform parent, Transform pilot, Shader shader, Texture2D weave, float suitScale)
     {
         scale = suitScale;
         root=new GameObject("EVA / arms").transform;
@@ -29,8 +29,8 @@ internal sealed class EuropaGloves
         glove = Build(false);
         sleeve = Build(true);
         fabric = new Material(shader) { name = "EVA / gauntlets" };
-        fabric.SetFloat("_Exterior", 1);
-        fabric.SetFloat("_CabinPower", 1);
+        fabric.SetFloat("_Equipment", 1);
+        fabric.SetTexture("_Weave", weave);
         left = CreateArm(-1);
         right = CreateArm(1);
         var m=new CabinMesh();
@@ -74,7 +74,7 @@ internal sealed class EuropaGloves
             go.GetComponent<MeshFilter>().sharedMesh=mesh;
             var r=go.GetComponent<MeshRenderer>();
             r.sharedMaterial=fabric;
-            r.shadowCastingMode=ShadowCastingMode.Off;
+            r.shadowCastingMode=ShadowCastingMode.On;
             return go.transform;
         }
         var arm=new Arm{side=side,hand=Part("Glove",glove),upper=Part("Shoulder",sleeve),lower=Part("Forearm",sleeve)};
@@ -167,6 +167,9 @@ internal sealed class EuropaGloves
         var points = new List<Vector3>();
         var triangles = new List<int>();
         var colors = new List<Color32>();
+        // Alpha separates woven insulation from the console's enamel, metal and LEDs.
+        Color ivory = new(.63f,.65f,.62f,.75f), rescue = new(.39f,.021f,.015f,.75f);
+        Color liner = new(.026f,.034f,.045f,.75f);
         // Rounded, flattened sections between joints, authored in metres.
         void Pad(Vector3 a, Vector3 b, float w, float h, Color color)
         {
@@ -194,33 +197,63 @@ internal sealed class EuropaGloves
         void Band(float a,float b,float r,Color c) => Pad(new(0,0,a),new(0,0,b),r,r*.87f,c);
         if(sleeve)
         {
-            Band(-.2f,1.12f,.079f,Hull);
-            Band(-.15f,.17f,.084f,Graphite);
-            Band(.05f,.16f,.086f,Orange);
-            for(int k=0;k<5;k++) Band(.19f+k*.104f,.33f+k*.104f,.082f,Hull);
-            Band(.75f,.94f,.077f,Steel);
+            // One continuous pressure bladder. Offset the fold crests around
+            // the arm so the fabric gathers rather than forming rigid rings.
+            const int sides=32, rows=36;
+            for(int j=0;j<=rows;j++)
+            {
+                float t=(float)j/rows;
+                int start=points.Count;
+                for(int k=0;k<sides;k++)
+                {
+                    float angle=k*(2*Mathf.PI/sides);
+                    float phase=31*t+1.3f*Mathf.Sin(2*angle+5*t)+.48f*Mathf.Cos(3*angle-8*t);
+                    float gather=Mathf.Sin(phase)+.41f*Mathf.Sin(2*phase+.6f);
+                    bool seam=k%16==0;
+                    float radius=.083f-.006f*t+.0037f*gather+(seam?.002f:0);
+                    points.Add(new(radius*Mathf.Cos(angle),radius*.87f*Mathf.Sin(angle),.035f+.795f*t));
+                    colors.Add(seam ? new Color(.36f,.37f,.36f,.75f) : ivory);
+                    if(j==0) continue;
+                    int u=start+k,v=start+(k+1)%sides;
+                    triangles.Add(u-sides); triangles.Add(v-sides); triangles.Add(u);
+                    triangles.Add(u); triangles.Add(v-sides); triangles.Add(v);
+                }
+            }
+            Band(-.2f,1.12f,.066f,liner);
+            Band(-.15f,.17f,.086f,rescue);
+            Band(.05f,.16f,.089f,ivory);
+            Band(.732f,.91f,.083f,rescue);
+            Band(.785f,.825f,.084f,Orange);
+            Band(.87f,.94f,.081f,Steel);
             Band(.82f,.98f,.078f,Rubber);
             return Bake("EVA / pressure sleeve");
         }
-        Band(-.089f,.025f,.069f,Hull);
-        Band(-.068f,.02f,.071f,Graphite);
-        Band(-.052f,-.021f,.074f,Orange);
-        Band(-.024f,-.009f,.073f,Steel);
+        Band(-.089f,.025f,.069f,liner);
+        Band(-.078f,-.008f,.074f,Steel);
+        Band(-.069f,-.018f,.076f,rescue);
+        Band(-.056f,-.047f,.077f,Orange);
+        Band(-.024f,-.009f,.074f,Steel);
         Band(-.009f,.026f,.061f,Rubber);
-        Pad(new(0,0,.003f),new(.003f,0,.132f),.065f,.036f,Graphite);
-        Pad(new(0,.015f,.016f),new(0,.022f,.107f),.061f,.024f,Hull);
-        Pad(new(0,.039f,.036f),new(0,.042f,.069f),.038f,.005f,Steel);
-        Pad(new(0,.044f,.048f),new(0,.045f,.057f),.026f,.003f,Orange);
+        Pad(new(0,0,.003f),new(.003f,0,.132f),.065f,.036f,liner);
+        Pad(new(0,.015f,.016f),new(0,.022f,.107f),.061f,.024f,ivory);
+        Pad(new(0,.039f,.026f),new(0,.042f,.079f),.046f,.007f,rescue);
+        Pad(new(0,.046f,.035f),new(0,.048f,.063f),.034f,.004f,Graphite);
+        for(int k=-1;k<=1;k++)
+        {
+            float x=k*.016f;
+            Pad(new(x-.003f,.051f,.042f),new(x+.003f,.052f,.056f),.004f,.0015f,k==1?Orange:Hull);
+        }
         for (int i=0;i<4;i++)
         {
             float x=(i-1.5f)*.029f, end=.16f-.006f*(i-1)*(i-1);
             Vector3 knuckle=new(x,.012f,.084f), joint=new(x*1.12f,.002f,end);
-            Pad(knuckle,joint,.016f,.019f,Graphite);
-            Pad(knuckle+Vector3.up*.013f,joint+new Vector3(0,.013f,-.01f),.014f,.012f,Hull);
-            Pad(joint-new Vector3(0,0,.014f),new(x*1.13f,-.032f,end+.034f),.015f,.015f,Steel);
+            Pad(knuckle,joint,.016f,.019f,liner);
+            Pad(knuckle+Vector3.up*.013f,joint+new Vector3(0,.013f,-.01f),.014f,.012f,ivory);
+            Pad(knuckle+new Vector3(0,.023f,.005f),knuckle+new Vector3(0,.021f,.024f),.012f,.005f,rescue);
+            Pad(joint-new Vector3(0,0,.014f),new(x*1.13f,-.032f,end+.034f),.015f,.015f,liner);
             Pad(new(x*1.13f,-.019f,end+.023f),new(x,-.064f,end+.032f),.014f,.016f,Rubber);
         }
-        Pad(new(-.028f,0,.036f),new(-.089f,-.012f,.096f),.025f,.024f,Hull);
+        Pad(new(-.028f,0,.036f),new(-.089f,-.012f,.096f),.025f,.024f,ivory);
         Pad(new(-.077f,-.011f,.078f),new(-.098f,-.024f,.137f),.021f,.021f,Graphite);
         Pad(new(-.092f,-.018f,.115f),new(-.091f,-.04f,.157f),.018f,.02f,Rubber);
         return Bake("EVA pressure glove");

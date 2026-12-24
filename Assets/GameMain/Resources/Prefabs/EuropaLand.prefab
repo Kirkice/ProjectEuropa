@@ -54,6 +54,7 @@ MonoBehaviour:
   iceReflection: {fileID: 8900000, guid: 21feaf0d9c3384f37846910d70f04c78, type: 2}
   bridgeReflection: {fileID: 8900000, guid: 606bb0ff5a161493f832eedc28b8145c, type: 2}
   suitPaint: {fileID: 2800000, guid: a523e13142804ce89b01874656b1889f, type: 3}
+  weave: {fileID: 2800000, guid: 72cece979d104a17a6913e8929392020, type: 3}
   visor: {fileID: 2800000, guid: 292929350f7da4f58a2c49502e4c40f5, type: 3}
   visorShader: {fileID: 4800000, guid: 6ed91f14da0145b0a6c7a8a7ce3ecabc, type: 3}
 --- !u!320 &32000071

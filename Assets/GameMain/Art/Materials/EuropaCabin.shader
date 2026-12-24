@@ -4,6 +4,7 @@ Shader "Europa/Pressure cabin"
     {
         [HideInInspector] _CabinPower("Power", Float) = 0
         [HideInInspector] _Exterior("Exposed to sky", Float) = 0
+        [HideInInspector] _Passage("Interior corridor", Float) = 0
     }
     SubShader
     {
@@ -13,8 +14,9 @@ Shader "Europa/Pressure cabin"
         #include "Packages/com.unity.render-pipelines.core/ShaderLibrary/Common.hlsl"
         #include "Packages/com.unity.render-pipelines.high-definition/Runtime/ShaderLibrary/ShaderVariables.hlsl"
         #include "EuropaSurface.hlsl"
+        #include "EuropaPassage.hlsl"
         CBUFFER_START(UnityPerMaterial)
-            float _CabinPower, _Exterior;
+            float _CabinPower, _Exterior, _Passage;
             float4x4 _HullInverse;
         CBUFFER_END
         struct Varyings
@@ -27,6 +29,12 @@ Shader "Europa/Pressure cabin"
         Varyings Vert(float3 pos : POSITION, float3 normal : NORMAL, float4 paint : COLOR)
         {
             Varyings o;
+            if (_Passage > 0 && !InsidePassage(mul(_HullInverse,float4(GetAbsolutePositionWS(GetCurrentViewPosition()),1)).xyz))
+            {
+                ZERO_INITIALIZE(Varyings,o);
+                o.positionCS = float4(2,0,0,1);
+                return o;
+            }
             o.positionRWS = TransformObjectToWorld(pos);
             o.positionCS = TransformWorldToHClip(o.positionRWS);
             o.normalWS = TransformObjectToWorldNormal(normal);
@@ -76,7 +84,7 @@ Shader "Europa/Pressure cabin"
                     return float4(exterior,1);
                 }
                 float3 light = lerp(float3(.19,.105,.068),float3(.78,1.02,1.31),_CabinPower);
-                float3 ambient = light*(.26+.19*saturate(n.y)+.09*saturate(-n.y));
+                float3 ambient = CabinIrradiance(n.y,_CabinPower);
                 // Project the reflection onto the two overhead light rails in vehicle space.
                 float roof = p.x + r.x*max(.08,2.75-p.y)/max(.04,r.y);
                 float spread = .045 + rough*rough*1.25;

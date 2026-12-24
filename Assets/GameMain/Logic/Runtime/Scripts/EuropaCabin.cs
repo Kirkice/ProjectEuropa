@@ -23,7 +23,7 @@ internal sealed class EuropaCabin
         Camera view, Cubemap iceReflection, Cubemap bridgeReflection)
     {
         vehicle = rover;
-        lit = deck;
+        lit = new Material(deck) { name = "EU-07 / interior panels" };
         doors = new[] { port, starboard };
         coating = new Material(shader) { name = "EU-07 / flight deck" };
         exterior = new Material(shader) { name = "EU-07 / airlocks" };
@@ -44,13 +44,17 @@ internal sealed class EuropaCabin
         bridge.Bake(cockpit, coating, "Bridge");
         EuropaAft.Build(mesh);
         aft = mesh.Bake(inside, coating, "Lab and cargo");
+        var passage = new MaterialPropertyBlock();
+        passage.SetFloat("_Passage",1);
+        aft.GetComponent<MeshRenderer>().SetPropertyBlock(passage);
         aft.transform.localScale = new Vector3(.71f,.756f,1);
         aft.transform.localPosition = new Vector3(0,.29f,.115f);
         aft.SetActive(false);
         instruments = new EuropaInstruments(cockpit, coating, fittings);
         foreach (var renderer in fittings) renderer.sharedMaterial = lit;
-        key = Lamp("Brow / task light",new(-.41f,2.08f,1.72f),new(.79f,.91f,1),1.33f);
-        fill = Lamp("Console / fill",new(.41f,2.08f,1.64f),new(1,.84f,.68f),1.36f);
+        key = Lamp("Brow / task light",new(-.47f,1.99f,1.51f),new(.86f,.94f,1),1.82f);
+        fill = Lamp("Seat / bounce",new(.21f,1.39f,1.27f),new(1,.92f,.82f),1.85f);
+        fill.GetComponent<HDAdditionalLightData>().affectSpecular = false;
         lighting = new EuropaLighting(view,rover,key,iceReflection,bridgeReflection);
         SetPower(.12f);
         Tick(0,.22f,0);
@@ -64,6 +68,8 @@ internal sealed class EuropaCabin
         go.AddHDLight(LightType.Point);
         var lamp = go.GetComponent<Light>();
         lamp.range=range*vehicle.lossyScale.x;
+        lamp.shapeRadius=.29f*vehicle.lossyScale.x;
+        go.GetComponent<HDAdditionalLightData>().volumetricDimmer=0;
         lamp.shadows=LightShadows.None;
         lamp.color=color;
         lamp.enabled=false;
@@ -79,6 +85,7 @@ internal sealed class EuropaCabin
             if ((mat == coating || mat == exterior || mat == lit) && meshes.Add(filter.sharedMesh)) Object.Destroy(filter.sharedMesh);
         }
         lighting.Dispose();
+        Object.Destroy(lit);
         Object.Destroy(coating);
         Object.Destroy(exterior);
     }
@@ -224,23 +231,25 @@ internal sealed class EuropaCabin
         if(aboard!=active)
         {
             aboard=active;
-            aft.SetActive(active);
             key.enabled=fill.enabled=active;
             lighting.SetAboard(active);
         }
         SetPower(supply);
     }
 
+    public void SetPassageVisible(bool visible) => aft.SetActive(visible);
+
     void SetPower(float value)
     {
         if (power==value) return;
         power=value;
         coating.SetFloat(Power,value);
+        lit.SetFloat(Power,value);
         // Match the exterior camera's daylight exposure and the scaled vehicle.
         float scale=vehicle.lossyScale.x;
-        float intensity=scale*scale*value*.57f;
-        key.intensity=79000*intensity;
-        fill.intensity=51000*intensity;
+        float intensity=scale*scale*value;
+        key.intensity=45000*intensity;
+        fill.intensity=29000*intensity;
     }
 
     public void Tick(float speed, float heat, float steer)

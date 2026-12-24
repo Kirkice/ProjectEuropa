@@ -134,6 +134,16 @@ internal sealed class EuropaConvoy
         ground.SetPropertyBlock(shade);
     }
 
+    // The sealed walkable passage is rigid in tractor space. Articulated
+    // trailer skins can cross it after a turn; keep only their shadow pass.
+    public void SetInsidePassage(bool inside)
+    {
+        Vector4 state = rig.GetVector("_Roll");
+        state.w = inside ? 1 : 0;
+        rig.SetVector("_Roll",state);
+        body.SetPropertyBlock(rig);
+    }
+
     public void Footprint(Vector3 feet, bool visible)
     {
         shade.SetVector("_EVA", new Vector4(feet.x, feet.z, visible ? 1 : 0, 0));
