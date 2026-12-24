@@ -35,6 +35,7 @@ internal sealed class EuropaLighting
         camera.antialiasing = motion ? HDAdditionalCameraData.AntialiasingMode.TemporalAntialiasing
                                     : HDAdditionalCameraData.AntialiasingMode.FastApproximateAntialiasing;
         Enable(FrameSettingsField.Postprocess);
+        Enable(FrameSettingsField.Refraction);
         Enable(FrameSettingsField.Antialiasing);
         if (motion) Enable(FrameSettingsField.MotionVectors);
         Enable(FrameSettingsField.ReflectionProbe);
@@ -114,6 +115,14 @@ internal sealed class EuropaLighting
     {
         light.useContactShadow.useOverride = true;
         light.useContactShadow.@override = true;
+    }
+
+    public void EndArrival()
+    {
+        // Only the waking visor needs the camera color pyramid.
+        const FrameSettingsField field = FrameSettingsField.Refraction;
+        camera.renderingPathCustomFrameSettings.SetEnabled(field, original.IsEnabled(field));
+        camera.renderingPathCustomFrameSettingsOverrideMask.mask[(uint)field] = originalMask.mask[(uint)field];
     }
 
     public void SetAboard(bool aboard)

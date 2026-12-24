@@ -10,6 +10,7 @@ Shader "Europa/Ice Shell"
         _IceDepth("Buried ice depth (m)", Range(0, 2)) = 0.72
         _Transmission("Ice transmission", Range(0, 2)) = 1
         _SnowCover("Snow cover", Range(0, 1)) = 0.44
+        _ScouredShelf("Exposed shelf: center XZ, half-width, half-length", Vector) = (-100,195,8,19)
         _PlateSize("Plate repeat (world units)", Range(20, 300)) = 42
         _DetailScale("Ice detail tiling", Range(0.5, 6)) = 2.5
         _Relief("Ridge relief", Range(0, 2)) = 0.75
@@ -39,6 +40,7 @@ Shader "Europa/Ice Shell"
 
         CBUFFER_START(UnityPerMaterial)
             float4 _DeepIce, _Rime, _Mineral;
+            float4 _ScouredShelf;
             float _PlateSize, _DetailScale, _Relief, _Salts, _Glint, _CrystalSlope;
             float _IceDepth, _Transmission, _SnowCover, _JupiterFill;
             float4 _JupiterSphere, _JupiterRotation;
@@ -225,6 +227,14 @@ Shader "Europa/Ice Shell"
                 float fissure = saturate(1.0 - 2.2 * fault);
                 float salts = saturate((max(shell.a, region.a) - 0.51) * 3.2 * _Salts);
                 float frost = saturate(shell.b * 0.78 + region.b * 0.65 - 0.14);
+                // A wind-scoured shelf along the fault. Fixed in world space, independent of the rover.
+                float2 shelf = (p - _ScouredShelf.xy) / max(_ScouredShelf.zw, .01);
+                shelf.x += .24 * shelf.y + .25 * (shell.a - .5);
+                float scour = (1 - smoothstep(.18, 1.15, dot(shelf,shelf))) * smoothstep(.64,.93,face.y);
+                float packed = smoothstep(.43,.78,detail.a + .25 * detail.b + .18 * (shell.b - .5));
+                float blueIce = scour * (.96 - .69 * packed);
+                frost *= 1 - .78 * blueIce;
+                salts *= 1 - .86 * blueIce;
 
                 // Two refracted strata. The deeper layer moves farther and loses red light first.
                 float2 regionalSlope = mul(float2x2(0.8, 0.6, -0.6, 0.8), region.rg - 0.5);
@@ -248,6 +258,7 @@ Shader "Europa/Ice Shell"
                 snow *= (1.0 - wall) * (1.0 - i.relief.b * 0.38) * (1.0 - depth);
                 float chipped = smoothstep(0.12, 0.48, 1.0 - face.y) * (1.0 - wall);
                 snow = max(snow, chipped * smoothstep(0.20, 0.56, detail.a + 0.25 * detail.b));
+                snow *= 1 - blueIce;
                 float clearIce = (1.0 - snow) * (1.0 - saturate(frost + 0.65 * salts + fissure));
                 float polish = clearIce * (1.0 - hoar) * (1.0 - exposed);
                 float2 facets = (grain + 0.55 * micro) * _CrystalSlope * (1.0 - 0.48 * polish);
@@ -255,7 +266,7 @@ Shader "Europa/Ice Shell"
                 slope += (bank.rg - 0.5) * 0.5;
                 float3 N = normalize(face + float3(slope.x, 0, slope.y) * (1.0 - 0.68 * wall)
                                      + relief * (0.32 + 0.86 * exposed + 0.34 * snow));
-                float3 base = lerp(_DeepIce.rgb, _Rime.rgb, frost * frost);
+                float3 base = lerp(_DeepIce.rgb * lerp(1.0.xxx, float3(.28,.62,.86), blueIce), _Rime.rgb, frost * frost);
                 base += float3(0.34, 0.65, 0.76) * saturate(vein * 2.6 - 0.035) * (1.0 - frost);
                 base = lerp(base, _Mineral.rgb, salts * (1.0 - exposed) * (1.0 - chipped) * 0.62);
                 base *= lerp(1.0.xxx, float3(0.06, 0.24, 0.35), fissure);
@@ -267,6 +278,7 @@ Shader "Europa/Ice Shell"
                 float pockets = Bubbles(rock - offset * 0.16) * saturate(vein * 3.0 + detail.a);
                 float internal = 0.41 * saturate(buried * 3.5 - 0.05) + 0.85 * pockets;
                 base += absorption * internal * (1.0 - hoar * 0.6) * _Transmission;
+                base += blueIce * absorption * float3(.09,.38,.50) * saturate(vein * 3 + buried * 2 + detail.b * .52);
                 float3 snowAlbedo = _Rime.rgb * (0.72 + 0.28 * frost + 0.35 * detail.a);
                 float2 grainDx = ddx(grainUV), grainDy = ddy(grainUV);
                 UNITY_BRANCH if (distanceToEye < 6.0)
@@ -312,6 +324,8 @@ Shader "Europa/Ice Shell"
                 float3 glint = sun * NoL * min(distribution * F * visibility * _Glint, 12.0) * (1.0 - fissure);
                 float rim = PositivePow(1.0 - NoV, 5.0) * (1.0 - rough);
                 float3 sky = float3(0.045, 0.075, 0.13);
+                float skyline = exp2(-5.5 * abs(reflect(-V,N).y));
+                sky += blueIce * skyline * float3(.24,.36,.55);
                 float3 diffuse = base * (float3(0.055, 0.085, 0.14) + sun * (0.055 + 0.46 * NoL));
                 // Diffuse multiple scattering in snow fills the blue shadows between ridges.
                 float3 powder = snowAlbedo * (float3(0.14, 0.19, 0.27) + sun * (0.16 + 0.84 * NoL));
@@ -322,7 +336,7 @@ Shader "Europa/Ice Shell"
                 // The extended disk averages out crystal-scale slopes; the sun still glints off them.
                 float3 diskNormal = normalize(lerp(face, N, 0.23 + 0.55 * rough));
                 float3 reflected = CloudReflection(reflect(-V, diskNormal), center, rough);
-                jovian += reflected * (0.24 + 0.67 * rim) * (1.0 - snow)
+                jovian += reflected * (0.24 + 0.67 * rim) * (1.0 - snow) * (1 - .52 * blueIce)
                         * (0.26 + 0.74 * clearIce) * _JupiterReflection;
                 float3 ice = lerp(lerp(diffuse, sky, rim) + glint, powder, snow) + jovian;
                 float backlit = saturate(dot(-V, L) * 0.75 + 0.25);

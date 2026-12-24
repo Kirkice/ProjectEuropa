@@ -4,6 +4,8 @@ using UnityEngine;
 internal sealed class EuropaConvoy
 {
     const float FirstGap = 3.97f, Gap = 3.422f, Radius = .331f;
+    internal const float MaxSpeed = 6f;
+    const float ReverseSpeed = 1.8f;
     readonly MeshCollider ice;
     readonly Bounds travelArea;
     readonly Transform tractor;
@@ -84,8 +86,8 @@ internal sealed class EuropaConvoy
 
     public void Drive(float throttle, float steer, bool brake, float dt)
     {
-        float target = brake ? 0 : throttle * (throttle < 0 ? 3 : 10);
-        float rate = brake ? 9 : throttle == 0 ? 2.4f : Speed * throttle < 0 ? 6 : 3.6f;
+        float target = brake ? 0 : throttle * (throttle < 0 ? ReverseSpeed : MaxSpeed);
+        float rate = brake ? 5.4f : throttle == 0 ? 1.44f : Speed * throttle < 0 ? 3.6f : 2.16f;
         Speed = Mathf.MoveTowards(Speed, target, dt * rate);
         Blocked = false;
         if (Speed == 0) return;

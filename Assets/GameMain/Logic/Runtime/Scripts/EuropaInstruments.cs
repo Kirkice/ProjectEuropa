@@ -243,7 +243,7 @@ internal sealed class EuropaInstruments
         }
         thermal.localScale = new(heat, 1, 1);
         battery.localScale = new(power, 1, 1);
-        tach.localScale = new(Mathf.Clamp01(Mathf.Abs(speed) / 10), 1, 1);
+        tach.localScale = new(Mathf.Clamp01(Mathf.Abs(speed) / EuropaConvoy.MaxSpeed), 1, 1);
         Yoke.localRotation = Quaternion.Euler(28, 0, -steer * 24);
         if (!illumination.activeSelf) illumination.SetActive(true);
     }

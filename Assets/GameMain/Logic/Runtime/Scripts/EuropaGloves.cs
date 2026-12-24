@@ -8,6 +8,7 @@ using static CabinMesh;
 internal sealed class EuropaGloves
 {
     readonly Mesh glove, sleeve;
+    Mesh openGlove;
     readonly Material fabric;
     readonly Transform root, chest, heat;
     readonly Mesh consoleMesh, meterMesh;
@@ -103,6 +104,42 @@ internal sealed class EuropaGloves
         Place(arm,wrist,Quaternion.Euler(68-28*lift-56*run,arm.side*(-9-13*run),-arm.side*61));
     }
 
+    public void Inspect(Vector3 eye,Quaternion facing,float time)
+    {
+        if (!openGlove)
+        {
+            openGlove = Build(false,true);
+            left.hand.GetComponent<MeshFilter>().sharedMesh = openGlove;
+            right.hand.GetComponent<MeshFilter>().sharedMesh = openGlove;
+        }
+        if (!root.gameObject.activeSelf) root.gameObject.SetActive(true);
+        root.SetPositionAndRotation(eye-facing*(new Vector3(0,1.535f,.153f)*scale),facing);
+        InspectHand(left,time);
+        InspectHand(right,time-.13f);
+    }
+
+    static void InspectHand(Arm arm,float t)
+    {
+        float Ease(float start,float end) => Mathf.SmoothStep(0,1,Mathf.InverseLerp(start,end,t));
+        float lift=Ease(0,.96f)-Ease(2.82f,3.53f);
+        float turn=Ease(1.66f,2.36f);
+        float s=arm.side, arc=Mathf.Sin(turn*Mathf.PI);
+        Vector3 rest=new(s*.29f,.93f,.26f);
+        Vector3 target=new(s*(.149f+.022f*arc),1.19f+.014f*s+.007f*Mathf.Sin(5*t),.525f-.035f*arc);
+        // The palm pad faces local -Y; rotate about the finger axis, not the elbow.
+        Quaternion pose=Quaternion.Euler(-54+6*arc,-s*9,-s*Mathf.Lerp(168,8,turn));
+        Place(arm,Vector3.Lerp(rest,target,lift),Quaternion.Slerp(Quaternion.Euler(32,0,-s*80),pose,lift));
+    }
+
+    public void EndInspection()
+    {
+        if (!openGlove) return;
+        left.hand.GetComponent<MeshFilter>().sharedMesh = glove;
+        right.hand.GetComponent<MeshFilter>().sharedMesh = glove;
+        Object.Destroy(openGlove);
+        openGlove=null;
+    }
+
     public void Board(Transform eye,Transform vehicle,float side,float phase)
     {
         if(phase>=.59f) { Hide();return; }
@@ -182,11 +219,12 @@ internal sealed class EuropaGloves
         Object.Destroy(consoleMesh);
         Object.Destroy(meterMesh);
         Object.Destroy(glove);
+        if (openGlove) Object.Destroy(openGlove);
         Object.Destroy(sleeve);
         Object.Destroy(fabric);
     }
 
-    static Mesh Build(bool sleeve)
+    static Mesh Build(bool sleeve,bool open=false)
     {
         var points = new List<Vector3>();
         var triangles = new List<int>();
@@ -267,13 +305,43 @@ internal sealed class EuropaGloves
             float x=k*.016f;
             Pad(new(x-.003f,.051f,.042f),new(x+.003f,.052f,.056f),.004f,.0015f,k==1?Orange:Hull);
         }
+        Color grip=new(.32f,.34f,.33f,.75f), tread=new(.13f,.15f,.16f,.75f);
+        if (open)
+        {
+            Pad(new(0,-.021f,.01f),new(0,-.024f,.11f),.056f,.018f,ivory);
+            Pad(new(0,-.034f,.016f),new(0,-.036f,.1f),.049f,.011f,grip);
+            for(int k=0;k<6;k++)
+            {
+                float z=.033f+.0105f*k;
+                for(int s=-1;s<=1;s+=2)
+                    Pad(new(s*.036f,-.045f,z),new(s*.003f,-.047f,z+.009f),.0024f,.0024f,tread);
+            }
+            Pad(new(-.043f,-.022f,.034f),new(-.077f,-.033f,.087f),.018f,.012f,grip);
+            Pad(new(-.08f,-.028f,.091f),new(-.091f,-.052f,.148f),.015f,.011f,tread);
+        }
         for (int i=0;i<4;i++)
         {
             float x=(i-1.5f)*.029f, end=.16f-.006f*(i-1)*(i-1);
             Vector3 knuckle=new(x,.012f,.084f), joint=new(x*1.12f,.002f,end);
+            if (open) joint.x=x*1.32f;
             Pad(knuckle,joint,.016f,.019f,liner);
             Pad(knuckle+Vector3.up*.013f,joint+new Vector3(0,.013f,-.01f),.014f,.012f,ivory);
             Pad(knuckle+new Vector3(0,.023f,.005f),knuckle+new Vector3(0,.021f,.024f),.012f,.005f,rescue);
+            if (open)
+            {
+                Vector3 tip=new(x*1.56f,-.009f,end+.056f);
+                Pad(joint-Vector3.forward*.012f,tip,.014f,.016f,liner);
+                Pad(joint+Vector3.up*.009f,tip+new Vector3(0,.011f,-.013f),.013f,.009f,ivory);
+                Pad(tip-new Vector3(0,.005f,.019f),tip+Vector3.forward*.004f,.014f,.013f,Rubber);
+                Pad(knuckle-Vector3.up*.019f,joint-Vector3.up*.013f,.014f,.01f,grip);
+                Pad(joint-Vector3.up*.012f,tip-Vector3.up*.014f,.012f,.008f,grip);
+                for(int k=0;k<3;k++)
+                {
+                    Vector3 mark = Vector3.Lerp(joint,tip,.38f+k*.2f)-Vector3.up*.021f;
+                    Pad(mark-new Vector3(.009f,0,.001f),mark+new Vector3(.009f,0,.001f),.0014f,.0015f,tread);
+                }
+                continue;
+            }
             Pad(joint-new Vector3(0,0,.014f),new(x*1.13f,-.032f,end+.034f),.015f,.015f,liner);
             Pad(new(x*1.13f,-.019f,end+.023f),new(x,-.064f,end+.032f),.014f,.016f,Rubber);
         }
