@@ -74,6 +74,8 @@ internal sealed class EuropaCabin
         Object.Destroy(exterior);
     }
 
+    public static Vector3 Handhold(float side) => new(side*1.29f,1.665f,1.535f);
+
     void BuildEntry(CabinMesh m,CabinMesh trim)
     {
         for (int i=0; i<2; i++)
@@ -100,6 +102,13 @@ internal sealed class EuropaCabin
                 m.Bar(new(s*1.12f,.887f,z),new(s*1.76f,.245f,z),.071f,Steel);
                 m.Bar(new(s*1.18f,.78f,z),new(s*1.55f,.41f,z),.089f,Graphite);
                 m.Box(new(s*1.17f,.86f,z),new(.14f,.13f,.13f),Orange);
+            }
+            Vector3 grip = Handhold(s)-Vector3.forward*.57f;
+            m.Box(grip,new(.049f,.56f,.049f),Rubber);
+            for(int j=-1;j<=1;j+=2)
+            {
+                m.Box(grip+Vector3.up*(j*.208f),new(.054f,.036f,.054f),Orange);
+                m.Box(grip+new Vector3(-s*.135f,j*.27f,0),new(.31f,.066f,.063f),Steel);
             }
             steps[i] = m.Bake(vehicle,exterior,"Retracting stairs").transform;
             steps[i].localPosition = Vector3.forward*.57f;

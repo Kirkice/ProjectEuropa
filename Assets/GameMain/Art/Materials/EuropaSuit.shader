@@ -24,6 +24,9 @@ Shader "Europa/EVA Suit"
             // The imported FBX faces -Z; joint pivots and gameplay use +Z.
             pos.xz = -pos.xz;
             normal.xz = -normal.xz;
+            // Recess the FBX's fixed chest placard under the active instrument tray.
+            float tray = smoothstep(1.06,1.18,pos.y)*(1-smoothstep(.128,.175,abs(pos.x)));
+            pos.z -= tray*max(0,pos.z-.178);
             // Each UV component holds one joint in the integer part. The
             // fractional parts hold skin weight and coating gloss respectively.
             uint2 joints = (uint2)rig;
@@ -34,9 +37,8 @@ Shader "Europa/EVA Suit"
             o.positionCS = TransformWorldToHClip(o.positionRWS);
             o.normalWS = TransformObjectToWorldNormal(mul((float3x3)bone, normal));
             o.paint = float3(uv, values.y);
-            // Cut the helmet out of both passes only when the eye is inside it.
-            float3 eye = TransformWorldToObject(GetCurrentViewPosition());
-            o.neck = dot(eye.xz, eye.xz) < .25 && eye.y > 1.3 ? 1.34 - pos.y : 1;
+            // The first-person assembly supplies the pressure shell and both sleeves.
+            o.neck = min(1.34-pos.y, max(.276-abs(pos.x),.69-pos.y));
             return o;
         }
         ENDHLSL

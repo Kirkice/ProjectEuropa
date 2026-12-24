@@ -12,15 +12,10 @@ public sealed class EuropaExpedition : MonoBehaviour
     [SerializeField] Material flightDeck;
     [SerializeField] Texture2D suitPaint, visor;
     [SerializeField] Shader visorShader;
-    Material lens;
-    static readonly int SunVS = Shader.PropertyToID("_SunVS"), UpVS = Shader.PropertyToID("_UpVS");
+    EuropaHelmet helmet;
     EuropaGloves gloves;
-    float Tuck => mode switch
-    {
-        Mode.Arrival or Mode.Walk => 0,
-        Mode.Climb or Mode.Descend => Ramp(.27f,.52f,climb),
-        _ => 1
-    };
+    float headYaw, running;
+    bool turning;
 
     enum Mode { Arrival, Walk, Climb, Drive, Descend, Stand, Deck, Sit }
     float SuitScale => .68f * convoy.Scale;
@@ -46,7 +41,6 @@ public sealed class EuropaExpedition : MonoBehaviour
     void Start()
     {
         view = Camera.main;
-        lens = new Material(visorShader) { name = "EVA / spherical shield" };
         convoy = new EuropaConvoy(rover, surface);
         cabin = new EuropaCabin(rover, convoy, cabinShader, flightDeck, view);
         pilot = Instantiate(suitModel, transform).transform;
@@ -55,7 +49,8 @@ public sealed class EuropaExpedition : MonoBehaviour
         suit = pilot.gameObject.AddComponent<EuropaSuit>();
         suit.Paint = suitPaint;
         suit.Build(suitShader);
-        gloves = new EuropaGloves(view.transform,cabinShader,SuitScale);
+        gloves = new EuropaGloves(transform,pilot,cabinShader,SuitScale);
+        helmet = new EuropaHelmet(transform,visorShader,visor,SuitScale);
         pilot.gameObject.SetActive(false);
         // Wake on the lip of the fissure. The Timeline is relative to the standing eye.
         side = -1;
@@ -77,7 +72,7 @@ public sealed class EuropaExpedition : MonoBehaviour
     void OnDestroy()
     {
         if (director) director.stopped -= Arrive;
-        Destroy(lens);
+        helmet?.Dispose();
         gloves?.Dispose();
         cabin?.Dispose();
         if (captured) Capture(false);
@@ -95,7 +90,8 @@ public sealed class EuropaExpedition : MonoBehaviour
     void BeginWalk()
     {
         mode = Mode.Walk;
-        pitch = 0;
+        pitch = headYaw = running = gait = 0;
+        turning = false;
         view.fieldOfView = 70;
         Capture(true);
         pilot.rotation = Quaternion.Euler(0, yaw, 0);
@@ -135,7 +131,7 @@ public sealed class EuropaExpedition : MonoBehaviour
             else
             {
                 yaw += delta;
-                pitch = Mathf.Clamp(pitch - Input.GetAxis("Mouse Y") * 2, -85, 86);
+                pitch = Mathf.Clamp(pitch - Input.GetAxis("Mouse Y") * 2, -85, mode == Mode.Walk ? 99 : 86);
             }
         }
         if (Input.GetKeyDown(KeyCode.F)) ChangeSeat();
@@ -149,8 +145,17 @@ public sealed class EuropaExpedition : MonoBehaviour
             run &= warmth > .05f;
             float drain = run && move.sqrMagnitude > 0 ? .008f : .004f;
             warmth = Mathf.Max(0, warmth - dt * drain);
-            pilot.rotation = Quaternion.Euler(0, yaw, 0);
-            Vector3 dir = pilot.rotation * new Vector3(move.x, 0, move.y);
+            // Let the neck lead small glances. At the limit the feet turn until
+            // the torso catches up. Locomotion always follows the sight line.
+            headYaw = Mathf.DeltaAngle(pilot.eulerAngles.y,yaw);
+            if (Mathf.Abs(headYaw)>32) turning=true;
+            if (turning || move.sqrMagnitude>.001f)
+            {
+                headYaw = Mathf.MoveTowards(Mathf.Clamp(headYaw,-55,55),0,dt*(turning?205:145));
+                if (headYaw==0) turning=false;
+            }
+            pilot.rotation = Quaternion.Euler(0,yaw-headYaw,0);
+            Vector3 dir = Quaternion.Euler(0,yaw,0)*new Vector3(move.x,0,move.y);
             Vector3 from = pilot.position;
             if (dir.sqrMagnitude > .001f)
             {
@@ -163,6 +168,7 @@ public sealed class EuropaExpedition : MonoBehaviour
                 }
             }
             gait = Mathf.MoveTowards(gait, from != pilot.position ? 1 : 0, dt * 7);
+            running = Mathf.MoveTowards(running,run && from!=pilot.position ? 1 : 0,dt*5);
             suit.Pose(distance, gait, 0);
             side = Mathf.Sign(rover.InverseTransformPoint(pilot.position).x);
             if (use && NearDoor())
@@ -207,7 +213,7 @@ public sealed class EuropaExpedition : MonoBehaviour
                     {
                         departureYaw = orbit;
                         departurePitch = pitch;
-                        entryEye = rover.InverseTransformPoint(landing + Vector3.up * (1.535f * SuitScale));
+                        entryEye = rover.InverseTransformPoint(landing + (Vector3.up*1.535f-rover.right*side*.153f)*SuitScale);
                         entryLook = Quaternion.Euler(0,-90*side,0);
                         mode = Mode.Descend;
                     }
@@ -278,7 +284,7 @@ public sealed class EuropaExpedition : MonoBehaviour
 
     void HatchCamera()
     {
-        float align = Ramp(0,.14f,climb), step = Ramp(.34f,.63f,climb);
+        float align = Ramp(0,.14f,climb), step = Ramp(.334f,.626f,climb);
         float turn = Ramp(.56f,.81f,climb), sit = Ramp(.76f,.96f,climb);
         float bob = Mathf.Sin(step * 4 * Mathf.PI) * .052f;
         Vector3 p = Vector3.Lerp(entryEye,new Vector3(side*2.96f,1.65f,1.89f),align);
@@ -286,8 +292,9 @@ public sealed class EuropaExpedition : MonoBehaviour
         p.y += .73f*step + bob - .32f*sit - .32f*Mathf.Sin(Ramp(.40f,.71f,climb)*Mathf.PI);
         p.z -= .44f*turn;
         float nod = Ramp(.27f,.39f,climb) - Ramp(.42f,.57f,climb);
-        Quaternion facing = Quaternion.Euler(16*nod + 8*turn + 7*Mathf.Sin(sit*Mathf.PI),
-            -side*90*(1-turn), side*(bob*40 + 4*Mathf.Sin(turn*Mathf.PI)));
+        float reach=Ramp(.36f,.475f,climb)*(1-Ramp(.51f,.6f,climb));
+        Quaternion facing = Quaternion.Euler(16*nod + 13*reach + 8*turn + 7*Mathf.Sin(sit*Mathf.PI),
+            -side*(90*(1-turn)+12*reach), side*(bob*40 + 4*Mathf.Sin(turn*Mathf.PI)));
         Quaternion look = Quaternion.Slerp(entryLook,facing,align);
         if (mode == Mode.Descend)
             look = Quaternion.Slerp(look,Quaternion.Euler(departurePitch,departureYaw,0),Ramp(.86f,1,climb));
@@ -302,25 +309,33 @@ public sealed class EuropaExpedition : MonoBehaviour
 
     void LateUpdate()
     {
-        gloves.Pose(view.aspect,distance,gait,Tuck);
         if (mode == Mode.Walk || mode == Mode.Arrival)
         {
-            float bob = .012f * gait * Mathf.Sin(distance * (4 * Mathf.PI / .94f));
-            Vector3 eye = new Vector3(0, 1.535f + bob, .265f);
-            Quaternion look = Quaternion.Euler(pitch, 0, 0);
+            float bob = .012f*gait*Mathf.Sin(distance*(4*Mathf.PI/.94f));
+            float lean = Ramp(28,96,pitch);
+            Quaternion neck = Quaternion.Euler(0,headYaw,0);
+            Vector3 eye = new Vector3(0,1.535f+bob-.048f*lean,0)+neck*Vector3.forward*(.153f+.262f*lean);
+            Quaternion look = neck*Quaternion.Euler(pitch,0,0);
             if (mode == Mode.Arrival)
             {
                 eye += shot.localPosition;
                 look = shot.localRotation;
+                gloves.Hide();
             }
-            view.transform.SetPositionAndRotation(pilot.TransformPoint(eye), pilot.rotation * look);
+            else gloves.Walk(pilot,distance,gait,running,warmth);
+            view.transform.SetPositionAndRotation(pilot.TransformPoint(eye), pilot.rotation*look);
+            helmet.Pose(view,cabin.SunDirection,headYaw,pitch,1);
             return;
         }
         if (mode == Mode.Climb || mode == Mode.Descend)
         {
             HatchCamera();
+            gloves.Board(view.transform,rover,side,climb);
+            helmet.Pose(view,cabin.SunDirection,0,0,1-Ramp(.49f,.69f,climb));
             return;
         }
+        gloves.Hide();
+        helmet.Pose(view,Vector3.zero,0,0,0);
         if (mode == Mode.Drive)
         {
             float sway = steering * Mathf.Clamp01(Mathf.Abs(convoy.Speed)/8);
@@ -343,18 +358,6 @@ public sealed class EuropaExpedition : MonoBehaviour
     void OnGUI()
     {
         if (Event.current.type != EventType.Repaint) return;
-        float seal = mode == Mode.Climb || mode == Mode.Descend ? 1-Ramp(.49f,.69f,climb) : 1-Tuck;
-        if (seal > 0)
-        {
-            // Move the opaque rim out of view during boarding instead of fading it.
-            float w = Screen.width, h = Screen.height;
-            float diameter = Mathf.Max(w,h)*Mathf.Lerp(1.85f,1,seal);
-            var uv = new Rect(.5f-.5f*w/diameter,.5f-.5f*h/diameter,w/diameter,h/diameter);
-            Quaternion worldToEye = Quaternion.Inverse(view.transform.rotation);
-            lens.SetVector(SunVS,worldToEye*cabin.SunDirection);
-            lens.SetVector(UpVS,worldToEye*Vector3.up);
-            Graphics.DrawTexture(new Rect(0,0,w,h),visor,uv,0,0,0,0,lens);
-        }
         label ??= new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleLeft, fontStyle = FontStyle.Bold };
         float unit = Mathf.Clamp(Screen.height / 60f, 12, 30);
         label.fontSize = Mathf.RoundToInt(unit);
@@ -389,6 +392,7 @@ public sealed class EuropaExpedition : MonoBehaviour
             GUI.Label(strip,caption,label);
             return;
         }
+        if (mode == Mode.Walk && pitch > 46 && captured && !NearDoor()) return;
         caption.text = mode switch
         {
             Mode.Arrival => "HEATER OFFLINE",
@@ -398,7 +402,8 @@ public sealed class EuropaExpedition : MonoBehaviour
             _ when warmth < .25f => "LOW HEAT   /   REACH EU-07",
             _ => "EVA   /   THERMAL RESERVE"
         };
-        float x = (Screen.width-unit*19)*.5f, y = Screen.height - unit * 6.6f;
+        float x = (Screen.width-unit*19)*.5f;
+        float y = mode == Mode.Walk && pitch > 46 ? unit*3 : Screen.height - unit*6.6f;
         Color accent = warmth >= .25f ? new Color(.36f,.88f,1) : new Color(1,.49f,.16f);
         GUI.color = new Color(.01f,.035f,.065f,.78f);
         GUI.DrawTexture(new Rect(x,y,unit*19,unit*3.65f), Texture2D.whiteTexture);

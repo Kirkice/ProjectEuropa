@@ -3,67 +3,166 @@ using UnityEngine;
 using UnityEngine.Rendering;
 using static CabinMesh;
 
-// One mirrored pair of close-up gloves. The full body uses the lower-detail suit rig.
+// Wrists are posed in suit space, not attached to the screen. During boarding
+// the active hand switches to a vehicle-space constraint on the deployed rail.
 internal sealed class EuropaGloves
 {
-    readonly Transform left, right;
-    readonly Mesh mesh;
+    readonly Mesh glove, sleeve;
     readonly Material fabric;
+    readonly Transform root, chest, heat;
+    readonly Mesh consoleMesh, meterMesh;
+    readonly Arm left, right;
     readonly float scale;
 
-    public EuropaGloves(Transform camera, Shader shader, float suitScale)
+    sealed class Arm
     {
-        scale = suitScale * .55f;
-        mesh = Glove();
+        public Transform hand, upper, lower;
+        public int side;
+    }
+
+    public EuropaGloves(Transform parent, Transform pilot, Shader shader, float suitScale)
+    {
+        scale = suitScale;
+        root=new GameObject("EVA / arms").transform;
+        root.SetParent(parent,false);
+        root.localScale=Vector3.one*scale;
+        glove = Build(false);
+        sleeve = Build(true);
         fabric = new Material(shader) { name = "EVA / gauntlets" };
         fabric.SetFloat("_Exterior", 1);
-        left = Hand(camera, -1);
-        right = Hand(camera, 1);
-    }
-
-    Transform Hand(Transform parent, int side)
-    {
-        var go = new GameObject(side < 0 ? "EVA / port glove" : "EVA / starboard glove");
-        go.transform.SetParent(parent,false);
-        go.transform.localScale = new Vector3(side,1,1)*scale;
-        go.AddComponent<MeshFilter>().sharedMesh = mesh;
-        var r = go.AddComponent<MeshRenderer>();
-        r.sharedMaterial = fabric;
-        r.shadowCastingMode = ShadowCastingMode.Off;
-        return go.transform;
-    }
-
-    public void Pose(float aspect, float stride, float gait, float tuck)
-    {
-        bool visible = tuck < 1;
-        if (left.gameObject.activeSelf != visible)
+        fabric.SetFloat("_CabinPower", 1);
+        left = CreateArm(-1);
+        right = CreateArm(1);
+        var m=new CabinMesh();
+        m.Box(new(0,-.064f,0),new(.276f,.125f,.149f),Graphite);
+        m.Box(new(0,-.016f,0),new(.282f,.036f,.152f),Hull);
+        m.Box(new(0,.004f,0),new(.25f,.011f,.122f),Rubber);
+        m.Text("EVA / 07",new(.057f,.011f,.028f),.013f,White,90);
+        m.Text("HEAT",new(-.061f,.011f,.029f),.016f,Cyan,90);
+        m.Box(new(-.057f,.011f,-.011f),new(.114f,.003f,.023f),Steel);
+        for(int k=1;k<10;k++)
+            m.Box(new(-.114f+.0114f*k,.019f,-.011f),new(.002f,.002f,.024f),Rubber);
+        for(int j=0;j<3;j++)
+            m.Box(new(.032f+j*.031f,.014f,-.017f),new(.021f,.013f,.03f),j==2?Orange:Steel);
+        for(int s=-1;s<=1;s+=2)
         {
-            left.gameObject.SetActive(visible);
-            right.gameObject.SetActive(visible);
+            m.Box(new(s*.13f,-.032f,.002f),new(.027f,.082f,.034f),Orange);
+            m.Box(new(s*.13f,.006f,.002f),new(.03f,.014f,.011f),Steel);
+            m.Box(new(0,.004f,s*.066f),new(.244f,.008f,.006f),Titanium);
+            for(int j=-1;j<=1;j+=2)
+            {
+                Vector3 p=new(s*.131f,.003f,j*.059f);
+                m.Box(p,new(.012f,.004f,.012f),Graphite,0,45);
+                m.Box(p+Vector3.up*.002f,new(.008f,.003f,.002f),Steel,0,45);
+            }
         }
-        if (!visible) return;
-        float breath = Mathf.Sin(Time.time*1.86f);
-        float swing = Mathf.Sin(stride*2*Mathf.PI/1.88f)*gait;
-        float width = Mathf.Clamp(aspect*.15f,.145f,.34f);
-        Place(left,-1,width,breath,-swing,tuck);
-        Place(right,1,width,breath,swing,tuck);
+        chest=m.Bake(pilot,fabric,"EVA / life support").transform;
+        chest.localScale=Vector3.one*.79f;
+        consoleMesh=chest.GetComponent<MeshFilter>().sharedMesh;
+        m.Box(new(.057f,0,0),new(.114f,.003f,.022f),Amber);
+        heat=m.Bake(chest,fabric,"Heater reserve").transform;
+        heat.localPosition=new(-.114f,.015f,-.011f);
+        meterMesh=heat.GetComponent<MeshFilter>().sharedMesh;
     }
 
-    void Place(Transform hand,int side,float width,float breath,float swing,float tuck)
+    Arm CreateArm(int side)
     {
-        hand.localPosition = new Vector3(side*(width-.022f*swing),-.262f+.006f*breath+.022f*swing-.24f*tuck,.362f+.034f*swing)*scale;
-        hand.localRotation = Quaternion.Euler(3-5*swing+2*breath,side*(-26+4*swing),side*(24+6*swing));
+        Transform Part(string name,Mesh mesh)
+        {
+            var go=new GameObject(name,typeof(MeshFilter),typeof(MeshRenderer));
+            go.transform.SetParent(root,false);
+            go.GetComponent<MeshFilter>().sharedMesh=mesh;
+            var r=go.GetComponent<MeshRenderer>();
+            r.sharedMaterial=fabric;
+            r.shadowCastingMode=ShadowCastingMode.Off;
+            return go.transform;
+        }
+        var arm=new Arm{side=side,hand=Part("Glove",glove),upper=Part("Shoulder",sleeve),lower=Part("Forearm",sleeve)};
+        arm.hand.localScale=new Vector3(side,1,1);
+        return arm;
+    }
+
+    public void Walk(Transform body,float stride,float gait,float run,float warmth)
+    {
+        if(!root.gameObject.activeSelf) root.gameObject.SetActive(true);
+        root.SetPositionAndRotation(body.position,body.rotation);
+        float breath=Mathf.Sin(Time.time*1.86f);
+        float swing=Mathf.Cos(stride*2*Mathf.PI/.94f)*gait;
+        chest.localPosition=new Vector3(0,1.197f+.004f*breath,.222f+.024f*gait);
+        heat.localScale=new Vector3(warmth,1,1);
+        chest.localRotation=Quaternion.Euler(12+4*gait,-7*swing,0);
+        Stride(left,-swing,run,breath);
+        Stride(right,swing,run,breath);
+    }
+
+    void Stride(Arm arm,float swing,float run,float breath)
+    {
+        float lift=Mathf.Max(0,swing);
+        Vector3 wrist=new(arm.side*(.365f-.093f*run),.832f+.115f*lift+.385f*run+.005f*breath,
+            .118f+.274f*swing+.315f*run-.12f*swing*run);
+        Place(arm,wrist,Quaternion.Euler(68-28*lift-56*run,arm.side*(-9-13*run),-arm.side*61));
+    }
+
+    public void Board(Transform eye,Transform vehicle,float side,float phase)
+    {
+        if(phase>=.59f) { Hide();return; }
+        if(!root.gameObject.activeSelf) root.gameObject.SetActive(true);
+        Quaternion facing=vehicle.rotation*Quaternion.Euler(0,-side*90,0);
+        root.SetPositionAndRotation(eye.position-facing*(new Vector3(0,1.535f,.153f)*scale),facing);
+        float reach=Mathf.SmoothStep(0,1,Mathf.InverseLerp(.35f,.48f,phase))*
+            (1-Mathf.SmoothStep(0,1,Mathf.InverseLerp(.512f,.585f,phase)));
+        Arm active=side<0?right:left;
+        Stride(side<0?left:right,0,0,0);
+        Quaternion grip=Quaternion.Euler(0,-active.side*14,-active.side*90);
+        Vector3 hold=root.InverseTransformPoint(vehicle.TransformPoint(EuropaCabin.Handhold(side)));
+        Vector3 target=hold-grip*new Vector3(0,-.052f,.119f);
+        Vector3 rest=new(active.side*.365f,.84f,.118f);
+        Vector3 shoulder=Shoulder(active.side);
+        Vector3 wrist=Vector3.Lerp(rest,target,reach);
+        // Lean into the final pull instead of stretching the elbow on approach.
+        wrist=shoulder+Vector3.ClampMagnitude(wrist-shoulder,.64f);
+        Place(active,wrist,Quaternion.Slerp(
+            Quaternion.Euler(65,-active.side*9,-active.side*61),grip,reach));
+    }
+
+    public void Hide()
+    {
+        if(root.gameObject.activeSelf) root.gameObject.SetActive(false);
+    }
+
+    static Vector3 Shoulder(int side) => new(side*.246f,1.31f,.015f);
+
+    static void Place(Arm arm,Vector3 wrist,Quaternion rotation)
+    {
+        arm.hand.SetLocalPositionAndRotation(wrist,rotation);
+        Vector3 shoulder=Shoulder(arm.side);
+        Vector3 reach=wrist-shoulder;
+        shoulder+=reach-Vector3.ClampMagnitude(reach,.60f);
+        Vector3 delta=wrist-shoulder;
+        Vector3 bend=Vector3.ProjectOnPlane(new Vector3(arm.side*.55f,-1,-.62f),delta).normalized;
+        Vector3 elbow=(shoulder+wrist)*.5f+bend*Mathf.Sqrt(Mathf.Max(.001f,.09f-.25f*delta.sqrMagnitude));
+        Link(arm.upper,shoulder,elbow,1.17f);
+        Link(arm.lower,elbow,wrist,1);
+    }
+
+    static void Link(Transform part,Vector3 start,Vector3 end,float width)
+    {
+        Vector3 axis=end-start;
+        part.SetLocalPositionAndRotation(start,Quaternion.FromToRotation(Vector3.forward,axis));
+        part.localScale=new Vector3(width,width,axis.magnitude);
     }
 
     public void Dispose()
     {
-        if (left) Object.Destroy(left.gameObject);
-        if (right) Object.Destroy(right.gameObject);
-        Object.Destroy(mesh);
+        if(root) Object.Destroy(root.gameObject);
+        Object.Destroy(consoleMesh);
+        Object.Destroy(meterMesh);
+        Object.Destroy(glove);
+        Object.Destroy(sleeve);
         Object.Destroy(fabric);
     }
 
-    static Mesh Glove()
+    static Mesh Build(bool sleeve)
     {
         var points = new List<Vector3>();
         var triangles = new List<int>();
@@ -93,7 +192,17 @@ internal sealed class EuropaGloves
             }
         }
         void Band(float a,float b,float r,Color c) => Pad(new(0,0,a),new(0,0,b),r,r*.87f,c);
-        Band(-.24f,.025f,.069f,Hull);
+        if(sleeve)
+        {
+            Band(-.2f,1.12f,.079f,Hull);
+            Band(-.15f,.17f,.084f,Graphite);
+            Band(.05f,.16f,.086f,Orange);
+            for(int k=0;k<5;k++) Band(.19f+k*.104f,.33f+k*.104f,.082f,Hull);
+            Band(.75f,.94f,.077f,Steel);
+            Band(.82f,.98f,.078f,Rubber);
+            return Bake("EVA / pressure sleeve");
+        }
+        Band(-.089f,.025f,.069f,Hull);
         Band(-.068f,.02f,.071f,Graphite);
         Band(-.052f,-.021f,.074f,Orange);
         Band(-.024f,-.009f,.073f,Steel);
@@ -114,12 +223,17 @@ internal sealed class EuropaGloves
         Pad(new(-.028f,0,.036f),new(-.089f,-.012f,.096f),.025f,.024f,Hull);
         Pad(new(-.077f,-.011f,.078f),new(-.098f,-.024f,.137f),.021f,.021f,Graphite);
         Pad(new(-.092f,-.018f,.115f),new(-.091f,-.04f,.157f),.018f,.02f,Rubber);
-        var mesh = new Mesh { name="EVA pressure glove" };
-        mesh.SetVertices(points);
-        mesh.SetColors(colors);
-        mesh.SetTriangles(triangles,0);
-        mesh.RecalculateNormals();
-        mesh.UploadMeshData(true);
-        return mesh;
+        return Bake("EVA pressure glove");
+
+        Mesh Bake(string name)
+        {
+            var mesh = new Mesh { name=name };
+            mesh.SetVertices(points);
+            mesh.SetColors(colors);
+            mesh.SetTriangles(triangles,0);
+            mesh.RecalculateNormals();
+            mesh.UploadMeshData(true);
+            return mesh;
+        }
     }
 }
