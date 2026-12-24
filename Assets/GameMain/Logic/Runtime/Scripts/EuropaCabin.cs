@@ -10,6 +10,8 @@ internal sealed class EuropaCabin
     readonly Material coating, exterior, lit;
     readonly List<MeshRenderer> fittings = new();
     readonly Light key, fill;
+    readonly EuropaLighting lighting;
+    public Vector3 SunDirection => lighting.SunDirection;
     readonly Transform[] liners = new Transform[2], steps = new Transform[2];
     readonly EuropaInstruments instruments;
     readonly MeshRenderer shell;
@@ -18,7 +20,7 @@ internal sealed class EuropaCabin
     static readonly int Power = Shader.PropertyToID("_CabinPower");
     static readonly int Aperture = Shader.PropertyToID("_Aperture");
 
-    public EuropaCabin(Transform rover, EuropaConvoy train, Shader shader, Material deck)
+    public EuropaCabin(Transform rover, EuropaConvoy train, Shader shader, Material deck, Camera view)
     {
         vehicle = rover;
         lit = deck;
@@ -42,6 +44,7 @@ internal sealed class EuropaCabin
         instruments = new EuropaInstruments(inside, coating, fittings);
         key = Lamp("Brow / task light",new(-.49f,2.51f,1.86f),new(.79f,.91f,1),1.86f);
         fill = Lamp("Console / fill",new(.51f,2.51f,1.59f),new(1,.84f,.68f),1.93f);
+        lighting = new EuropaLighting(view,rover,key);
     }
 
     Light Lamp(string name,Vector3 position,Color color,float range)
@@ -66,6 +69,7 @@ internal sealed class EuropaCabin
             var mat = filter.GetComponent<MeshRenderer>().sharedMaterial;
             if ((mat == coating || mat == exterior || mat == lit) && meshes.Add(filter.sharedMesh)) Object.Destroy(filter.sharedMesh);
         }
+        lighting.Dispose();
         Object.Destroy(coating);
         Object.Destroy(exterior);
     }
@@ -185,6 +189,7 @@ internal sealed class EuropaCabin
             shell.enabled = !aboard;
             foreach (var renderer in fittings) renderer.sharedMaterial = aboard ? lit : coating;
             key.enabled=fill.enabled=aboard;
+            lighting.SetAboard(aboard);
         }
         inside.gameObject.SetActive(aboard || open>0);
         convoy.Hatch(aboard ? 0 : side*open);
@@ -208,5 +213,6 @@ internal sealed class EuropaCabin
     {
         coating.SetMatrix("_HullInverse", vehicle.worldToLocalMatrix);
         instruments.Tick(speed,vehicle.eulerAngles.y,heat,power,steer);
+        if (power >= 1 && !shell.enabled) lighting.UpdateReflection(vehicle.forward);
     }
 }

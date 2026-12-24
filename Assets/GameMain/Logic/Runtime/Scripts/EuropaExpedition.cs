@@ -11,6 +11,9 @@ public sealed class EuropaExpedition : MonoBehaviour
     [SerializeField] Shader cabinShader;
     [SerializeField] Material flightDeck;
     [SerializeField] Texture2D suitPaint, visor;
+    [SerializeField] Shader visorShader;
+    Material lens;
+    static readonly int SunVS = Shader.PropertyToID("_SunVS"), UpVS = Shader.PropertyToID("_UpVS");
     EuropaGloves gloves;
     float Tuck => mode switch
     {
@@ -43,8 +46,9 @@ public sealed class EuropaExpedition : MonoBehaviour
     void Start()
     {
         view = Camera.main;
+        lens = new Material(visorShader) { name = "EVA / spherical shield" };
         convoy = new EuropaConvoy(rover, surface);
-        cabin = new EuropaCabin(rover, convoy, cabinShader, flightDeck);
+        cabin = new EuropaCabin(rover, convoy, cabinShader, flightDeck, view);
         pilot = Instantiate(suitModel, transform).transform;
         pilot.name = "EVA-07";
         pilot.localScale = Vector3.one * SuitScale;
@@ -73,6 +77,7 @@ public sealed class EuropaExpedition : MonoBehaviour
     void OnDestroy()
     {
         if (director) director.stopped -= Arrive;
+        Destroy(lens);
         gloves?.Dispose();
         cabin?.Dispose();
         if (captured) Capture(false);
@@ -341,9 +346,14 @@ public sealed class EuropaExpedition : MonoBehaviour
         float seal = mode == Mode.Climb || mode == Mode.Descend ? 1-Ramp(.49f,.69f,climb) : 1-Tuck;
         if (seal > 0)
         {
-            GUI.color = new Color(1,1,1,seal);
-            GUI.DrawTexture(new Rect(0,0,Screen.width,Screen.height),visor);
-            GUI.color = Color.white;
+            // Move the opaque rim out of view during boarding instead of fading it.
+            float w = Screen.width, h = Screen.height;
+            float diameter = Mathf.Max(w,h)*Mathf.Lerp(1.85f,1,seal);
+            var uv = new Rect(.5f-.5f*w/diameter,.5f-.5f*h/diameter,w/diameter,h/diameter);
+            Quaternion worldToEye = Quaternion.Inverse(view.transform.rotation);
+            lens.SetVector(SunVS,worldToEye*cabin.SunDirection);
+            lens.SetVector(UpVS,worldToEye*Vector3.up);
+            Graphics.DrawTexture(new Rect(0,0,w,h),visor,uv,0,0,0,0,lens);
         }
         label ??= new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleLeft, fontStyle = FontStyle.Bold };
         float unit = Mathf.Clamp(Screen.height / 60f, 12, 30);

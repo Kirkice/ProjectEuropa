@@ -51,7 +51,7 @@ internal sealed class EuropaGloves
 
     void Place(Transform hand,int side,float width,float breath,float swing,float tuck)
     {
-        hand.localPosition = new Vector3(side*(width-.022f*swing),-.243f+.006f*breath+.022f*swing-.24f*tuck,.362f+.034f*swing)*scale;
+        hand.localPosition = new Vector3(side*(width-.022f*swing),-.262f+.006f*breath+.022f*swing-.24f*tuck,.362f+.034f*swing)*scale;
         hand.localRotation = Quaternion.Euler(3-5*swing+2*breath,side*(-26+4*swing),side*(24+6*swing));
     }
 
