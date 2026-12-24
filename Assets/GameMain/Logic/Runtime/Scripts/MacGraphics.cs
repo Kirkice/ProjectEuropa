@@ -48,13 +48,8 @@ internal sealed class MacGraphics : MonoBehaviour
         profile.Add<MotionBlur>().intensity.Override(0f);
         profile.Add<DepthOfField>().focusMode.Override(DepthOfFieldMode.Off);
         profile.Add<Bloom>().quality.Override((int)ScalableSettingLevelParameter.Level.Low);
-        profile.Add<ContactShadows>().enable.Override(false);
         // Sky-coloured height fog otherwise washes out the ice without volumetric lighting.
         profile.Add<Fog>().tint.Override(new Color(0.56f, 0.56f, 0.56f));
-        var shadows = profile.Add<HDShadowSettings>();
-        shadows.maxShadowDistance.Override(80f);
-        shadows.cascadeShadowSplitCount.Override(2);
-        shadows.cascadeShadowSplit0.Override(0.25f);
 
         SceneManager.sceneLoaded += EnableScaling;
         DynamicResolutionHandler.SetDynamicResScaler(() => (float)scaleStep / ScaleSteps);

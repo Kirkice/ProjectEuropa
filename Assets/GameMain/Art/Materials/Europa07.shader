@@ -70,6 +70,22 @@ Shader "Europa/Survey Rover"
         ENDHLSL
         Pass
         {
+            Name "ShadowCaster"
+            Tags { "LightMode"="ShadowCaster" }
+            ZWrite On ColorMask 0 ZClip [_ZClip]
+            HLSLPROGRAM
+            #pragma vertex Shadow
+            #pragma fragment Depth
+            float4 Shadow(float3 pos : POSITION, float3 normal : NORMAL, float4 color : COLOR) : SV_POSITION
+            {
+                if (_Roll.z > 0) Articulate(pos,normal,color.g);
+                return TransformObjectToHClip(pos);
+            }
+            void Depth() {}
+            ENDHLSL
+        }
+        Pass
+        {
             Name "DepthOnly"
             Tags { "LightMode"="DepthOnly" }
             ColorMask 0 ZWrite On
@@ -104,21 +120,17 @@ Shader "Europa/Survey Rover"
             void Frag(Varyings i, OUTPUT_GBUFFER(outGBuffer))
             {
                 uint tag = (uint)round(i.heightTag.y);
-                bool pane = tag == 13 || tag == 14;
                 bool liner = tag == 15;
                 float3 paint = SAMPLE_TEXTURE2D(_Paint,sampler_Paint,i.uv).rgb;
                 float3 mask = SAMPLE_TEXTURE2D(_Surface,sampler_Surface,i.maskUV).rgb;
                 float3 grain = SAMPLE_TEXTURE2D(_Grain,sampler_Grain,i.grainUV).rgb-.5;
                 float3 N = SafeNormalize(i.normalWS);
                 float3 T = SafeNormalize(cross(N,abs(N.y)>.95 ? float3(1,0,0) : float3(0,1,0)));
-                float enamel = smoothstep(.19,.55,max(paint.r,paint.b));
-                float dirt = saturate((.83-i.heightTag.x)*1.38 + grain.z*.27);
-                float frost = dirt*saturate(N.y+.28)*.42;
-                float rough = clamp(mask.g*.59+.23-.13*enamel+grain.z*.27,.27,.89);
-                float metal = mask.r*(1-.96*enamel);
-                paint = lerp(paint*(.91+grain.z*.12),float3(.46,.57,.69),frost);
-                if (pane) { paint=float3(.019,.044,.069); metal=.08; rough=.135+grain.z*.055; }
-                if (liner) { paint=float3(.092,.128,.166); metal=.42; rough=.54; }
+                float enamel = smoothstep(.13,.36,max(paint.r,paint.b));
+                float rough = lerp(.23,.68,mask.g)-.085*enamel;
+                float metal = mask.r*(1-enamel)*smoothstep(.015,.09,max(paint.r,paint.b));
+                if(tag==12) { metal=.035; rough=.303; }
+                if (liner) { paint=float3(.042,.06,.074); metal=.23; rough=.48; }
                 // Machined fittings share the chassis draw and its wheel/trailer transforms.
                 if (tag>=32 && tag<=39)
                 {
@@ -132,44 +144,52 @@ Shader "Europa/Survey Rover"
                     rough=(tag==35 ? .32 : (tag==36 ? .8 : .44))+.115*grain.z;
                     mask.b=1;
                 }
-                float ao = lerp(.36,1,mask.b)*lerp(.48,1,i.visibility.y)*lerp(.56,1,i.visibility.x);
+                // R is cosine-weighted visibility baked against the assembled convoy.
+                // B is the welded normal discontinuity, independent of UV seams.
+                float ao=lerp(.23,1,sqrt(saturate(i.visibility.x)))*lerp(.52,1,mask.b);
+                float breakup=SAMPLE_TEXTURE2D(_Grain,sampler_Grain,i.grainUV*.158).b;
+                // The stamped leaves have coincident inner and outer skins. Do not
+                // interpret their opposing normals as an exposed edge across the panel.
+                float wear=smoothstep(.717,.89,grain.z+breakup*.37+i.visibility.y*.41)
+                    *smoothstep(.37,.83,i.visibility.y)*smoothstep(.24,.72,ao);
+                if(tag==12 || liner || tag==36 || tag==38 || tag==39) wear=0;
+                float skirt=saturate(1.12-i.heightTag.x);
+                float frost=smoothstep(.43,.76,breakup+.26*grain.z+.31*skirt)
+                    *smoothstep(.21,.87,N.y+.44*grain.z)*(.34+.44*skirt)*ao;
+                paint=lerp(paint*(1+grain.z*.13),float3(.42,.405,.374),wear);
+                metal=lerp(metal,.93,wear)*(1-frost);
+                rough=clamp(lerp(rough,.234,wear)+.21*grain.z+.115*(breakup-.5),.188,.86);
+                paint=lerp(paint,float3(.59,.72,.82),frost);
                 SurfaceData surface;
                 ZERO_INITIALIZE(SurfaceData,surface);
                 surface.materialFeatures = MATERIALFEATUREFLAGS_LIT_STANDARD;
                 surface.baseColor = paint;
                 surface.geomNormalWS = N;
-                surface.normalWS = normalize(N + (T*grain.x + cross(N,T)*grain.y)*(pane?.006:.18));
+                surface.normalWS = normalize(N + (T*grain.x + cross(N,T)*grain.y)*(.11+.19*frost));
                 surface.perceptualSmoothness = 1-lerp(rough,.81,frost);
-                surface.metallic = metal*(1-frost);
+                surface.metallic = metal;
                 surface.ambientOcclusion = ao;
-                surface.specularOcclusion = lerp(ao,1,.24);
+                surface.specularOcclusion = lerp(ao,1,.12);
                 BuiltinData data;
                 ZERO_INITIALIZE(BuiltinData,data);
                 uint2 pixel = (uint2)i.positionCS.xy;
-                // The procedural ice is absent from the baked probes. Approximate
-                // its lower hemisphere radiance, retaining HDRP's direct shadows.
-                float3 gi = SampleBakedGI(i.positionRWS,surface.normalWS,pixel,0,0);
-                float3 ice = float3(.31,.46,.71)*(.52-.36*N.y);
-                float3 reflected = 0;
-                if (pane || metal > .45)
+                // HDRP handles sun, specular IBL and shadowing. Add only diffuse
+                // bounce from the ice, driven by the same incident sun as the ground.
+                float3 irradiance=SampleBakedGI(i.positionRWS,surface.normalWS,pixel,0,0);
+                if (_DirectionalLightCount>0)
                 {
-                    float3 V = GetWorldSpaceNormalizeViewDir(i.positionRWS);
-                    float3 R = reflect(-V,surface.normalWS);
-                    float3 F = F_Schlick(lerp(.04,paint,metal),saturate(dot(N,V)));
-                    reflected = EuropaSky(R,rough)*F*(1-rough*.8);
-                    // Broad blue scatter in the laminated side panes; exposed
-                    // glazing must not inherit the dark cavity mask behind it.
-                    if (pane)
-                    {
-                        ao = .95;
-                        reflected += float3(.022,.06,.112)*saturate(1.1-R.y)*(.45+.55*saturate(2.6-i.heightTag.x));
-                        surface.ambientOcclusion = ao;
-                        surface.specularOcclusion = 1;
-                    }
+                    float3 L=-_DirectionalLightDatas[0].forward;
+                    float3 incident=_DirectionalLightDatas[0].color*(INV_PI*saturate(L.y));
+                    irradiance+=incident*float3(.41,.56,.73)*(.49-.42*N.y);
                 }
-                float3 diffuse = paint*(1-surface.metallic);
-                data.bakeDiffuseLighting = gi*diffuse + (ice*diffuse+reflected)*GetInverseCurrentExposureMultiplier();
-                if (tag==38 || tag==39) data.bakeDiffuseLighting+=paint*2.4*GetInverseCurrentExposureMultiplier();
+                // The ice and deep-space shaders also carry pre-exposed radiance
+                // (snow scatter and Jupiter), which is absent from the light probes.
+                float3 V=GetWorldSpaceNormalizeViewDir(i.positionRWS);
+                float3 sky=lerp(float3(.115,.168,.241),float3(.036,.055,.098),N.y*.5+.5);
+                float3 ice=EuropaSky(reflect(-V,surface.normalWS),rough);
+                float3 indirect=EuropaIndirect(paint,metal,rough,saturate(dot(N,V)),sky,ice*.52);
+                data.bakeDiffuseLighting=irradiance*paint*(1-metal)+indirect*GetInverseCurrentExposureMultiplier();
+                if(tag==38 || tag==39) data.emissiveColor=paint*2.4*GetInverseCurrentExposureMultiplier();
                 ENCODE_INTO_GBUFFER(surface,data,pixel,outGBuffer);
             }
             ENDHLSL

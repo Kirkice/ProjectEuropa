@@ -10,6 +10,7 @@ public sealed class EuropaExpedition : MonoBehaviour
     [SerializeField] Shader suitShader;
     [SerializeField] Shader cabinShader;
     [SerializeField] Material flightDeck;
+    [SerializeField] Cubemap iceReflection, bridgeReflection;
     [SerializeField] Texture2D suitPaint, visor;
     [SerializeField] Shader visorShader;
     EuropaHelmet helmet;
@@ -42,7 +43,7 @@ public sealed class EuropaExpedition : MonoBehaviour
     {
         view = Camera.main;
         convoy = new EuropaConvoy(rover, surface);
-        cabin = new EuropaCabin(rover, port, starboard, cabinShader, flightDeck, view);
+        cabin = new EuropaCabin(rover, port, starboard, cabinShader, flightDeck, view, iceReflection, bridgeReflection);
         pilot = Instantiate(suitModel, transform).transform;
         pilot.name = "EVA-07";
         pilot.localScale = Vector3.one * SuitScale;

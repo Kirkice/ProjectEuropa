@@ -88,6 +88,10 @@ Shader "Europa/Ice Shell"
             HLSLPROGRAM
             #pragma vertex Vert
             #pragma fragment Frag
+            #define SHADOW_LOW
+            #define AREA_SHADOW_MEDIUM
+            #include "Packages/com.unity.render-pipelines.core/ShaderLibrary/CommonLighting.hlsl"
+            #include "Packages/com.unity.render-pipelines.high-definition/Runtime/Lighting/LightLoop/HDShadow.hlsl"
 
             TEXTURE2D(_Strata);
             SAMPLER(sampler_Strata);
@@ -263,6 +267,13 @@ Shader "Europa/Ice Shell"
                 {
                     L = -_DirectionalLightDatas[0].forward;
                     sun = _DirectionalLightDatas[0].color * (INV_PI * GetCurrentExposureMultiplier()) * i.relief.r;
+                    float2 offsetFromRig=p-_Tractor.xy;
+                    int shadowIndex=_DirectionalLightDatas[0].shadowIndex;
+                    UNITY_BRANCH if(shadowIndex>=0 && _ConvoyInverseScale>0 && dot(offsetFromRig,offsetFromRig)<400)
+                    {
+                        HDShadowContext context=InitShadowContext();
+                        sun*=GetDirectionalShadowAttenuation(context,i.positionCS.xy,i.positionRWS,normalize(i.normalWS),shadowIndex,L);
+                    }
                 }
                 float NoL = saturate(dot(N, L));
                 float NoV = saturate(dot(N, V));
@@ -317,7 +328,7 @@ Shader "Europa/Ice Shell"
                 if (dot(nearConvoy, nearConvoy) < 144 && dot(_Tractor.zw, _Tractor.zw) > 0.5)
                 {
                     float contact = max(Contact(p, _Tractor, 2.15), max(Contact(p, _Lab, 1.63), Contact(p, _Cargo, 1.63)));
-                    ice *= 1.0 - 0.79 * contact;
+                    ice *= 1.0 - 0.52 * contact;
                 }
                 float2 feet = (p - _EVA.xy) * _ConvoyInverseScale;
                 ice *= 1.0 - _EVA.z * 0.69 * saturate(1.0 - dot(feet, feet) * 3.4);

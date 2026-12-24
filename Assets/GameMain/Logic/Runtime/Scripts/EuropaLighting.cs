@@ -5,21 +5,22 @@ using UnityEngine.Rendering.HighDefinition;
 // Own the overrides for the duration of the expedition, not the shared scene or quality asset.
 internal sealed class EuropaLighting
 {
-    readonly HDAdditionalReflectionData probe;
+    readonly HDAdditionalReflectionData probe, horizon;
     readonly HDAdditionalCameraData camera;
     readonly FrameSettings original;
     readonly FrameSettingsOverrideMask originalMask;
     readonly bool custom;
     readonly HDAdditionalLightData sun;
     public Vector3 SunDirection => sun ? -sun.transform.forward : Vector3.zero;
-    readonly bool sunOverride, sunValue;
+    readonly bool sunOverride, sunValue, customResolution;
+    readonly int resolution;
+    readonly HDShadowSettings cascades;
+    readonly ScreenSpaceAmbientOcclusion occlusion;
     readonly Volume volume;
     readonly VolumeProfile profile;
     readonly ContactShadows shadows;
-    Vector3 captureForward;
-    float nextCapture;
 
-    public EuropaLighting(Camera view, Transform vehicle, Light task)
+    public EuropaLighting(Camera view, Transform vehicle, Light task, Cubemap ice, Cubemap bridge)
     {
         camera = view.GetComponent<HDAdditionalCameraData>();
         original = camera.renderingPathCustomFrameSettings;
@@ -29,6 +30,8 @@ internal sealed class EuropaLighting
         Enable(FrameSettingsField.ReflectionProbe);
         Enable(FrameSettingsField.SkyReflection);
         Enable(FrameSettingsField.ContactShadows);
+        Enable(FrameSettingsField.ShadowMaps);
+        Enable(FrameSettingsField.SSAO);
 
         foreach(var light in Object.FindObjectsByType<Light>())
         {
@@ -37,6 +40,10 @@ internal sealed class EuropaLighting
             if (!sun) continue;
             sunOverride = sun.useContactShadow.useOverride;
             sunValue = sun.useContactShadow.@override;
+            resolution = sun.shadowResolution.@override;
+            customResolution = sun.shadowResolution.useOverride;
+            sun.SetShadowResolutionOverride(true);
+            sun.SetShadowResolution(Mathf.Max(1024,resolution));
             Contact(sun);
             break;
         }
@@ -46,6 +53,15 @@ internal sealed class EuropaLighting
         volume.priority = 20;
         profile = ScriptableObject.CreateInstance<VolumeProfile>();
         volume.sharedProfile = profile;
+        cascades = profile.Add<HDShadowSettings>();
+        cascades.maxShadowDistance.Override(30);
+        cascades.cascadeShadowSplitCount.Override(2);
+        cascades.cascadeShadowSplit0.Override(.19f);
+        occlusion = profile.Add<ScreenSpaceAmbientOcclusion>();
+        occlusion.intensity.Override(1.25f);
+        occlusion.radius.Override(.32f);
+        occlusion.directLightingStrength.Override(.29f);
+        occlusion.quality.Override((int)ScalableSettingLevelParameter.Level.Low);
         shadows = profile.Add<ContactShadows>();
         shadows.enable.Override(true);
         shadows.directionalOnly.Override(false);
@@ -56,23 +72,26 @@ internal sealed class EuropaLighting
         shadows.fadeDistance.Override(2);
         shadows.thicknessScale.Override(.1f);
 
-        var go = new GameObject("EU-07 / bridge reflections");
-        go.transform.SetParent(vehicle,false);
-        go.transform.localPosition = new Vector3(0,2.08f,1.72f);
-        probe = go.AddComponent<HDAdditionalReflectionData>();
-        probe.enabled = false;
-        probe.mode = ProbeSettings.Mode.Realtime;
-        probe.realtimeMode = ProbeSettings.RealtimeMode.OnDemand;
-        probe.timeSlicing = true;
-        probe.settingsRaw.cubeResolution.useOverride = true;
-        probe.settingsRaw.cubeResolution.@override = CubeReflectionResolution.CubeReflectionResolution128;
-        probe.settingsRaw.cameraSettings.frustum.nearClipPlaneRaw = .025f;
-        probe.settingsRaw.cameraSettings.frustum.farClipPlaneRaw = 32;
-        probe.influenceVolume.shape = InfluenceShape.Box;
-        probe.influenceVolume.boxSize = new Vector3(2.5f,2.26f,3.9f)*vehicle.lossyScale.x;
-        probe.influenceVolume.boxBlendDistancePositive = probe.influenceVolume.boxBlendDistanceNegative = Vector3.one*.05f;
-        probe.settingsRaw.proxySettings.useInfluenceVolumeAsProxyVolume = true;
+        horizon = CreateProbe(vehicle,ice,new(0,4.18f,1.28f),new(9,6,16),false);
+        probe = CreateProbe(vehicle,bridge,new(0,1.8f,1.72f),new(2.05f,1.46f,3.2f),true);
         probe.weight = .86f;
+        probe.enabled = false;
+    }
+
+    // Keep the influence volumes attached to the convoy, but never render a probe camera.
+    static HDAdditionalReflectionData CreateProbe(Transform vehicle,Cubemap map,Vector3 position,Vector3 size,bool boxProjection)
+    {
+        var go = new GameObject(map.name);
+        go.transform.SetParent(vehicle,false);
+        go.transform.localPosition = position;
+        var probe = go.AddComponent<HDAdditionalReflectionData>();
+        probe.mode = ProbeSettings.Mode.Baked;
+        probe.bakedTexture = map;
+        probe.settingsRaw.proxySettings.useInfluenceVolumeAsProxyVolume = boxProjection;
+        probe.influenceVolume.shape = InfluenceShape.Box;
+        probe.influenceVolume.boxSize = size*vehicle.lossyScale.x;
+        probe.influenceVolume.boxBlendDistancePositive = probe.influenceVolume.boxBlendDistanceNegative = Vector3.one*.05f;
+        return probe;
     }
 
     void Enable(FrameSettingsField field)
@@ -92,24 +111,15 @@ internal sealed class EuropaLighting
         shadows.length.value = aboard ? .032f : .075f;
         shadows.maxDistance.value = aboard ? 1.6f : 7;
         shadows.fadeDistance.value = aboard ? .42f : 2;
-        if (!aboard) probe.enabled = false;
-    }
-
-    // Capture after the lamps reach full power. Translation alone does not change
-    // the local interior; refresh after substantial turns, not on every frame.
-    public void UpdateReflection(Vector3 forward)
-    {
-        if (probe.enabled && (Time.time < nextCapture || Vector3.Dot(captureForward,forward) > .866f)) return;
-        probe.enabled = true;
-        probe.RequestRenderNextUpdate();
-        captureForward = forward;
-        nextCapture = Time.time + 3;
+        probe.enabled = aboard;
     }
 
     public void Dispose()
     {
         if (sun)
         {
+            sun.SetShadowResolution(resolution);
+            sun.SetShadowResolutionOverride(customResolution);
             sun.useContactShadow.useOverride = sunOverride;
             sun.useContactShadow.@override = sunValue;
         }
@@ -120,6 +130,9 @@ internal sealed class EuropaLighting
             camera.customRenderingSettings = custom;
         }
         if (probe) Object.Destroy(probe.gameObject);
+        if (horizon) Object.Destroy(horizon.gameObject);
+        Object.Destroy(cascades);
+        Object.Destroy(occlusion);
         if (volume) Object.Destroy(volume);
         Object.Destroy(shadows);
         Object.Destroy(profile);

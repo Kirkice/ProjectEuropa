@@ -6,7 +6,9 @@ using static CabinMesh;
 internal sealed class EuropaCabin
 {
     public static readonly Vector3 Eye = new(0, 1.752f, 1.45f);
-    readonly Transform vehicle, inside;
+    readonly Transform vehicle;
+    readonly GameObject aft;
+    bool aboard;
     readonly Material coating, exterior, lit;
     readonly Light key, fill;
     readonly EuropaLighting lighting;
@@ -17,7 +19,8 @@ internal sealed class EuropaCabin
     float power = -1;
     static readonly int Power = Shader.PropertyToID("_CabinPower");
 
-    public EuropaCabin(Transform rover, Transform port, Transform starboard, Shader shader, Material deck, Camera view)
+    public EuropaCabin(Transform rover, Transform port, Transform starboard, Shader shader, Material deck,
+        Camera view, Cubemap iceReflection, Cubemap bridgeReflection)
     {
         vehicle = rover;
         lit = deck;
@@ -26,9 +29,8 @@ internal sealed class EuropaCabin
         exterior = new Material(shader) { name = "EU-07 / airlocks" };
         exterior.SetFloat(Power, .56f);
         exterior.SetFloat("_Exterior", 1);
-        inside = new GameObject("EU-07 / pressurized volume").transform;
+        var inside = new GameObject("EU-07 / pressurized volume").transform;
         inside.SetParent(rover, false);
-        inside.gameObject.SetActive(false);
         var fittings = new List<MeshRenderer>();
         var mesh = new CabinMesh();
         var bridge = new CabinMesh(fittings);
@@ -41,21 +43,23 @@ internal sealed class EuropaCabin
         Bridge(bridge);
         bridge.Bake(cockpit, coating, "Bridge");
         EuropaAft.Build(mesh);
-        var aft = mesh.Bake(inside, coating, "Lab and cargo").transform;
-        aft.localScale = new Vector3(.71f,.756f,1);
-        aft.localPosition = new Vector3(0,.29f,.115f);
+        aft = mesh.Bake(inside, coating, "Lab and cargo");
+        aft.transform.localScale = new Vector3(.71f,.756f,1);
+        aft.transform.localPosition = new Vector3(0,.29f,.115f);
+        aft.SetActive(false);
         instruments = new EuropaInstruments(cockpit, coating, fittings);
         foreach (var renderer in fittings) renderer.sharedMaterial = lit;
         key = Lamp("Brow / task light",new(-.41f,2.08f,1.72f),new(.79f,.91f,1),1.33f);
         fill = Lamp("Console / fill",new(.41f,2.08f,1.64f),new(1,.84f,.68f),1.36f);
-        lighting = new EuropaLighting(view,rover,key);
-        key.enabled = fill.enabled = true;
+        lighting = new EuropaLighting(view,rover,key,iceReflection,bridgeReflection);
+        SetPower(.12f);
+        Tick(0,.22f,0);
     }
 
     Light Lamp(string name,Vector3 position,Color color,float range)
     {
         var go = new GameObject(name);
-        go.transform.SetParent(inside,false);
+        go.transform.SetParent(vehicle,false);
         go.transform.localPosition=position;
         go.AddHDLight(LightType.Point);
         var lamp = go.GetComponent<Light>();
@@ -217,9 +221,11 @@ internal sealed class EuropaCabin
     {
         Mechanism(side<0 ? 0 : 1,side,unlock,open,deploy);
         bool active=unlock>0 || supply>=1;
-        if(inside.gameObject.activeSelf!=active)
+        if(aboard!=active)
         {
-            inside.gameObject.SetActive(active);
+            aboard=active;
+            aft.SetActive(active);
+            key.enabled=fill.enabled=active;
             lighting.SetAboard(active);
         }
         SetPower(supply);
@@ -241,6 +247,5 @@ internal sealed class EuropaCabin
     {
         coating.SetMatrix("_HullInverse", vehicle.worldToLocalMatrix);
         instruments.Tick(speed,vehicle.eulerAngles.y,heat,power,steer);
-        if (power >= 1) lighting.UpdateReflection(vehicle.forward);
     }
 }
