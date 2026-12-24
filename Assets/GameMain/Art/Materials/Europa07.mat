@@ -10,6 +10,10 @@ Material:
   m_SavedProperties:
     serializedVersion: 3
     m_TexEnvs:
+    - _Surface:
+        m_Texture: {fileID: 2800000, guid: 1917ea9c520614650af5c2f5e744f7de, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
     - _Paint:
         m_Texture: {fileID: 2800000, guid: b7c9fc4522ea4b88b48f7c9cfa831ca0, type: 3}
         m_Scale: {x: 1, y: 1}

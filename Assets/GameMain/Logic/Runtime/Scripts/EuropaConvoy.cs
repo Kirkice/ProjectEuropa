@@ -129,9 +129,14 @@ internal sealed class EuropaConvoy
             Matrix4x4 delta = tractor.worldToLocalMatrix * Matrix4x4.TRS(origin, car.rotation, tractor.lossyScale);
             rig.SetMatrix(i == 1 ? "_LabPose" : "_CargoPose", delta);
         }
-        rig.SetVector("_Roll", new Vector4(Mathf.Sin(roll), Mathf.Cos(roll), 1, 0));
-        body.SetPropertyBlock(rig);
+        Hatch(0);
         ground.SetPropertyBlock(shade);
+    }
+
+    public void Hatch(float side)
+    {
+        rig.SetVector("_Roll", new Vector4(Mathf.Sin(roll), Mathf.Cos(roll), 1, side));
+        body.SetPropertyBlock(rig);
     }
 
     public void Footprint(Vector3 feet, bool visible)
