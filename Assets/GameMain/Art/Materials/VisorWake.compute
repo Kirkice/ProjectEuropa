@@ -1,0 +1,42 @@
+#pragma kernel Condense
+
+// Only generates the two Lit inputs during the opening sequence. HDRP handles
+// lighting, transmission and the rough refraction of the scene behind the lens.
+Texture2D<float4> _Lens, _Seal;
+SamplerState sampler_Lens, sampler_Seal;
+RWTexture2D<float4> _Color, _Mask;
+float4 _Wake; // breath, purge, eyelid closure, timeline seconds
+float4 _ScreenScale; // projection, inverse centered UV tiling
+
+[numthreads(8,8,1)]
+void Condense(uint3 id : SV_DispatchThreadID)
+{
+    uint width, height;
+    _Color.GetDimensions(width, height);
+    float2 uv = (id.xy + .5) / float2(width, height);
+    // UV1 reserves the lower left corner for the exterior-only sun shields.
+    if (all(uv < .03125))
+    {
+        _Color[id.xy] = 0;
+        _Mask[id.xy] = 0;
+        return;
+    }
+    float4 lens = _Lens.SampleLevel(sampler_Lens, uv, 1);
+    // Invert the inner lens's stereographic UVs before evaluating the screen-space eyelids.
+    float2 radial = (uv * 2 - 1) * _ScreenScale.zw;
+    float2 p = 2 * radial * _ScreenScale.xy / max(.05, 1 - dot(radial, radial));
+    float cloud = _Seal.SampleLevel(sampler_Seal, p * float2(.31,.94) - float2(.005,.035) * _Wake.w, 3).a;
+    float bead = _Seal.SampleLevel(sampler_Seal, p * float2(1.7,6.8), 0).a;
+    float2 plume = float2(p.x*.75,p.y+.56-.32*_Wake.x);
+    float wet = _Wake.x * (1-smoothstep(.18,.94,length(plume)+.13*(.5-cloud)));
+    float front = length(p*float2(.85,1))+.18*(cloud-.5)+.06*(bead-.5);
+    wet *= smoothstep(-.24,.08,front-1.46*_Wake.y+.21) * (1-lens.a);
+    float mist = wet * (.14+.13*cloud+.065*bead);
+    lens.rgb = lerp(lens.rgb, float3(.46,.58,.69), mist);
+    // Keep even the dry part in the refraction pass; only the exterior should be clipped.
+    lens.a = clamp(lens.a + mist, 1.0/255, 1);
+    float lid = abs(p.y+.085*p.x*p.x)+.23*p.x*p.x;
+    float closed = _Wake.z > 0 ? smoothstep(-.22,.07,lid+.09-1.68*(1-_Wake.z)) : 0;
+    _Color[id.xy] = lerp(lens, float4(0,0,0,1), closed);
+    _Mask[id.xy] = float4(0,1,0,1-.78*wet);
+}

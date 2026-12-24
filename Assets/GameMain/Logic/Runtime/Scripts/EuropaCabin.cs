@@ -14,7 +14,6 @@ internal sealed class EuropaCabin
     readonly Material coating, exterior, lit;
     readonly Light key, fill;
     readonly EuropaLighting lighting;
-    public Vector3 SunDirection => lighting.SunDirection;
     public void EndArrival() => lighting.EndArrival();
     readonly Transform[] doors, steps = new Transform[2], rails = new Transform[2],
         latches = new Transform[2], struts = new Transform[2];

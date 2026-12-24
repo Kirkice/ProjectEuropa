@@ -1384,17 +1384,11 @@ MonoBehaviour:
   - {fileID: 5668170309996528970}
   - {fileID: 8868582438305409400}
   - {fileID: 2319395265573257593}
-  suitModel: {fileID: 919132149155446097, guid: 0587c758245b4cc380de69238668460c, type: 3}
-  suitShader: {fileID: 4800000, guid: b65107fbdde446f596ebcdd2d5f74627, type: 3}
+  astronaut: {fileID: 1497184353103725893, guid: 46f8edb42b786de43ad3dc9950ed1106, type: 3}
   cabinShader: {fileID: 4800000, guid: f6eccf6191da4ea5aa890bbb1ef63e98, type: 3}
   flightDeck: {fileID: 2100000, guid: 0877481e750e143c4846c3eb53f49c7f, type: 2}
   iceReflection: {fileID: 8900000, guid: 21feaf0d9c3384f37846910d70f04c78, type: 2}
   bridgeReflection: {fileID: 8900000, guid: 606bb0ff5a161493f832eedc28b8145c, type: 2}
-  suitPaint: {fileID: 2800000, guid: a523e13142804ce89b01874656b1889f, type: 3}
-  weave: {fileID: 2800000, guid: 72cece979d104a17a6913e8929392020, type: 3}
-  visor: {fileID: 2800000, guid: 292929350f7da4f58a2c49502e4c40f5, type: 3}
-  sealDetail: {fileID: 2800000, guid: 3e32adc4a9444700a5c7ab9393a6c0b5, type: 3}
-  visorShader: {fileID: 4800000, guid: 6ed91f14da0145b0a6c7a8a7ce3ecabc, type: 3}
 --- !u!320 &32000071
 PlayableDirector:
   m_ObjectHideFlags: 0

@@ -1,6 +1,0 @@
-Europa EVA — adapted from “Astronaut” by Poly, CC BY 2.0.
-Original: https://poly.google.com/view/dLHpzNdygsg
-Distribution: https://modelviewer.dev/shared-assets/models/Astronaut.glb
-Attribution: https://github.com/google/model-viewer/blob/master/packages/modelviewer.dev/ATTRIBUTIONS.md
-License: https://creativecommons.org/licenses/by/2.0/
-Changes: Europa expedition suit design, materials, motion and game integration.

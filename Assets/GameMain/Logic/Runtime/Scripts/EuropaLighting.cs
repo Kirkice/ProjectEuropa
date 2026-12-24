@@ -12,11 +12,11 @@ internal sealed class EuropaLighting
     readonly FrameSettingsOverrideMask originalMask;
     readonly bool custom;
     readonly HDAdditionalLightData sun;
-    public Vector3 SunDirection => sun ? -sun.transform.forward : Vector3.zero;
     readonly bool sunOverride, sunValue, customResolution;
     readonly int resolution;
     readonly HDShadowSettings cascades;
     readonly ScreenSpaceAmbientOcclusion occlusion;
+    readonly ScreenSpaceRefraction refraction;
     readonly Volume volume;
     readonly VolumeProfile profile;
     readonly ContactShadows shadows;
@@ -59,11 +59,15 @@ internal sealed class EuropaLighting
             break;
         }
         Contact(task.GetComponent<HDAdditionalLightData>());
-        volume = vehicle.gameObject.AddComponent<Volume>();
+        // The camera's volume mask excludes the rover's exterior layer.
+        volume = view.gameObject.AddComponent<Volume>();
         volume.isGlobal = true;
         volume.priority = 20;
         profile = ScriptableObject.CreateInstance<VolumeProfile>();
         volume.sharedProfile = profile;
+        // Avoid a bright probe fallback along the edges of the full-screen visor.
+        refraction = profile.Add<ScreenSpaceRefraction>();
+        refraction.screenFadeDistance.Override(.001f);
         cascades = profile.Add<HDShadowSettings>();
         cascades.maxShadowDistance.Override(75 * vehicleScale);
         cascades.cascadeShadowSplitCount.Override(2);
@@ -120,6 +124,7 @@ internal sealed class EuropaLighting
     public void EndArrival()
     {
         // Only the waking visor needs the camera color pyramid.
+        refraction.active = false;
         const FrameSettingsField field = FrameSettingsField.Refraction;
         camera.renderingPathCustomFrameSettings.SetEnabled(field, original.IsEnabled(field));
         camera.renderingPathCustomFrameSettingsOverrideMask.mask[(uint)field] = originalMask.mask[(uint)field];
@@ -153,6 +158,7 @@ internal sealed class EuropaLighting
         if (horizon) Object.Destroy(horizon.gameObject);
         Object.Destroy(cascades);
         Object.Destroy(occlusion);
+        Object.Destroy(refraction);
         if (volume) Object.Destroy(volume);
         Object.Destroy(shadows);
         Object.Destroy(profile);
