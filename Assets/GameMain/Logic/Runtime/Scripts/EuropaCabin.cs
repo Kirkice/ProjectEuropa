@@ -5,46 +5,51 @@ using static CabinMesh;
 
 internal sealed class EuropaCabin
 {
-    public static readonly Vector3 Eye = new(0, 2.06f, 1.45f);
+    public static readonly Vector3 Eye = new(0, 1.752f, 1.45f);
     readonly Transform vehicle, inside;
     readonly Material coating, exterior, lit;
-    readonly List<MeshRenderer> fittings = new();
     readonly Light key, fill;
     readonly EuropaLighting lighting;
     public Vector3 SunDirection => lighting.SunDirection;
-    readonly Transform[] liners = new Transform[2], steps = new Transform[2];
+    readonly Transform[] doors, steps = new Transform[2], rails = new Transform[2],
+        latches = new Transform[2], struts = new Transform[2];
     readonly EuropaInstruments instruments;
-    readonly MeshRenderer shell;
-    readonly EuropaConvoy convoy;
     float power = -1;
     static readonly int Power = Shader.PropertyToID("_CabinPower");
-    static readonly int Aperture = Shader.PropertyToID("_Aperture");
 
-    public EuropaCabin(Transform rover, EuropaConvoy train, Shader shader, Material deck, Camera view)
+    public EuropaCabin(Transform rover, Transform port, Transform starboard, Shader shader, Material deck, Camera view)
     {
         vehicle = rover;
         lit = deck;
-        convoy = train;
-        shell = rover.GetComponent<MeshRenderer>();
+        doors = new[] { port, starboard };
         coating = new Material(shader) { name = "EU-07 / flight deck" };
         exterior = new Material(shader) { name = "EU-07 / airlocks" };
         exterior.SetFloat(Power, .56f);
         exterior.SetFloat("_Exterior", 1);
-        exterior.SetFloat(Aperture, 0);
         inside = new GameObject("EU-07 / pressurized volume").transform;
         inside.SetParent(rover, false);
         inside.gameObject.SetActive(false);
+        var fittings = new List<MeshRenderer>();
         var mesh = new CabinMesh();
         var bridge = new CabinMesh(fittings);
-        BuildEntry(mesh,bridge);
+        BuildEntry(mesh);
+        // Fit the cockpit to the tapered factory hull, leaving the passage behind the seat clear.
+        var cockpit = new GameObject("EU-07 / cockpit").transform;
+        cockpit.SetParent(inside,false);
+        cockpit.localScale = new Vector3(.66f,.63f,.923f);
+        cockpit.localPosition = new Vector3(0,.454f,.1f);
         Bridge(bridge);
-        bridge.Bake(inside, coating, "Bridge");
+        bridge.Bake(cockpit, coating, "Bridge");
         EuropaAft.Build(mesh);
-        mesh.Bake(inside, coating, "Lab and cargo");
-        instruments = new EuropaInstruments(inside, coating, fittings);
-        key = Lamp("Brow / task light",new(-.49f,2.51f,1.86f),new(.79f,.91f,1),1.86f);
-        fill = Lamp("Console / fill",new(.51f,2.51f,1.59f),new(1,.84f,.68f),1.93f);
+        var aft = mesh.Bake(inside, coating, "Lab and cargo").transform;
+        aft.localScale = new Vector3(.71f,.756f,1);
+        aft.localPosition = new Vector3(0,.29f,.115f);
+        instruments = new EuropaInstruments(cockpit, coating, fittings);
+        foreach (var renderer in fittings) renderer.sharedMaterial = lit;
+        key = Lamp("Brow / task light",new(-.41f,2.08f,1.72f),new(.79f,.91f,1),1.33f);
+        fill = Lamp("Console / fill",new(.41f,2.08f,1.64f),new(1,.84f,.68f),1.36f);
         lighting = new EuropaLighting(view,rover,key);
+        key.enabled = fill.enabled = true;
     }
 
     Light Lamp(string name,Vector3 position,Color color,float range)
@@ -76,20 +81,22 @@ internal sealed class EuropaCabin
 
     public static Vector3 Handhold(float side) => new(side*1.29f,1.665f,1.535f);
 
-    void BuildEntry(CabinMesh m,CabinMesh trim)
+    void BuildEntry(CabinMesh m)
     {
         for (int i=0; i<2; i++)
         {
             int s = i*2-1;
-            // Inner trim behind the factory side window. The exterior door is part of the rover mesh.
-            trim.Box(new(s*1.05f,1.36f,1.32f),new(.112f,.74f,1.21f),Graphite);
-            trim.Box(new(s*.985f,1.62f,1.32f),new(.065f,.14f,1.22f),Rubber);
-            trim.Box(new(s*.947f,1.61f,1.4f),new(.019f,.017f,.61f),Amber);
-            trim.Box(new(s*.963f,1.43f,1.38f),new(.095f,.068f,.36f),Titanium);
-            trim.Box(new(s*.989f,1.34f,1.32f),new(.033f,.36f,1.08f),Steel);
-            for(int k=0;k<6;k++)
-                trim.Box(new(s*.967f,1.29f,1.06f+k*.104f),new(.018f,.132f,.057f),Graphite);
-            liners[i] = trim.Bake(inside,coating,"Inner sill").transform;
+            // Lock and actuator use the same hinge-local coordinates as the Blender leaf.
+            m.Box(Vector3.zero,new(.041f,.072f,.171f),Graphite);
+            m.Box(new(s*.022f,0,-.049f),new(.023f,.053f,.094f),Orange);
+            m.Box(new(s*.034f,0,-.049f),new(.006f,.009f,.063f),Amber);
+            latches[i]=m.Bake(doors[i],exterior,"Pressure lock").transform;
+            latches[i].localPosition=new(s*.193f,-.113f,-1.26f);
+            m.Box(new(0,0,.5f),new(.026f,.026f,1),Steel);
+            m.Box(new(0,0,.175f),new(.044f,.044f,.35f),Graphite);
+            m.Box(new(0,0,.35f),new(.047f,.047f,.042f),Orange);
+            struts[i]=m.Bake(vehicle,exterior,"Door check").transform;
+            struts[i].localPosition=new(s*.702f,2.159f,2.561f);
             for (int k=0;k<2;k++)
             {
                 m.Box(new(s*(1.43f+.32f*k),.68f-.34f*k,1.32f),new(.37f,.066f,.92f),Graphite);
@@ -103,34 +110,44 @@ internal sealed class EuropaCabin
                 m.Bar(new(s*1.18f,.78f,z),new(s*1.55f,.41f,z),.089f,Graphite);
                 m.Box(new(s*1.17f,.86f,z),new(.14f,.13f,.13f),Orange);
             }
-            Vector3 grip = Handhold(s)-Vector3.forward*.57f;
+            steps[i] = m.Bake(vehicle,exterior,"Retracting stairs").transform;
+            Vector3 grip = Handhold(s);
             m.Box(grip,new(.049f,.56f,.049f),Rubber);
             for(int j=-1;j<=1;j+=2)
             {
                 m.Box(grip+Vector3.up*(j*.208f),new(.054f,.036f,.054f),Orange);
                 m.Box(grip+new Vector3(-s*.135f,j*.27f,0),new(.31f,.066f,.063f),Steel);
             }
-            steps[i] = m.Bake(vehicle,exterior,"Retracting stairs").transform;
-            steps[i].localPosition = Vector3.forward*.57f;
-            steps[i].gameObject.SetActive(false);
+            m.Box(new(s*1.125f,1.154f,grip.z),new(.071f,.56f,.079f),Graphite);
+            rails[i]=m.Bake(vehicle,exterior,"Telescoping handrail").transform;
+            Mechanism(i,s,0,0,0);
         }
     }
 
     static void Bridge(CabinMesh m)
     {
         m.Box(new(0,.94f,1.4f),new(2.24f,.12f,3.0f),Graphite);
-        m.Box(new(0,2.92f,1.4f),new(2.24f,.14f,3.0f),Rubber);
-        m.Box(new(0,1.28f,2.85f),new(2.23f,.60f,.16f),Graphite);
+        m.Box(new(0,2.92f,.91f),new(2.2f,.14f,2.02f),Rubber);
+        m.Box(new(0,2.748f,2.356f),new(1.895f,.089f,1.02f),Rubber,21);
+        m.Box(new(0,1.28f,2.767f),new(1.91f,.60f,.09f),Graphite);
         for(int j=0;j<12;j++) m.Box(new(0,1.005f,j*.229f),new(1.94f,.013f,.212f),Rubber);
         foreach(int s in new[]{-1,1})
         {
             float x=s*1.054f;
             m.Box(new(x,1.91f,.315f),new(.10f,1.87f,.83f),Graphite);
-            m.Box(new(x,1.36f,2.38f),new(.12f,.74f,1.0f),Steel);
-            m.Box(new(x,2.74f,1.76f),new(.14f,.23f,2.14f),Steel);
-            m.Box(new(s*.98f,2.14f,1.91f),new(.11f,1.05f,.11f),Graphite);
-            m.Box(new(s*.918f,2.13f,1.91f),new(.015f,.51f,.026f),Cyan);
-            m.Box(new(s*.99f,1.66f,2.38f),new(.18f,.14f,.98f),Rubber);
+            m.Box(new(x,1.473f,1.05f),new(.10f,.97f,.79f),Graphite);
+            m.Box(new(x,1.95f,1.055f),new(.158f,.093f,.75f),Rubber);
+            m.Box(new(x,2.21f,.724f),new(.13f,1.14f,.106f),Steel);
+            m.Box(new(x,1.235f,2.02f),new(.12f,.542f,1.28f),Graphite);
+            m.Box(new(s*.981f,1.238f,1.98f),new(.04f,.255f,.87f),Rubber);
+            for(int k=0;k<8;k++)
+                m.Box(new(s*.951f,1.25f,1.69f+k*.08f),new(.032f,.194f,.029f),Steel,15);
+            m.Box(new(x,2.773f,1.34f),new(.14f,.22f,1.39f),Steel);
+            m.Bar(new(s*1.049f,2.735f,1.89f),new(s*.86f,2.507f,2.72f),.125f,Graphite);
+            m.Box(new(s*1.072f,2.117f,1.424f),new(.11f,1.47f,.092f),Graphite);
+            m.Box(new(s*1.012f,2.06f,1.424f),new(.015f,.51f,.026f),Cyan);
+            m.Box(new(s*1.02f,1.493f,2.02f),new(.18f,.074f,1.28f),Rubber);
+            m.Box(new(s*1.02f,1.482f,1.966f),new(.19f,.016f,.832f),Orange);
             m.Bar(new(s*.99f,1.59f,2.84f),new(s*.87f,2.76f,2.64f),.156f,Graphite);
             m.Bar(new(s*.89f,1.6f,2.83f),new(s*.77f,2.74f,2.63f),.033f,Steel);
             m.Bar(new(s*.856f,1.65f,2.802f),new(s*.76f,2.6f,2.635f),.016f,Cyan);
@@ -145,11 +162,9 @@ internal sealed class EuropaCabin
                 m.Box(p+new Vector3(0,0,-.097f),new(.126f,.031f,.014f),Graphite,-10,0,s*6);
                 m.Bolt(p.x,p.y,p.z-.106f,.008f);
             }
-            m.Box(new(s*.984f,1.716f,2.344f),new(.124f,.055f,.862f),Graphite);
-            m.Box(new(s*.95f,1.739f,2.344f),new(.027f,.026f,.798f),Steel);
-            m.Bar(new(s*.89f,2.65f,2.63f),new(s*.52f,2.82f,2.6f),.16f,Graphite);
-            m.Box(new(s*.91f,2.72f,1.46f),new(.13f,.14f,2.29f),Graphite,0,0,s*35);
-            m.Box(new(s*.79f,2.785f,1.37f),new(.048f,.023f,2.04f),White);
+            m.Bar(new(s*.89f,2.54f,2.63f),new(s*.52f,2.60f,2.6f),.105f,Graphite);
+            m.Box(new(s*.91f,2.72f,1.16f),new(.13f,.14f,1.69f),Graphite,0,0,s*35);
+            m.Box(new(s*.79f,2.785f,1.17f),new(.048f,.023f,1.64f),White);
             m.Box(new(s*.58f,1.019f,.88f),new(.027f,.012f,1.93f),Orange);
             m.Box(new(s*.71f,1.905f,-.05f),new(.48f,1.81f,.098f),Steel);
             m.Box(new(s*.48f,1.89f,-.05f),new(.05f,1.74f,.122f),Amber);
@@ -157,10 +172,10 @@ internal sealed class EuropaCabin
             for(int k=0;k<9;k++) m.Box(new(s*.935f,1.68f+k*.052f,.37f),new(.04f,.027f,.394f),Rubber);
             m.Text("EVA",new(s*.92f,2.19f,.37f),.085f,White,0,90*s);
         }
-        m.Box(new(0,2.76f,2.72f),new(2.08f,.23f,.37f),Graphite,8);
-        m.Box(new(0,2.625f,2.57f),new(1.76f,.058f,.094f),Rubber);
-        m.Box(new(0,2.61f,2.516f),new(.83f,.014f,.012f),Cyan);
-        m.Box(new(0,2.746f,2.27f),new(.84f,.192f,.54f),Steel);
+        m.Box(new(0,2.55f,2.68f),new(1.88f,.109f,.275f),Graphite,12);
+        m.Box(new(0,2.543f,2.54f),new(1.76f,.058f,.044f),Rubber);
+        m.Box(new(0,2.53f,2.516f),new(.83f,.014f,.012f),Cyan);
+        m.Box(new(0,2.715f,2.135f),new(.84f,.136f,.396f),Steel,15);
         m.Box(new(0,2.63f,2.145f),new(.76f,.078f,.265f),Graphite);
         for(int j=-4;j<=4;j++)
         {
@@ -183,26 +198,30 @@ internal sealed class EuropaCabin
         }
     }
 
-    public void Hatch(float side, float open, float supply, bool aboard)
+    void Mechanism(int i, float side, float unlock, float open, float deploy)
     {
-        int i = side < 0 ? 0 : 1;
-        float unlock = Mathf.SmoothStep(0,1,open*4);
-        liners[i].localPosition = Vector3.down*(.82f*open);
-        steps[i].gameObject.SetActive(open>.03f);
-        steps[i].localScale = new Vector3(Mathf.Max(.01f,unlock),1,1);
-        steps[i].localPosition = new Vector3(side*1.15f*(1-unlock),0,.57f);
-        // The external view clips the interior against the open door. Once the eye
-        // crosses the sill, use stock HDRP/Lit on the solid submesh, keeping lamps emissive.
-        if (shell.enabled == aboard)
+        Transform leaf=doors[i];
+        latches[i].localRotation=Quaternion.Euler(-36*unlock,0,0);
+        leaf.localRotation=Quaternion.Euler(0,-side*92*open,0);
+        Vector3 pin=leaf.localPosition+leaf.localRotation*new Vector3(-side*.042f,.478f,-.568f);
+        Vector3 axis=pin-struts[i].localPosition;
+        struts[i].localRotation=Quaternion.LookRotation(axis);
+        struts[i].localScale=new Vector3(1,1,axis.magnitude);
+        steps[i].gameObject.SetActive(deploy>0);
+        rails[i].gameObject.SetActive(deploy>0);
+        steps[i].localPosition=new Vector3(-side*1.17f*(1-deploy),0,.57f);
+        rails[i].localPosition=new Vector3(-side*.39f*(1-deploy),-1.12f*(1-deploy),0);
+    }
+
+    public void Hatch(float side, float unlock, float open, float deploy, float supply)
+    {
+        Mechanism(side<0 ? 0 : 1,side,unlock,open,deploy);
+        bool active=unlock>0 || supply>=1;
+        if(inside.gameObject.activeSelf!=active)
         {
-            shell.enabled = !aboard;
-            foreach (var renderer in fittings) renderer.sharedMaterial = aboard ? lit : coating;
-            key.enabled=fill.enabled=aboard;
-            lighting.SetAboard(aboard);
+            inside.gameObject.SetActive(active);
+            lighting.SetAboard(active);
         }
-        inside.gameObject.SetActive(aboard || open>0);
-        convoy.Hatch(aboard ? 0 : side*open);
-        coating.SetFloat(Aperture, aboard ? 0 : side);
         SetPower(supply);
     }
 
@@ -213,7 +232,7 @@ internal sealed class EuropaCabin
         coating.SetFloat(Power,value);
         // Match the exterior camera's daylight exposure and the scaled vehicle.
         float scale=vehicle.lossyScale.x;
-        float intensity=scale*scale*value;
+        float intensity=scale*scale*value*.57f;
         key.intensity=79000*intensity;
         fill.intensity=51000*intensity;
     }
@@ -222,6 +241,6 @@ internal sealed class EuropaCabin
     {
         coating.SetMatrix("_HullInverse", vehicle.worldToLocalMatrix);
         instruments.Tick(speed,vehicle.eulerAngles.y,heat,power,steer);
-        if (power >= 1 && !shell.enabled) lighting.UpdateReflection(vehicle.forward);
+        if (power >= 1) lighting.UpdateReflection(vehicle.forward);
     }
 }

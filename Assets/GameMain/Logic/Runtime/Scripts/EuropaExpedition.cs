@@ -5,7 +5,7 @@ using UnityEngine.Playables;
 public sealed class EuropaExpedition : MonoBehaviour
 {
     [SerializeField] MeshCollider surface;
-    [SerializeField] Transform rover, shot;
+    [SerializeField] Transform rover, shot, port, starboard;
     [SerializeField] GameObject suitModel;
     [SerializeField] Shader suitShader;
     [SerializeField] Shader cabinShader;
@@ -42,7 +42,7 @@ public sealed class EuropaExpedition : MonoBehaviour
     {
         view = Camera.main;
         convoy = new EuropaConvoy(rover, surface);
-        cabin = new EuropaCabin(rover, convoy, cabinShader, flightDeck, view);
+        cabin = new EuropaCabin(rover, port, starboard, cabinShader, flightDeck, view);
         pilot = Instantiate(suitModel, transform).transform;
         pilot.name = "EVA-07";
         pilot.localScale = Vector3.one * SuitScale;
@@ -185,9 +185,12 @@ public sealed class EuropaExpedition : MonoBehaviour
         {
             bool board = mode == Mode.Climb;
             climb = Mathf.MoveTowards(climb, board ? 1 : 0, dt / (board ? 4.15f : 3.1f));
-            float open = Ramp(.13f,.37f,climb) * (1 - Ramp(.68f,.86f,climb));
-            float power = .12f + .36f*Ramp(.12f,.27f,climb) + .52f*Ramp(.78f,.97f,climb);
-            cabin.Hatch(side,open,power,climb >= .568f);
+            // Reverse the same interlock on exit: the rail must be stowed before the leaf swings.
+            float unlock = Ramp(.08f,.14f,climb)*(1-Ramp(.90f,.95f,climb));
+            float open = Ramp(.14f,.315f,climb)*(1-Ramp(.725f,.90f,climb));
+            float deploy = Ramp(.315f,.404f,climb)*(1-Ramp(.636f,.725f,climb));
+            float power = .12f + .36f*Ramp(.12f,.27f,climb) + .52f*Ramp(.78f,.90f,climb);
+            cabin.Hatch(side,unlock,open,deploy,power);
             cabin.Tick(0,warmth,0);
             if (climb == 1) TakeControls();
             if (climb == 0)
@@ -256,7 +259,7 @@ public sealed class EuropaExpedition : MonoBehaviour
             mode = Mode.Stand;
             departureYaw = orbit;
             departurePitch = pitch;
-            deckEye = new Vector3(0,2.46f,.37f);
+            deckEye = new Vector3(0,2.15f,.37f);
             seatYaw = 180 * side;
             seatPitch = 8;
         }
@@ -284,20 +287,22 @@ public sealed class EuropaExpedition : MonoBehaviour
 
     void HatchCamera()
     {
-        float align = Ramp(0,.14f,climb), step = Ramp(.334f,.626f,climb);
-        float turn = Ramp(.56f,.81f,climb), sit = Ramp(.76f,.96f,climb);
-        float bob = Mathf.Sin(step * 4 * Mathf.PI) * .052f;
-        Vector3 p = Vector3.Lerp(entryEye,new Vector3(side*2.96f,1.65f,1.89f),align);
-        p.x -= side * (2.28f*step + .68f*sit);
-        p.y += .73f*step + bob - .32f*sit - .32f*Mathf.Sin(Ramp(.40f,.71f,climb)*Mathf.PI);
-        p.z -= .44f*turn;
-        float nod = Ramp(.27f,.39f,climb) - Ramp(.42f,.57f,climb);
+        float align=Ramp(0,.137f,climb), step=Ramp(.334f,.626f,climb);
+        float turn=Ramp(.556f,.718f,climb), sit=Ramp(.66f,.786f,climb);
+        float bob=Mathf.Sin(step*4*Mathf.PI)*.033f;
+        Vector3 p=Vector3.Lerp(entryEye,new Vector3(side*2.96f,1.65f,1.89f),align);
+        p.x-=side*(2.28f*step+.215f*Ramp(.566f,.656f,climb));
+        // Duck below the actual lintel, then slide across the seat before the lock closes.
+        p.y+=.24f*step+bob-.104f*Ramp(.46f,.552f,climb);
+        p=Vector3.Lerp(p,EuropaCabin.Eye,sit);
+        float nod=Ramp(.27f,.39f,climb)-Ramp(.42f,.57f,climb);
         float reach=Ramp(.36f,.475f,climb)*(1-Ramp(.51f,.6f,climb));
-        Quaternion facing = Quaternion.Euler(16*nod + 13*reach + 8*turn + 7*Mathf.Sin(sit*Mathf.PI),
-            -side*(90*(1-turn)+12*reach), side*(bob*40 + 4*Mathf.Sin(turn*Mathf.PI)));
+        float glance=Ramp(.694f,.815f,climb)*(1-Ramp(.895f,1,climb));
+        Quaternion facing=Quaternion.Euler(16*nod+13*reach+SeatPitch*turn+7*Mathf.Sin(sit*Mathf.PI),
+            side*(74*glance-90*(1-turn)-12*reach),side*(bob*40+4*Mathf.Sin(turn*Mathf.PI)));
         Quaternion look = Quaternion.Slerp(entryLook,facing,align);
         if (mode == Mode.Descend)
-            look = Quaternion.Slerp(look,Quaternion.Euler(departurePitch,departureYaw,0),Ramp(.86f,1,climb));
+            look = Quaternion.Slerp(look,Quaternion.Euler(departurePitch,departureYaw,0),Ramp(.82f,1,climb));
         CockpitCamera(p,look,70+6*turn);
     }
 
@@ -350,7 +355,7 @@ public sealed class EuropaExpedition : MonoBehaviour
         float rise = Ramp(0,.36f,seatBlend), back = Ramp(.3f,.83f,seatBlend), turn = Ramp(.12f,1,seatBlend);
         Vector3 pos = Vector3.Lerp(EuropaCabin.Eye,deckEye,back);
         pos.y = Mathf.Lerp(EuropaCabin.Eye.y,deckEye.y,rise);
-        pos.x += side * .65f * (rise - Ramp(.68f,1,seatBlend));
+        pos.x += side * .438f * (rise - Ramp(.68f,1,seatBlend));
         float heading = Mathf.LerpAngle(departureYaw,seatYaw,turn);
         CockpitCamera(pos,Quaternion.Euler(Mathf.Lerp(departurePitch,seatPitch,turn),heading,0),76);
     }

@@ -3,7 +3,6 @@ Shader "Europa/Pressure cabin"
     Properties
     {
         [HideInInspector] _CabinPower("Power", Float) = 0
-        [HideInInspector] _Aperture("Portal", Float) = 0
         [HideInInspector] _Exterior("Exposed to sky", Float) = 0
     }
     SubShader
@@ -15,21 +14,9 @@ Shader "Europa/Pressure cabin"
         #include "Packages/com.unity.render-pipelines.high-definition/Runtime/ShaderLibrary/ShaderVariables.hlsl"
         #include "EuropaSurface.hlsl"
         CBUFFER_START(UnityPerMaterial)
-            float _CabinPower, _Aperture, _Exterior;
+            float _CabinPower, _Exterior;
             float4x4 _HullInverse;
         CBUFFER_END
-        // While outside, only render the interior through the open pressure lock.
-        void Portal(float3 relative)
-        {
-            if (_Aperture == 0) return;
-            float3 eye = mul(_HullInverse, float4(GetAbsolutePositionWS(GetCurrentViewPosition()),1)).xyz;
-            float3 fragmentOS = mul(_HullInverse, float4(GetAbsolutePositionWS(relative),1)).xyz;
-            float3 ray = fragmentOS - eye;
-            float depth = eye.x * _Aperture - .94;
-            clip(-ray.x * _Aperture - depth);
-            float2 yz = eye.yz + ray.yz * (depth / max(.001,-ray.x*_Aperture));
-            clip(float2(.511,.551) - abs(yz - float2(1.74,1.94)));
-        }
         struct Varyings
         {
             float4 positionCS : SV_POSITION;
@@ -55,7 +42,7 @@ Shader "Europa/Pressure cabin"
             HLSLPROGRAM
             #pragma vertex Vert
             #pragma fragment Depth
-            void Depth(Varyings i) { Portal(i.positionRWS); }
+            void Depth() {}
             ENDHLSL
         }
         Pass
@@ -70,7 +57,6 @@ Shader "Europa/Pressure cabin"
             {
                 float3 N = normalize(i.normalWS);
                 float3 V = GetWorldSpaceNormalizeViewDir(i.positionRWS);
-                Portal(i.positionRWS);
                 float3 base = i.paint.rgb;
                 if (i.paint.a < .01) return float4(base * (base.r > base.b ? lerp(.95,1.42,_CabinPower) : lerp(.06,1.65,_CabinPower)),1);
                 float3 p = mul(_HullInverse,float4(GetAbsolutePositionWS(i.positionRWS),1)).xyz;

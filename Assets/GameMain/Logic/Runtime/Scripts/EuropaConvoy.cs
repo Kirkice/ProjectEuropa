@@ -1,6 +1,6 @@
 using UnityEngine;
 
-// Positions are axle group centres in metres. The mesh is one draw, with rigid part IDs in COLOR.g.
+// Axle group centres in metres. The chassis and trailers share rigid part IDs in COLOR.g.
 internal sealed class EuropaConvoy
 {
     const float FirstGap = 3.97f, Gap = 3.422f, Radius = .331f;
@@ -129,14 +129,9 @@ internal sealed class EuropaConvoy
             Matrix4x4 delta = tractor.worldToLocalMatrix * Matrix4x4.TRS(origin, car.rotation, tractor.lossyScale);
             rig.SetMatrix(i == 1 ? "_LabPose" : "_CargoPose", delta);
         }
-        Hatch(0);
-        ground.SetPropertyBlock(shade);
-    }
-
-    public void Hatch(float side)
-    {
-        rig.SetVector("_Roll", new Vector4(Mathf.Sin(roll), Mathf.Cos(roll), 1, side));
+        rig.SetVector("_Roll", new Vector4(Mathf.Sin(roll), Mathf.Cos(roll), 1, 0));
         body.SetPropertyBlock(rig);
+        ground.SetPropertyBlock(shade);
     }
 
     public void Footprint(Vector3 feet, bool visible)

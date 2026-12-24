@@ -44,6 +44,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a022c98e1afa45708a34164543304d6b, type: 3}
   surface: {fileID: 64000011}
   rover: {fileID: 4000070}
+  port: {fileID: 4000073}
+  starboard: {fileID: 4000074}
   shot: {fileID: 4000072}
   suitModel: {fileID: 919132149155446097, guid: 0587c758245b4cc380de69238668460c, type: 3}
   suitShader: {fileID: 4800000, guid: b65107fbdde446f596ebcdd2d5f74627, type: 3}
@@ -130,9 +132,73 @@ Transform:
   m_LocalPosition: {x: -92.9, y: 2.537, z: 200.5}
   m_LocalScale: {x: 0.4, y: 0.4, z: 0.4}
   m_ConstrainProportionsScale: 1
-  m_Children: []
+  m_Children:
+  - {fileID: 4000073}
+  - {fileID: 4000074}
   m_Father: {fileID: 2888883493063390291}
   m_LocalEulerAnglesHint: {x: -0.7, y: 53, z: -2.46}
+--- !u!1 &1000073
+GameObject:
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 4000073}
+  - component: {fileID: 3300073}
+  - component: {fileID: 2300073}
+  m_Name: EU-07 / Port
+  m_IsActive: 1
+--- !u!4 &4000073
+Transform:
+  m_GameObject: {fileID: 1000073}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: -0.792, y: 1.65, z: 2.737}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_Children: []
+  m_Father: {fileID: 4000070}
+--- !u!33 &3300073
+MeshFilter:
+  m_GameObject: {fileID: 1000073}
+  m_Mesh: {fileID: 4300000, guid: b92b819862414e929028cf5707102d1a, type: 2}
+--- !u!23 &2300073
+MeshRenderer:
+  m_GameObject: {fileID: 1000073}
+  m_Enabled: 1
+  m_CastShadows: 0
+  m_ReceiveShadows: 1
+  m_RenderingLayerMask: 1
+  m_Materials:
+  - {fileID: 2100000, guid: 9b753b08d8694bf2b3ebc3827a4f36bc, type: 2}
+--- !u!1 &1000074
+GameObject:
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 4000074}
+  - component: {fileID: 3300074}
+  - component: {fileID: 2300074}
+  m_Name: EU-07 / Starboard
+  m_IsActive: 1
+--- !u!4 &4000074
+Transform:
+  m_GameObject: {fileID: 1000074}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0.792, y: 1.65, z: 2.737}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_Children: []
+  m_Father: {fileID: 4000070}
+--- !u!33 &3300074
+MeshFilter:
+  m_GameObject: {fileID: 1000074}
+  m_Mesh: {fileID: 4300000, guid: 71814288dff8487ab715cd945fc10b42, type: 2}
+--- !u!23 &2300074
+MeshRenderer:
+  m_GameObject: {fileID: 1000074}
+  m_Enabled: 1
+  m_CastShadows: 0
+  m_ReceiveShadows: 1
+  m_RenderingLayerMask: 1
+  m_Materials:
+  - {fileID: 2100000, guid: 9b753b08d8694bf2b3ebc3827a4f36bc, type: 2}
 --- !u!33 &3300070
 MeshFilter:
   m_GameObject: {fileID: 1000070}
