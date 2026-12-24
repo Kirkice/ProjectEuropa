@@ -10,7 +10,8 @@ Shader "Europa/Ice Shell"
         _IceDepth("Buried ice depth (m)", Range(0, 2)) = 0.72
         _Transmission("Ice transmission", Range(0, 2)) = 1
         _SnowCover("Snow cover", Range(0, 1)) = 0.44
-        _PlateSize("Plate scale (m)", Range(20, 300)) = 92
+        _PlateSize("Plate repeat (world units)", Range(20, 300)) = 42
+        _DetailScale("Ice detail tiling", Range(0.5, 6)) = 2.5
         _Relief("Ridge relief", Range(0, 2)) = 0.75
         _Glint("Sun glint", Range(0, 6)) = 2
         [NoScaleOffset] _JupiterClouds("Jupiter cloud atlas", 2D) = "black" {}
@@ -20,12 +21,6 @@ Shader "Europa/Ice Shell"
         _JupiterReflection("Cloud reflection", Range(0, 2)) = 1
         _JupiterFill("Jupiter bounce", Range(0, 2)) = 1
         [HideInInspector] _IceBounds("Ice world XZ bounds", Vector) = (-600,-600,600,600)
-        _FogStart("Linear fog start (m)", Float) = 90
-        _FogEnd("Linear fog end (m)", Float) = 780
-        _FogStrength("Linear fog opacity", Range(0, 1)) = 0.19
-        _AerialDepth("Cool aerial perspective", Range(0, 1)) = 0.32
-        _CrystalMist("Low ice mist opacity", Range(0, 0.3)) = 0.115
-        _MistHeight("Ice mist half-height (m)", Range(1, 12)) = 3.6
         _CrystalSlope("Crystal slope", Range(0, 3)) = 1.55
         _Salts("Mineral deposits", Range(0, 2)) = 1
         _DeepIce("Dense ice", Color) = (0.14, 0.34, 0.46, 1)
@@ -44,20 +39,16 @@ Shader "Europa/Ice Shell"
 
         CBUFFER_START(UnityPerMaterial)
             float4 _DeepIce, _Rime, _Mineral;
-            float _PlateSize, _Relief, _Salts, _Glint, _CrystalSlope;
+            float _PlateSize, _DetailScale, _Relief, _Salts, _Glint, _CrystalSlope;
             float _IceDepth, _Transmission, _SnowCover, _JupiterFill;
             float4 _JupiterSphere, _JupiterRotation;
             float4 _IceBounds;
-            float _FogStart, _FogEnd, _FogStrength, _JupiterReflection;
-            float _AerialDepth, _CrystalMist, _MistHeight;
+            float _JupiterReflection;
         CBUFFER_END
         TEXTURE2D(_Banks);
         SAMPLER(sampler_Banks);
 
-        float2 BankUV(float2 worldXZ)
-        {
-            return worldXZ / 224.0;
-        }
+        #include "Packages/com.unity.render-pipelines.high-definition/Runtime/Lighting/AtmosphericScattering/EuropaMist.hlsl"
 
         ENDHLSL
 
@@ -189,6 +180,7 @@ Shader "Europa/Ice Shell"
                 float3 V = GetWorldSpaceNormalizeViewDir(i.positionRWS);
                 float3 world = GetAbsolutePositionWS(i.positionRWS);
                 float2 p = world.xz;
+                float distanceToEye = distance(GetCurrentViewPosition(), i.positionRWS);
                 float3 face = SafeNormalize(i.normalWS);
                 float plate = step(0.1, i.relief.b);
                 float depth = (1.0 - plate) * i.relief.a;
@@ -198,11 +190,13 @@ Shader "Europa/Ice Shell"
                 float3 weights = face * face;
                 weights *= weights;
                 weights /= dot(weights, 1.0.xxx);
-                float4 bank = SAMPLE_TEXTURE2D(_Banks, sampler_Banks, BankUV(p));
-                float3 q = world * float3(0.167, 0.198, 0.167);
+                float4 bank = SAMPLE_TEXTURE2D(_Banks, sampler_Banks, EuropaDriftUV(p));
+                // Keep strata, trapped bubbles and glints at suit scale, independent of regional snow cover.
+                float3 fine = world * _DetailScale;
+                float3 q = fine * float3(0.167, 0.198, 0.167);
                 // Internal bands follow the tilt of each displaced sheet instead of world height.
                 q.y += (layer - 0.5) * 0.048 * plate;
-                q.y += bank.b * 0.48 + dot(p, float2(0.032, -0.018));
+                q.y += bank.b * 0.48 + dot(fine.xz, float2(0.032, -0.018));
                 float4 top = SAMPLE_TEXTURE2D(_Strata, sampler_Strata, q.xz);
                 float4 east = SAMPLE_TEXTURE2D(_Strata, sampler_Strata, q.zy);
                 float4 north = SAMPLE_TEXTURE2D(_Strata, sampler_Strata, q.xy);
@@ -211,14 +205,21 @@ Shader "Europa/Ice Shell"
                               + float3(top.r - 0.5, 0, top.g - 0.5) * weights.y
                               + float3(north.r - 0.5, north.g - 0.5, 0) * weights.z;
                 float exposed = max(i.relief.b, wall);
-                float rind = smoothstep(0.61, 0.9, layer + 0.26 * (detail.a - 0.32));
-                float hoar = smoothstep(0.26, 0.75, detail.a + 0.21 * detail.b + 0.08 * rind);
-                float2 rock = p + float2(0.61, 0.79) * world.y;
-                float2 uv = p / _PlateSize;
+                // Small wind-packed grains only within walking distance; rotate away from the bedding.
+                float2 rock = fine.xz + float2(0.61, 0.79) * fine.y;
+                float2 grainUV = float2(.8 * rock.x + .6 * rock.y, .8 * rock.y - .6 * rock.x);
+                // Offset faults with altitude so cliffs don't inherit vertical streaks from a flat XZ projection.
+                float2 uv = (p + float2(-.73, .51) * world.y) / _PlateSize;
                 // A second, rotated field breaks up repetition across the distant plain.
-                float2 regionalUV = float2(0.8 * uv.x - 0.6 * uv.y, 0.6 * uv.x + 0.8 * uv.y) * 0.37;
+                float2 regionalUV = float2(0.8 * p.x - 0.6 * p.y, 0.6 * p.x + 0.8 * p.y) / 248.0;
                 float4 region = SAMPLE_TEXTURE2D(_Shell, sampler_Shell, regionalUV);
                 float4 shell = SAMPLE_TEXTURE2D(_Shell, sampler_Shell, uv);
+                // Replace repeating small cracks by regional erosion on the distant escarpments.
+                float distant = smoothstep(7.0, 46.0, distanceToEye);
+                detail.ba = lerp(detail.ba, float2(.18 * shell.b, .16 + .43 * region.b + .2 * shell.b), distant);
+                relief *= 1.0 - .94 * distant;
+                float rind = smoothstep(0.61, 0.9, layer + 0.26 * (detail.a - 0.32));
+                float hoar = smoothstep(0.26, 0.75, detail.a + 0.21 * detail.b + 0.08 * rind);
                 float fault = min(shell.a, lerp(0.5, region.a, 0.8));
                 float fissure = saturate(1.0 - 2.2 * fault);
                 float salts = saturate((max(shell.a, region.a) - 0.51) * 3.2 * _Salts);
@@ -266,6 +267,15 @@ Shader "Europa/Ice Shell"
                 float internal = 0.41 * saturate(buried * 3.5 - 0.05) + 0.85 * pockets;
                 base += absorption * internal * (1.0 - hoar * 0.6) * _Transmission;
                 float3 snowAlbedo = _Rime.rgb * (0.72 + 0.28 * frost + 0.35 * detail.a);
+                float2 grainDx = ddx(grainUV), grainDy = ddy(grainUV);
+                UNITY_BRANCH if (distanceToEye < 6.0)
+                {
+                    float4 grit = SAMPLE_TEXTURE2D_GRAD(_Strata, sampler_Strata, grainUV, grainDx, grainDy);
+                    float close = 1.0 - smoothstep(.45, 6.0, distanceToEye);
+                    float2 gritSlope = mul(float2x2(.8,-.6,.6,.8), grit.rg - .5);
+                    N = normalize(N + float3(gritSlope.x, 0, gritSlope.y) * (close * .72));
+                    snowAlbedo *= 1.0 + close * (.38 * (grit.a - .38) - .19 * grit.b);
+                }
 
                 // The exterior has one HDRP sun. No per-tile light list or scene-color copy.
                 float3 L = float3(0, 1, 0);
@@ -323,6 +333,10 @@ Shader "Europa/Ice Shell"
                 ice += exposed * float3(0.085, 0.155, 0.21) * (0.24 + 0.44 * hoar + 0.72 * detail.b);
                 ice += rind * frostTint * (0.018 + 0.06 * hoar);
                 ice *= i.relief.g * lerp(1.0.xxx, float3(0.04, 0.16, 0.32), depth);
+                // Preserve directional relief instead of lighting remote ice walls like flat snow.
+                float massif = smoothstep(5.0, 24.0, world.y) * distant;
+                float key = saturate(dot(face, L));
+                ice *= lerp(1.0.xxx, float3(.31, .40, .54) + .59 * key, massif);
                 // The arrival tracks stay behind when the convoy leaves.
                 float2 roverXZ = mul(_ArrivalPose, float4(world, 1)).xz;
                 float2 trackUV = (roverXZ + float2(10, 32)) / float2(28, 40);
@@ -348,30 +362,15 @@ Shader "Europa/Ice Shell"
                 if (!_FogEnabled)
                     return float4(ice, 1);
 
-                float distanceToEye = distance(GetCurrentViewPosition(), i.positionRWS);
-                float ramp = saturate((distanceToEye - _FogStart) / max(_FogEnd - _FogStart, 0.01));
-                float3 horizon = _FogColor.rgb * GetCurrentExposureMultiplier();
-                // Compress distant colour contrast without washing out the foreground glints.
-                float aerial = _AerialDepth * smoothstep(0.4, 2.6, distanceToEye / max(_FogStart, 1.0));
-                float luma = dot(ice, float3(0.2126, 0.7152, 0.0722));
-                ice = lerp(ice, luma.xxx, aerial);
-                float3 blueAir = horizon * float3(0.68, 0.86, 1.06);
-                ice = lerp(ice, blueAir, aerial * 0.55);
-
-                // Sample the low layer along the sight line. The existing drift field breaks
-                // up the mist in sheltered basins; no extra texture or volume pass.
-                float cameraY = GetAbsolutePositionWS(GetCurrentViewPosition()).y;
-                float2 heights = lerp(cameraY.xx, world.yy, float2(0.25, 0.75));
-                float2 density = exp2(-abs(heights - 1.5) / _MistHeight);
-                float pocketsOfMist = smoothstep(0.16, 0.78, bank.a * 0.6 + bank.b * 0.4);
-                float veil = dot(density, float2(0.35, 0.65)) * lerp(0.48, 1.0, pocketsOfMist);
-                veil *= _CrystalMist * smoothstep(28.0, 145.0, distanceToEye) * (1.0 - depth);
-                ice = lerp(ice, horizon * float3(0.93, 1.02, 1.12), veil);
+                float3 horizon = EuropaHorizonRadiance(-V.y) * GetCurrentExposureMultiplier();
+                float3 specular = 0;
+                if (_EuropaMistDistance.y > 0)
+                    ApplyEuropaMist(distanceToEye, world.y, bank.ba, horizon, ice, specular);
                 // Fade the finite sheet out before its edge, even when viewed from above.
                 float2 margin = min(p - _IceBounds.xy, _IceBounds.zw - p);
                 float edgeVisibility = smoothstep(5.0, 115.0, min(margin.x, margin.y));
-                float farFade = smoothstep(0.43, 0.95, ramp);
-                float transmission = (1.0 - ramp * _FogStrength) * min(edgeVisibility, 1.0 - farFade);
+                float farFade = smoothstep(.45, 1.0, EuropaMistRamp(distanceToEye));
+                float transmission = edgeVisibility * (1.0 - farFade * lerp(1.0, .32, massif));
                 // Converge to the exact sky colour at the mesh boundary, after both layers.
                 return float4(lerp(horizon, ice, transmission), 1.0);
             }

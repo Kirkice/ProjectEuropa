@@ -14,6 +14,7 @@ Shader "Europa/Pressure cabin"
         #include "Packages/com.unity.render-pipelines.core/ShaderLibrary/Common.hlsl"
         #include "Packages/com.unity.render-pipelines.high-definition/Runtime/ShaderLibrary/ShaderVariables.hlsl"
         #include "EuropaSurface.hlsl"
+        #include "Packages/com.unity.render-pipelines.high-definition/Runtime/Lighting/AtmosphericScattering/EuropaMist.hlsl"
         #include "EuropaPassage.hlsl"
         CBUFFER_START(UnityPerMaterial)
             float _CabinPower, _Exterior, _Passage;
@@ -66,7 +67,13 @@ Shader "Europa/Pressure cabin"
                 float3 N = normalize(i.normalWS);
                 float3 V = GetWorldSpaceNormalizeViewDir(i.positionRWS);
                 float3 base = i.paint.rgb;
-                if (i.paint.a < .01) return float4(base * (base.r > base.b ? lerp(.95,1.42,_CabinPower) : lerp(.06,1.65,_CabinPower)),1);
+                if (i.paint.a < .01)
+                {
+                    float3 lamp = base * (base.r > base.b ? lerp(.95,1.42,_CabinPower) : lerp(.06,1.65,_CabinPower));
+                    float3 specular = 0;
+                    if (_Exterior > 0) ApplyEuropaSurfaceMist(i.positionRWS, GetCurrentExposureMultiplier(), lamp, specular);
+                    return float4(lamp,1);
+                }
                 float3 p = mul(_HullInverse,float4(GetAbsolutePositionWS(i.positionRWS),1)).xyz;
                 float3 n = normalize(mul((float3x3)_HullInverse,N));
                 float3 v = normalize(mul((float3x3)_HullInverse,V));
@@ -81,6 +88,8 @@ Shader "Europa/Pressure cabin"
                     if (_DirectionalLightCount > 0)
                         exterior += EuropaDirect(base,metal,rough,N,V,-_DirectionalLightDatas[0].forward,
                             _DirectionalLightDatas[0].color*GetCurrentExposureMultiplier());
+                    float3 specular = 0;
+                    ApplyEuropaSurfaceMist(i.positionRWS, GetCurrentExposureMultiplier(), exterior, specular);
                     return float4(exterior,1);
                 }
                 float3 light = lerp(float3(.19,.105,.068),float3(.78,1.02,1.31),_CabinPower);

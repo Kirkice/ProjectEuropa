@@ -56,17 +56,12 @@ Material:
     - _IceDepth: 0.72
     - _Transmission: 1
     - _SnowCover: 0.44
-    - _PlateSize: 92
+    - _PlateSize: 42
+    - _DetailScale: 2.5
     - _Relief: 0.75
     - _Glint: 2
     - _JupiterFill: 1
     - _JupiterReflection: 1
-    - _FogStart: 90
-    - _FogEnd: 780
-    - _FogStrength: 0.19
-    - _AerialDepth: 0.32
-    - _CrystalMist: 0.115
-    - _MistHeight: 3.6
     - _CrystalSlope: 1.55
     - _Salts: 1
     m_Colors:

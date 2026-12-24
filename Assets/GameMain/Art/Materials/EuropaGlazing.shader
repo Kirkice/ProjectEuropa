@@ -22,6 +22,7 @@ Shader "Europa/Laminated glazing"
             #include "Packages/com.unity.render-pipelines.core/ShaderLibrary/Common.hlsl"
             #include "Packages/com.unity.render-pipelines.high-definition/Runtime/ShaderLibrary/ShaderVariables.hlsl"
             #include "EuropaSurface.hlsl"
+            #include "Packages/com.unity.render-pipelines.high-definition/Runtime/Lighting/AtmosphericScattering/EuropaMist.hlsl"
             TEXTURECUBE(_Horizon); SAMPLER(sampler_Horizon);
             TEXTURE2D(_Grain); SAMPLER(sampler_Grain);
             CBUFFER_START(UnityPerMaterial)
@@ -85,6 +86,8 @@ Shader "Europa/Laminated glazing"
                 float absorption=(outside ? _Density : .047)*(1.32-.32*nv)+mist*.36;
                 float alpha=saturate(1-(1-reflectance)*(1-absorption));
                 float3 scatter=float3(.027,.083,.131)*absorption+float3(.32,.43,.51)*mist*.24;
+                // Premultiplied glass: the scene behind the pane already includes its own fog.
+                if (outside) ApplyEuropaSurfaceMist(i.positionRWS, alpha * GetCurrentExposureMultiplier(), scatter, specular);
                 return float4(scatter+specular,alpha);
             }
             ENDHLSL

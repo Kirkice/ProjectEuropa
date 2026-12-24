@@ -39,10 +39,12 @@ public sealed class EuropaActivity : MonoBehaviour
             used++;
         }
 
+        Bounds terrain = surface.bounds;
         bool Ground(Vector2 xz, out Vector3 point)
         {
-            var ray = new Ray(transform.TransformPoint(xz.x, 90, xz.y), -transform.up);
-            bool found = surface.Raycast(ray, out var hit, 180 * transform.lossyScale.y);
+            Vector3 origin = transform.TransformPoint(xz.x, 0, xz.y);
+            origin.y = terrain.max.y + 1;
+            bool found = surface.Raycast(new Ray(origin, Vector3.down), out var hit, terrain.size.y + 2);
             point = transform.InverseTransformPoint(hit.point);
             return found && Vector3.Dot(hit.normal, transform.up) > 0.55f;
         }
@@ -51,7 +53,7 @@ public sealed class EuropaActivity : MonoBehaviour
         {
             var xz = fissure[0] + new Vector2(Range(-24, 26), Range(-34, 10));
             if (Ground(xz, out var point) && point.y > 0)
-                Add(point + Vector3.up * 0.035f, 0, Range(0, 1), Vector3.zero, Range(0.012f, 0.038f));
+                Add(point + Vector3.up * 0.014f, 0, Range(0, 1), Vector3.zero, Range(0.005f, 0.015f));
         }
         for (int i = 0; i < Dust; i++)
         {
@@ -64,13 +66,16 @@ public sealed class EuropaActivity : MonoBehaviour
         for (int j = 0; j < vents.Length; j++)
         {
             if (!Ground(vents[j], out var source)) continue;
+            // Start mid-eruption and interleave short jets with taller plumes.
+            float burst = 72f * j / vents.Length - 5f;
+            float strength = Range(0.78f, 1f);
             for (int i = 0; i < PerVent; i++)
             {
                 bool core = i % 3 == 0;
-                float speed = Range(5.8f, 9.4f);
+                float speed = Range(5.8f, 9.4f) * strength;
                 float spread = core ? 0.28f : 1f;
                 var jet = new Vector3(Range(-1.2f, 1.2f) * spread, speed, Range(-0.85f, 0.85f) * spread);
-                float delay = 3 + 72f * j / vents.Length + Range(0, core ? 8.5f : 5.8f);
+                float delay = burst + Range(0, core ? 8.5f : 5.8f);
                 Add(source, 2, delay, jet, core ? Range(0.12f, 0.28f) : Range(0.65f, 1.65f));
             }
         }

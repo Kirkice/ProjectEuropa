@@ -73,10 +73,10 @@ MonoBehaviour:
     m_Value: 1
   maximumHeight:
     m_OverrideState: 1
-    m_Value: 25
+    m_Value: 16
   meanFreePath:
     m_OverrideState: 1
-    m_Value: 450
+    m_Value: 640
   enableVolumetricFog:
     m_OverrideState: 1
     m_Value: 0
@@ -158,6 +158,32 @@ MonoBehaviour:
   - {fileID: -7724654706381055090}
   - {fileID: -4151792930034644520}
   - {fileID: 83020621015}
+  - {fileID: 83020621016}
+--- !u!114 &83020621016
+MonoBehaviour:
+  m_ObjectHideFlags: 3
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b37339c05654471291a445e956cb4cc7, type: 3}
+  m_Name: EuropaMist
+  m_EditorClassIdentifier: 
+  active: 1
+  enabled: {m_OverrideState: 1, m_Value: 1}
+  startDistance: {m_OverrideState: 1, m_Value: 90}
+  endDistance: {m_OverrideState: 1, m_Value: 780}
+  opacity: {m_OverrideState: 1, m_Value: 0.19}
+  aerialDepth: {m_OverrideState: 1, m_Value: 0.32}
+  crystalMist: {m_OverrideState: 1, m_Value: 0.115}
+  baseHeight: {m_OverrideState: 1, m_Value: 1.5}
+  halfHeight: {m_OverrideState: 1, m_Value: 3.6}
+  clearDistance: {m_OverrideState: 1, m_Value: 1.5}
+  drifts:
+    m_OverrideState: 1
+    m_Value: {fileID: 2800000, guid: 9238c611c643404fa337f88135ad542d, type: 3}
 --- !u!114 &1142777632297148762
 MonoBehaviour:
   m_ObjectHideFlags: 3

@@ -13,6 +13,7 @@ Shader "Europa/Deep Space"
     #pragma target 4.5
     #pragma vertex Vert
     #include "Packages/com.unity.render-pipelines.high-definition/Runtime/Sky/SkyUtils.hlsl"
+    #include "Packages/com.unity.render-pipelines.high-definition/Runtime/Lighting/AtmosphericScattering/EuropaHorizon.hlsl"
 
     TEXTURE2D(_Stars);
     SAMPLER(sampler_Stars);
@@ -68,7 +69,18 @@ Shader "Europa/Deep Space"
         float3 deepSpace = float3(340, 410, 680);
         float3 airLight = float3(7800, 12900, 23800) * rayleigh;
         float3 iceLight = float3(18200, 18800, 19000) + float3(1150, 1050, 920) * mie;
-        float3 color = deepSpace + _Horizon * (airLight * haze + iceLight * crystals);
+        float3 background = (deepSpace + _Horizon * (airLight * haze + iceLight * crystals)) * _EuropaSky.x;
+        if (camera && _FogEnabled)
+        {
+            // Match the terrain at grazing angles without dimming the solar disk or the stars.
+            if (_EuropaMistDistance.y > 0)
+                background = lerp(EuropaHorizonRadiance(altitude), background, smoothstep(.025, .22, altitude));
+            else
+            {
+                float3 horizon = (deepSpace + _Horizon * (airLight + iceLight)) * _EuropaSky.x;
+                background += (_FogColor.rgb - horizon) * (crystals * crystals);
+            }
+        }
         float2 uv = float2(atan2(ray.x, ray.z) * INV_TWO_PI + _EuropaSky.y,
                            asin(clamp(ray.y, -1.0, 1.0)) * INV_PI + 0.5);
         // Wrap the longitude derivative too: the meridian must not select the coarsest mip.
@@ -76,7 +88,7 @@ Shader "Europa/Deep Space"
         dx.x -= round(dx.x);
         dy.x -= round(dy.x);
         float3 stars = SAMPLE_TEXTURE2D_GRAD(_Stars, sampler_Stars, uv, dx, dy).rgb;
-        color += stars * stars * _Starlight * smoothstep(0.06, 0.34, ray.y);
+        float3 color = stars * stars * _Starlight * smoothstep(0.06, 0.34, ray.y);
 
         float3 offset = ray - _EuropaSun.xyz;
         float r = length(offset);
@@ -105,14 +117,7 @@ Shader "Europa/Deep Space"
                 }
             }
         }
-        color *= _EuropaSky.x;
-        // Correct only the horizon color mismatch, preserving the sky's scattering gradient.
-        if (camera && _FogEnabled)
-        {
-            float3 horizon = (deepSpace + _Horizon * (airLight + iceLight)) * _EuropaSky.x;
-            color += (_FogColor.rgb - horizon) * (crystals * crystals);
-        }
-        return color;
+        return background + color * _EuropaSky.x;
     }
 
     float4 Bake(float4 pos : SV_POSITION) : SV_Target

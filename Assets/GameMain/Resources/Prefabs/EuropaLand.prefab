@@ -112,8 +112,14 @@ MonoBehaviour:
   - {x: -107.8, y: 198.3}
   - {x: -104.8, y: 179.3}
   vents:
+  - {x: -143.6, y: 24.66}
   - {x: -22.94, y: 128.12}
+  - {x: 74.61, y: 232.97}
   - {x: -115.5, y: 57.03}
+  - {x: 66.52, y: 91.04}
+  - {x: -236.58, y: 196.68}
+  - {x: 4.39, y: -49.31}
+  - {x: -37.04, y: 492.19}
 --- !u!1 &1000070
 GameObject:
   m_ObjectHideFlags: 0
@@ -156,9 +162,9 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1000070}
   serializedVersion: 2
-  m_LocalRotation: {x: -0.01505442, y: 0.44596922, z: -0.01643344, w: 0.8947708}
-  m_LocalPosition: {x: -92.9, y: 2.537, z: 200.5}
-  m_LocalScale: {x: 0.4, y: 0.4, z: 0.4}
+  m_LocalRotation: {x: -0.018137135, y: 0.4458675, z: -0.019465638, w: 0.8947035}
+  m_LocalPosition: {x: -92.9, y: 2.5421, z: 200.5}
+  m_LocalScale: {x: 0.16, y: 0.16, z: 0.16}
   m_ConstrainProportionsScale: 1
   m_Children:
   - {fileID: 4000073}
@@ -170,7 +176,7 @@ Transform:
   - {fileID: 3011344339177545560}
   - {fileID: 3457715136295924698}
   m_Father: {fileID: 2888883493063390291}
-  m_LocalEulerAnglesHint: {x: -0.7, y: 53, z: -2.46}
+  m_LocalEulerAnglesHint: {x: -0.865, y: 53, z: -2.924}
 --- !u!33 &3300070
 MeshFilter:
   m_ObjectHideFlags: 0

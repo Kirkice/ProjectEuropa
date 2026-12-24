@@ -19,9 +19,11 @@ internal sealed class EuropaLighting
     readonly Volume volume;
     readonly VolumeProfile profile;
     readonly ContactShadows shadows;
+    readonly float vehicleScale;
 
     public EuropaLighting(Camera view, Transform vehicle, Light task, Cubemap ice, Cubemap bridge)
     {
+        vehicleScale = vehicle.lossyScale.x;
         camera = view.GetComponent<HDAdditionalCameraData>();
         original = camera.renderingPathCustomFrameSettings;
         originalMask = camera.renderingPathCustomFrameSettingsOverrideMask;
@@ -54,22 +56,22 @@ internal sealed class EuropaLighting
         profile = ScriptableObject.CreateInstance<VolumeProfile>();
         volume.sharedProfile = profile;
         cascades = profile.Add<HDShadowSettings>();
-        cascades.maxShadowDistance.Override(30);
+        cascades.maxShadowDistance.Override(75 * vehicleScale);
         cascades.cascadeShadowSplitCount.Override(2);
         cascades.cascadeShadowSplit0.Override(.19f);
         occlusion = profile.Add<ScreenSpaceAmbientOcclusion>();
         occlusion.intensity.Override(1.25f);
-        occlusion.radius.Override(.32f);
+        occlusion.radius.Override(.8f * vehicleScale);
         occlusion.directLightingStrength.Override(.29f);
         occlusion.quality.Override((int)ScalableSettingLevelParameter.Level.Low);
         shadows = profile.Add<ContactShadows>();
         shadows.enable.Override(true);
         shadows.directionalOnly.Override(false);
         shadows.opacity.Override(.72f);
-        shadows.length.Override(.075f);
+        shadows.length.Override(.1875f * vehicleScale);
         shadows.distanceScaleFactor.Override(.12f);
-        shadows.maxDistance.Override(7);
-        shadows.fadeDistance.Override(2);
+        shadows.maxDistance.Override(17.5f * vehicleScale);
+        shadows.fadeDistance.Override(5 * vehicleScale);
         shadows.thicknessScale.Override(.1f);
 
         horizon = CreateProbe(vehicle,ice,new(0,4.18f,1.28f),new(9,6,16),false);
@@ -90,7 +92,7 @@ internal sealed class EuropaLighting
         probe.settingsRaw.proxySettings.useInfluenceVolumeAsProxyVolume = boxProjection;
         probe.influenceVolume.shape = InfluenceShape.Box;
         probe.influenceVolume.boxSize = size*vehicle.lossyScale.x;
-        probe.influenceVolume.boxBlendDistancePositive = probe.influenceVolume.boxBlendDistanceNegative = Vector3.one*.05f;
+        probe.influenceVolume.boxBlendDistancePositive = probe.influenceVolume.boxBlendDistanceNegative = Vector3.one * (.125f * vehicle.lossyScale.x);
         return probe;
     }
 
@@ -108,9 +110,9 @@ internal sealed class EuropaLighting
 
     public void SetAboard(bool aboard)
     {
-        shadows.length.value = aboard ? .032f : .075f;
-        shadows.maxDistance.value = aboard ? 1.6f : 7;
-        shadows.fadeDistance.value = aboard ? .42f : 2;
+        shadows.length.value = (aboard ? .08f : .1875f) * vehicleScale;
+        shadows.maxDistance.value = (aboard ? 4 : 17.5f) * vehicleScale;
+        shadows.fadeDistance.value = (aboard ? 1.05f : 5) * vehicleScale;
         probe.enabled = aboard;
     }
 
