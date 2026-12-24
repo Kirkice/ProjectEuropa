@@ -7,6 +7,7 @@ internal sealed class EuropaLighting
 {
     readonly HDAdditionalReflectionData probe, horizon;
     readonly HDAdditionalCameraData camera;
+    readonly HDAdditionalCameraData.AntialiasingMode originalAA;
     readonly FrameSettings original;
     readonly FrameSettingsOverrideMask originalMask;
     readonly bool custom;
@@ -29,6 +30,13 @@ internal sealed class EuropaLighting
         originalMask = camera.renderingPathCustomFrameSettingsOverrideMask;
         custom = camera.customRenderingSettings;
         camera.customRenderingSettings = true;
+        originalAA = camera.antialiasing;
+        bool motion = ((HDRenderPipelineAsset)GraphicsSettings.currentRenderPipeline).currentPlatformRenderPipelineSettings.supportMotionVectors;
+        camera.antialiasing = motion ? HDAdditionalCameraData.AntialiasingMode.TemporalAntialiasing
+                                    : HDAdditionalCameraData.AntialiasingMode.FastApproximateAntialiasing;
+        Enable(FrameSettingsField.Postprocess);
+        Enable(FrameSettingsField.Antialiasing);
+        if (motion) Enable(FrameSettingsField.MotionVectors);
         Enable(FrameSettingsField.ReflectionProbe);
         Enable(FrameSettingsField.SkyReflection);
         Enable(FrameSettingsField.ContactShadows);
@@ -130,6 +138,7 @@ internal sealed class EuropaLighting
             camera.renderingPathCustomFrameSettings = original;
             camera.renderingPathCustomFrameSettingsOverrideMask = originalMask;
             camera.customRenderingSettings = custom;
+            camera.antialiasing = originalAA;
         }
         if (probe) Object.Destroy(probe.gameObject);
         if (horizon) Object.Destroy(horizon.gameObject);

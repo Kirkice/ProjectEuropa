@@ -49,6 +49,7 @@ Shader "Europa/Ice Shell"
         SAMPLER(sampler_Banks);
 
         #include "Packages/com.unity.render-pipelines.high-definition/Runtime/Lighting/AtmosphericScattering/EuropaMist.hlsl"
+        #include "IceSkirt.hlsl"
 
         ENDHLSL
 
@@ -366,13 +367,12 @@ Shader "Europa/Ice Shell"
                 float3 specular = 0;
                 if (_EuropaMistDistance.y > 0)
                     ApplyEuropaMist(distanceToEye, world.y, bank.ba, horizon, ice, specular);
-                // Fade the finite sheet out before its edge, even when viewed from above.
+                // Keep the walkable foreground clear. Only the outer skirt meets the cards.
                 float2 margin = min(p - _IceBounds.xy, _IceBounds.zw - p);
-                float edgeVisibility = smoothstep(5.0, 115.0, min(margin.x, margin.y));
-                float farFade = smoothstep(.45, 1.0, EuropaMistRamp(distanceToEye));
-                float transmission = edgeVisibility * (1.0 - farFade * lerp(1.0, .32, massif));
-                // Converge to the exact sky colour at the mesh boundary, after both layers.
-                return float4(lerp(horizon, ice, transmission), 1.0);
+                float edge = 1.0 - smoothstep(20, 44, min(margin.x, margin.y));
+                if (edge > 0)
+                    ice = lerp(ice, IceSkirt(p, distanceToEye, horizon), edge);
+                return float4(ice, 1);
             }
             ENDHLSL
         }

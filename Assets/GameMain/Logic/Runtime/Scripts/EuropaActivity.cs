@@ -6,7 +6,8 @@ public sealed class EuropaActivity : MonoBehaviour
 {
     [SerializeField] MeshCollider surface;
     [SerializeField] Vector2[] fissure;
-    [SerializeField] Vector2[] vents;
+    // Baked surface points include distant vents beyond the playable collider.
+    [SerializeField] Vector3[] vents;
 
     const int Crystals = 720, Dust = 180, PerVent = 192;
     Mesh seeds;
@@ -65,7 +66,7 @@ public sealed class EuropaActivity : MonoBehaviour
         }
         for (int j = 0; j < vents.Length; j++)
         {
-            if (!Ground(vents[j], out var source)) continue;
+            Vector3 source = vents[j];
             // Start mid-eruption and interleave short jets with taller plumes.
             float burst = 72f * j / vents.Length - 5f;
             float strength = Range(0.78f, 1f);

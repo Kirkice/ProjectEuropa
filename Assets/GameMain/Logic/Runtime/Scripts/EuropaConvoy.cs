@@ -5,6 +5,7 @@ internal sealed class EuropaConvoy
 {
     const float FirstGap = 3.97f, Gap = 3.422f, Radius = .331f;
     readonly MeshCollider ice;
+    readonly Bounds travelArea;
     readonly Transform tractor;
     readonly Transform[] trailers, axles;
     readonly EuropaIceContact contact;
@@ -24,6 +25,9 @@ internal sealed class EuropaConvoy
         Scale = WorldScale(rover);
         contact = rover.GetComponent<EuropaIceContact>();
         ice = surface;
+        // Stop before the visual skirt where the solid sheet fades into the horizon.
+        travelArea = ice.bounds;
+        travelArea.Expand(new Vector3(-88, 0, -88));
         for (int i = 0; i < 3; i++)
             cars[i] = new Pose(rover.position - rover.forward * Offset(i), rover.rotation);
         Apply();
@@ -33,6 +37,12 @@ internal sealed class EuropaConvoy
 
     public bool Ground(Vector3 p, out Vector3 point)
     {
+        if (p.x < travelArea.min.x || p.x > travelArea.max.x ||
+            p.z < travelArea.min.z || p.z > travelArea.max.z)
+        {
+            point = default;
+            return false;
+        }
         bool hit = ice.Raycast(new Ray(p + Vector3.up * 2, Vector3.down), out var contact, 4);
         point = contact.point;
         return hit && contact.normal.y > .72f;

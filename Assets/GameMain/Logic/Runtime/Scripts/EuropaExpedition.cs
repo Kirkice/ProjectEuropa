@@ -61,13 +61,14 @@ public sealed class EuropaExpedition : MonoBehaviour
         gloves = new EuropaGloves(transform,pilot,suitShader,weave,SuitScale);
         helmet = new EuropaHelmet(transform,visorShader,visor,SuitScale);
         pilot.gameObject.SetActive(false);
-        // Wake on the lip of the fissure. The Timeline is relative to the standing eye.
+        // Keep the approach to the port door proportional to the vehicle.
         side = -1;
-        Vector3 ledge = rover.position - rover.right * 3.55f + rover.forward * 5.2f;
-        if (!convoy.Ground(ledge, out var spawn))
-            convoy.Ground(Door(side), out spawn);
+        Vector3 door = Door(side);
+        Vector3 approach = door + (rover.forward * 9f - rover.right * 6f) * convoy.Scale;
+        if (!convoy.Ground(approach, out var spawn))
+            convoy.Ground(door, out spawn);
         pilot.position = spawn;
-        yaw = Quaternion.LookRotation(Vector3.ProjectOnPlane(Door(side) - spawn, Vector3.up)).eulerAngles.y;
+        yaw = Quaternion.LookRotation(Vector3.ProjectOnPlane(door - spawn, Vector3.up)).eulerAngles.y;
         pitch = 0;
         pilot.rotation = Quaternion.Euler(0, yaw, 0);
         view.nearClipPlane = .018f * rover.lossyScale.x;
