@@ -6,6 +6,7 @@ public sealed class EuropaExpedition : MonoBehaviour
 {
     [SerializeField] MeshCollider surface;
     [SerializeField] Transform rover, shot, port, starboard;
+    [SerializeField] Transform[] trailers, axles;
     [SerializeField] GameObject suitModel;
     [SerializeField] Shader suitShader;
     [SerializeField] Shader cabinShader;
@@ -16,6 +17,9 @@ public sealed class EuropaExpedition : MonoBehaviour
     EuropaHelmet helmet;
     EuropaGloves gloves;
     float headYaw, running;
+    float jumpHeight, verticalSpeed;
+    // Suit metres per second; a short, controlled low-gravity hop.
+    const float JumpSpeed = 2.15f, Gravity = 3.6f;
     bool turning;
 
     enum Mode { Arrival, Walk, Climb, Drive, Descend, Stand, Deck, Sit }
@@ -26,13 +30,14 @@ public sealed class EuropaExpedition : MonoBehaviour
     Vector3 deckEye, entryEye;
     Quaternion entryLook;
     float steering, seatBlend, seatYaw, seatPitch, departureYaw, departurePitch;
-    const float SeatPitch = 8;
+    const float SeatPitch = 7.5f, DriveFov = 70;
     // Rover-local clearance: the forward jamb starts at |x|=.267, y=2.16.
     const float AisleHalfWidth = .19f, DeckHeight = 1.97f;
     static readonly Vector3 BehindSeat = new(0,DeckHeight,.37f);
     Mode mode;
     PlayableDirector director;
     Camera view;
+    int exteriorMask;
     Transform pilot;
     EuropaSuit suit;
     EuropaConvoy convoy;
@@ -45,7 +50,8 @@ public sealed class EuropaExpedition : MonoBehaviour
     void Start()
     {
         view = Camera.main;
-        convoy = new EuropaConvoy(rover, surface);
+        exteriorMask = view.cullingMask;
+        convoy = new EuropaConvoy(rover, surface, trailers, axles);
         cabin = new EuropaCabin(rover, port, starboard, cabinShader, flightDeck, view, iceReflection, bridgeReflection);
         pilot = Instantiate(suitModel, transform).transform;
         pilot.name = "EVA-07";
@@ -75,6 +81,7 @@ public sealed class EuropaExpedition : MonoBehaviour
     void OnDestroy()
     {
         if (director) director.stopped -= Arrive;
+        if (view) view.cullingMask = exteriorMask;
         helmet?.Dispose();
         gloves?.Dispose();
         cabin?.Dispose();
@@ -138,10 +145,11 @@ public sealed class EuropaExpedition : MonoBehaviour
             }
         }
         if (Input.GetKeyDown(KeyCode.F)) ChangeSeat();
-        Step(move, Input.GetKeyDown(KeyCode.E), Input.GetKey(KeyCode.Space), Input.GetKey(KeyCode.LeftShift), Mathf.Min(Time.deltaTime, .08f));
+        bool space = mode == Mode.Walk ? Input.GetKeyDown(KeyCode.Space) : Input.GetKey(KeyCode.Space);
+        Step(move, Input.GetKeyDown(KeyCode.E), space, Input.GetKey(KeyCode.LeftShift), Mathf.Min(Time.deltaTime, .08f));
     }
 
-    void Step(Vector2 move, bool use, bool brake, bool run, float dt)
+    void Step(Vector2 move, bool use, bool space, bool run, float dt)
     {
         if (mode == Mode.Walk)
         {
@@ -160,18 +168,35 @@ public sealed class EuropaExpedition : MonoBehaviour
             pilot.rotation = Quaternion.Euler(0,yaw-headYaw,0);
             Vector3 dir = Quaternion.Euler(0,yaw,0)*new Vector3(move.x,0,move.y);
             Vector3 from = pilot.position;
+            Vector3 ground = from - Vector3.up * jumpHeight;
+            bool moving = false;
             if (dir.sqrMagnitude > .001f)
             {
-                Vector3 next = from + dir * ((run ? 3.8f : 1.85f) * SuitScale * dt);
-                if (!convoy.Occupied(next) && convoy.Ground(next, out var feet) && Mathf.Abs(feet.y - from.y) < .28f * convoy.Scale)
+                Vector3 next = ground + dir * ((run ? 3.8f : 1.85f) * SuitScale * dt);
+                if (!convoy.Occupied(next) && convoy.Ground(next, out var feet) && Mathf.Abs(feet.y - ground.y) < .28f * convoy.Scale)
                 {
-                    pilot.position = feet;
-                    distance += Vector3.Distance(from, feet) / SuitScale * (move.y < 0 ? -1 : 1);
-                    convoy.Footprint(feet, true);
+                    if (jumpHeight == 0) distance += Vector3.Distance(ground, feet) / SuitScale * (move.y < 0 ? -1 : 1);
+                    ground = feet;
+                    moving = true;
                 }
             }
-            gait = Mathf.MoveTowards(gait, from != pilot.position ? 1 : 0, dt * 7);
-            running = Mathf.MoveTowards(running,run && from!=pilot.position ? 1 : 0,dt*5);
+            if (space && jumpHeight == 0) verticalSpeed = JumpSpeed;
+            if (jumpHeight > 0 || verticalSpeed > 0)
+            {
+                // Integrate in world space so the arc doesn't ride over bumps in the ice.
+                float y = from.y + (verticalSpeed - .5f * Gravity * dt) * SuitScale * dt;
+                verticalSpeed -= Gravity * dt;
+                jumpHeight = Mathf.Max(0, y - ground.y);
+                if (jumpHeight == 0) verticalSpeed = 0;
+            }
+            if (moving || jumpHeight > 0 || from.y != ground.y)
+            {
+                pilot.position = ground + Vector3.up * jumpHeight;
+                convoy.Footprint(ground, jumpHeight == 0);
+            }
+            bool stepping = moving && jumpHeight == 0;
+            gait = Mathf.MoveTowards(gait, stepping ? 1 : 0, dt * 7);
+            running = Mathf.MoveTowards(running,run && stepping ? 1 : 0,dt*5);
             suit.Pose(distance, gait, 0);
             side = Mathf.Sign(rover.InverseTransformPoint(pilot.position).x);
             if (use && NearDoor())
@@ -187,7 +212,14 @@ public sealed class EuropaExpedition : MonoBehaviour
         else if (mode == Mode.Climb || mode == Mode.Descend)
         {
             bool board = mode == Mode.Climb;
+            const float threshold = .60f;
+            bool inside = climb >= threshold;
             climb = Mathf.MoveTowards(climb, board ? 1 : 0, dt / (board ? 4.15f : 3.1f));
+            if (inside != (climb >= threshold))
+            {
+                cabin.SetWindshieldVisible(!inside);
+                view.cullingMask = inside ? exteriorMask : CabinMask;
+            }
             // Reverse the same interlock on exit: the rail must be stowed before the leaf swings.
             float unlock = Ramp(.08f,.14f,climb)*(1-Ramp(.90f,.95f,climb));
             float open = Ramp(.14f,.315f,climb)*(1-Ramp(.725f,.90f,climb));
@@ -210,7 +242,7 @@ public sealed class EuropaExpedition : MonoBehaviour
             if (mode == Mode.Drive)
             {
                 steering = Mathf.MoveTowards(steering, move.x, dt*5);
-                convoy.Drive(move.y, steering, brake, dt);
+                convoy.Drive(move.y, steering, space, dt);
                 if (convoy.Speed != 0) safeExit = true;
                 if (use && convoy.Speed == 0)
                 {
@@ -259,10 +291,13 @@ public sealed class EuropaExpedition : MonoBehaviour
         safeExit = true;
     }
 
+    int CabinMask => exteriorMask & ~(1 << rover.gameObject.layer);
+
     void SetPassage(bool visible)
     {
         cabin.SetPassageVisible(visible);
-        convoy.SetInsidePassage(visible);
+        // Only the player's camera swaps the articulated skins for the rigid passage.
+        view.cullingMask = visible ? CabinMask & ~(1 << trailers[0].gameObject.layer) : CabinMask;
     }
 
     void ChangeSeat()
@@ -270,6 +305,7 @@ public sealed class EuropaExpedition : MonoBehaviour
         if (mode == Mode.Drive && convoy.Speed == 0)
         {
             mode = Mode.Stand;
+            steering = 0;
             departureYaw = orbit;
             departurePitch = pitch;
             SetPassage(true);
@@ -287,7 +323,7 @@ public sealed class EuropaExpedition : MonoBehaviour
         }
     }
 
-    bool NearDoor() => (pilot.position - Door(side)).sqrMagnitude < 1.35f * 1.35f * convoy.Scale * convoy.Scale;
+    bool NearDoor() => jumpHeight == 0 && (pilot.position - Door(side)).sqrMagnitude < 1.35f * 1.35f * convoy.Scale * convoy.Scale;
 
     bool ExitPoint(float sign)
     {
@@ -317,7 +353,7 @@ public sealed class EuropaExpedition : MonoBehaviour
         Quaternion look = Quaternion.Slerp(entryLook,facing,align);
         if (mode == Mode.Descend)
             look = Quaternion.Slerp(look,Quaternion.Euler(departurePitch,departureYaw,0),Ramp(.82f,1,climb));
-        CockpitCamera(p,look,70+6*turn);
+        CockpitCamera(p,look,DriveFov);
     }
 
     void CockpitCamera(Vector3 p,Quaternion q,float fov)
@@ -349,16 +385,17 @@ public sealed class EuropaExpedition : MonoBehaviour
         if (mode == Mode.Climb || mode == Mode.Descend)
         {
             HatchCamera();
-            gloves.Board(view.transform,rover,side,climb);
+            if (climb < .8f) gloves.Board(view.transform,rover,side,climb);
+            else gloves.Drive(rover,cabin.Yoke,Ramp(.8f,.99f,climb));
             helmet.Pose(view,cabin.SunDirection,0,0,1-Ramp(.49f,.69f,climb));
             return;
         }
-        gloves.Hide();
+        gloves.Drive(rover,cabin.Yoke,1-Ramp(0,.19f,seatBlend));
         helmet.Pose(view,Vector3.zero,0,0,0);
         if (mode == Mode.Drive)
         {
             float sway = steering * Mathf.Clamp01(Mathf.Abs(convoy.Speed)/8);
-            CockpitCamera(EuropaCabin.Eye - Vector3.right*(.028f*sway),Quaternion.Euler(pitch,orbit,sway*1.6f),76);
+            CockpitCamera(EuropaCabin.Eye - Vector3.right*(.014f*sway),Quaternion.Euler(pitch,orbit,sway*.7f),DriveFov);
             return;
         }
         if (mode == Mode.Deck)
@@ -375,7 +412,7 @@ public sealed class EuropaExpedition : MonoBehaviour
         pos.x = side * .35f * rise * (1-Ramp(.56f,.78f,seatBlend));
         pos = Vector3.Lerp(pos,deckEye,Ramp(.78f,1,seatBlend));
         float heading = Mathf.LerpAngle(departureYaw,seatYaw,turn);
-        CockpitCamera(pos,Quaternion.Euler(Mathf.Lerp(departurePitch,seatPitch,turn),heading,0),76);
+        CockpitCamera(pos,Quaternion.Euler(Mathf.Lerp(departurePitch,seatPitch,turn),heading,0),Mathf.Lerp(DriveFov,76,back));
     }
 
     void OnGUI()

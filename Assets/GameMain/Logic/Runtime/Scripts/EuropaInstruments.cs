@@ -3,7 +3,8 @@ using static CabinMesh;
 
 internal sealed class EuropaInstruments
 {
-    readonly Transform yoke, thermal, battery, tach;
+    readonly Transform thermal, battery, tach;
+    public Transform Yoke { get; }
     readonly GameObject illumination;
     readonly GameObject[] gears = new GameObject[3];
     readonly GameObject[,] digits = new GameObject[6, 10];
@@ -27,8 +28,8 @@ internal sealed class EuropaInstruments
         shell.Box(new(0, 1.46f, 2.307f), new(1.86f, .255f, .185f), Graphite);
         shell.Box(new(0, 1.32f, 2.294f), new(1.87f, .056f, .19f), Steel, -14);
         shell.Box(new(0, 1.49f, 2.19f), new(.58f, .176f, .059f), Rubber);
-        shell.Box(new(0, 1.572f, 2.135f), new(.162f, .113f, .282f), Graphite, 18);
-        shell.Box(new(0, 1.59f, 2.078f), new(.173f, .124f, .038f), Steel, 18);
+        shell.Box(new(0, 1.582f, 2.15f), new(.162f, .105f, .25f), Graphite, 24);
+        shell.Box(new(0, 1.62f, 2.085f), new(.173f, .117f, .038f), Steel, 28);
         for (int side = -1; side <= 1; side += 2)
         {
             shell.Box(new(side * .608f, 1.45f, 2.204f), new(.61f, .16f, .064f), Hull);
@@ -107,7 +108,7 @@ internal sealed class EuropaInstruments
         Numerals(illumination.transform, material, 0, White, -.316f, -.26f, -.204f);
         Numerals(illumination.transform, material, 3, Cyan, -.112f, -.056f, .009f);
         illumination.SetActive(false);
-        yoke = BuildYoke(rover, material, face);
+        Yoke = BuildYoke(rover, material, face);
     }
 
     static void Wing(CabinMesh face, CabinMesh lit, int side)
@@ -210,7 +211,7 @@ internal sealed class EuropaInstruments
             rim.Box(new(.223f*side,.084f,.003f),new(.06f,.017f,.064f),Graphite,0,0,-side*7);
         }
         var wheel = rim.Bake(rover, material, "Drive yoke").transform;
-        wheel.localPosition = new(0, 1.635f, 1.99f);
+        wheel.localPosition = new(0, 1.68f, 2.06f);
         wheel.localRotation = Quaternion.Euler(28, 0, 0);
         return wheel;
     }
@@ -243,7 +244,7 @@ internal sealed class EuropaInstruments
         thermal.localScale = new(heat, 1, 1);
         battery.localScale = new(power, 1, 1);
         tach.localScale = new(Mathf.Clamp01(Mathf.Abs(speed) / 10), 1, 1);
-        yoke.localRotation = Quaternion.Euler(28, 0, -steer * 24);
+        Yoke.localRotation = Quaternion.Euler(28, 0, -steer * 24);
         if (!illumination.activeSelf) illumination.SetActive(true);
     }
 }

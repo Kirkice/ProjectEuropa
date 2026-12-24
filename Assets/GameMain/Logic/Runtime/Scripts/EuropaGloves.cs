@@ -125,6 +125,30 @@ internal sealed class EuropaGloves
             Quaternion.Euler(65,-active.side*9,-active.side*61),grip,reach));
     }
 
+    public void Drive(Transform vehicle, Transform yoke, float reach)
+    {
+        if (reach <= 0) { Hide(); return; }
+        if (!root.gameObject.activeSelf) root.gameObject.SetActive(true);
+        Vector3 seat = vehicle.TransformPoint(EuropaCabin.Eye) - vehicle.rotation * (new Vector3(0,1.535f,.153f)*scale);
+        root.SetPositionAndRotation(seat,vehicle.rotation);
+        Grip(left,yoke,reach);
+        Grip(right,yoke,reach);
+    }
+
+    void Grip(Arm arm, Transform yoke, float reach)
+    {
+        int side = arm.side;
+        Vector3 handle = root.InverseTransformPoint(yoke.TransformPoint(new Vector3(side*.21f,0,0)));
+        // The cockpit has nonuniform scale. Follow the actual grip axis, not just its rotation.
+        Vector3 axis = root.InverseTransformDirection(yoke.TransformVector(new Vector3(side*.12f,1,0))).normalized;
+        // Approach from below and outside, with thumbs over the inboard switches.
+        Vector3 forward = new(-side*.64f,.22f,1);
+        Quaternion grip = Quaternion.LookRotation(forward,axis) * Quaternion.Euler(0,0,-side*90);
+        Vector3 wrist = handle - grip * new Vector3(0,-.049f,.131f);
+        Vector3 lap = new(side*.255f,1.02f,.27f);
+        Place(arm,Vector3.Lerp(lap,wrist,reach),Quaternion.Slerp(Quaternion.Euler(22,0,-side*40),grip,reach));
+    }
+
     public void Hide()
     {
         if(root.gameObject.activeSelf) root.gameObject.SetActive(false);

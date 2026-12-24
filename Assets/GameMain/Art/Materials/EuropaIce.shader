@@ -89,6 +89,7 @@ Shader "Europa/Ice Shell"
             #pragma vertex Vert
             #pragma fragment Frag
             #define SHADOW_LOW
+            #define DIRECTIONAL_SHADOW_LOW
             #define AREA_SHADOW_MEDIUM
             #include "Packages/com.unity.render-pipelines.core/ShaderLibrary/CommonLighting.hlsl"
             #include "Packages/com.unity.render-pipelines.high-definition/Runtime/Lighting/LightLoop/HDShadow.hlsl"
@@ -108,11 +109,17 @@ Shader "Europa/Ice Shell"
             float4 _Tractor, _Lab, _Cargo, _EVA;
             float _ConvoyInverseScale;
             float4x4 _ArrivalPose;
-            float Contact(float2 p, float4 car, float halfLength)
+            float Contact(float2 p, float4 car, float halfLength, float3 axleZ, float3 tyreX)
             {
                 float2 d = (p - car.xy) * _ConvoyInverseScale;
-                float2 q = abs(float2(dot(d, car.wz * float2(1,-1)), dot(d, car.zw)));
-                return saturate(1.5 - q.x) * saturate(halfLength + 0.42 - q.y);
+                float2 q = float2(abs(dot(d, car.wz * float2(1,-1))), dot(d, car.zw));
+                float chassis = saturate(1.58 - q.x) * saturate(halfLength + 0.42 - abs(q.y));
+                // Mirror each axle across the centreline. Distances are in simulation metres.
+                float3 dx = (q.x - tyreX) * 2.5;
+                float3 dz = (q.y - axleZ) * 2.8;
+                float3 r2 = dx * dx + dz * dz;
+                float tyre = saturate(1.0 - min(r2.x, min(r2.y, r2.z)));
+                return max(0.57 * chassis, 0.86 * tyre * tyre);
             }
 
             // Trace only the cloud sphere. Its radius is 0.48 of the Jupiter proxy scale.
@@ -267,9 +274,11 @@ Shader "Europa/Ice Shell"
                 {
                     L = -_DirectionalLightDatas[0].forward;
                     sun = _DirectionalLightDatas[0].color * (INV_PI * GetCurrentExposureMultiplier()) * i.relief.r;
-                    float2 offsetFromRig=p-_Tractor.xy;
+                    // Scene View has no expedition controller. Sample the active camera's cascades.
                     int shadowIndex=_DirectionalLightDatas[0].shadowIndex;
-                    UNITY_BRANCH if(shadowIndex>=0 && _ConvoyInverseScale>0 && dot(offsetFromRig,offsetFromRig)<400)
+                    float2 offsetFromRig = p - _Tractor.xy;
+                    UNITY_BRANCH if (shadowIndex >= 0 && _CascadeShadowCount > 0 &&
+                                     (_ConvoyInverseScale <= 0 || dot(offsetFromRig, offsetFromRig) < 400))
                     {
                         HDShadowContext context=InitShadowContext();
                         sun*=GetDirectionalShadowAttenuation(context,i.positionCS.xy,i.positionRWS,normalize(i.normalWS),shadowIndex,L);
@@ -327,8 +336,12 @@ Shader "Europa/Ice Shell"
                 float2 nearConvoy = p - _Tractor.xy;
                 if (dot(nearConvoy, nearConvoy) < 144 && dot(_Tractor.zw, _Tractor.zw) > 0.5)
                 {
-                    float contact = max(Contact(p, _Tractor, 2.15), max(Contact(p, _Lab, 1.63), Contact(p, _Cargo, 1.63)));
-                    ice *= 1.0 - 0.52 * contact;
+                    float3 trailerAxles = float3(-1.41, -0.16, 1.10);
+                    float3 trailerTyres = float3(1.14, 1.04, 1.04);
+                    float tractor = Contact(p, _Tractor, 2.15, float3(-1.43, -0.47, 1.80), float3(1.2, 1.2, 1.09));
+                    float lab = Contact(p, _Lab, 1.63, trailerAxles, trailerTyres);
+                    float cargo = Contact(p, _Cargo, 1.63, trailerAxles, trailerTyres);
+                    ice *= 1.0 - max(tractor, max(lab, cargo));
                 }
                 float2 feet = (p - _EVA.xy) * _ConvoyInverseScale;
                 ice *= 1.0 - _EVA.z * 0.69 * saturate(1.0 - dot(feet, feet) * 3.4);

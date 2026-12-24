@@ -5,9 +5,11 @@ using static CabinMesh;
 
 internal sealed class EuropaCabin
 {
-    public static readonly Vector3 Eye = new(0, 1.752f, 1.45f);
+    public static readonly Vector3 Eye = new(0, 1.80f, 1.62f);
+    public Transform Yoke => instruments.Yoke;
     readonly Transform vehicle;
     readonly GameObject aft;
+    readonly MeshFilter windshield;
     bool aboard;
     readonly Material coating, exterior, lit;
     readonly Light key, fill;
@@ -42,6 +44,22 @@ internal sealed class EuropaCabin
         cockpit.localPosition = new Vector3(0,.454f,.1f);
         Bridge(bridge);
         bridge.Bake(cockpit, coating, "Bridge");
+        // Match the inner A-pillars rather than the smaller aperture in the exterior model.
+        var pane = new GameObject("EU-07 / panoramic windshield",typeof(MeshFilter),typeof(MeshRenderer));
+        pane.transform.SetParent(cockpit,false);
+        windshield = pane.GetComponent<MeshFilter>();
+        var glass = new Mesh { name = "Bridge / laminated pane" };
+        glass.vertices = new Vector3[] { new(-.94f,1.58f,2.82f), new(.94f,1.58f,2.82f),
+                                       new(.84f,2.68f,2.635f), new(-.84f,2.68f,2.635f) };
+        glass.uv = new[] { Vector2.zero, Vector2.right, Vector2.one, Vector2.up };
+        glass.triangles = new[] { 0,1,2,0,2,3 };
+        glass.RecalculateNormals();
+        glass.UploadMeshData(true);
+        windshield.sharedMesh = glass;
+        var glazing = pane.GetComponent<MeshRenderer>();
+        glazing.sharedMaterial = rover.GetComponent<MeshRenderer>().sharedMaterials[1];
+        glazing.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+        pane.SetActive(false);
         EuropaAft.Build(mesh);
         aft = mesh.Bake(inside, coating, "Lab and cargo");
         var passage = new MaterialPropertyBlock();
@@ -50,7 +68,10 @@ internal sealed class EuropaCabin
         aft.transform.localScale = new Vector3(.71f,.756f,1);
         aft.transform.localPosition = new Vector3(0,.29f,.115f);
         aft.SetActive(false);
-        instruments = new EuropaInstruments(cockpit, coating, fittings);
+        var dash = new GameObject("EU-07 / console").transform;
+        dash.SetParent(cockpit, false);
+        dash.localPosition = new Vector3(0,-.14f,.075f);
+        instruments = new EuropaInstruments(dash, coating, fittings);
         foreach (var renderer in fittings) renderer.sharedMaterial = lit;
         key = Lamp("Brow / task light",new(-.47f,1.99f,1.51f),new(.86f,.94f,1),1.82f);
         fill = Lamp("Seat / bounce",new(.21f,1.39f,1.27f),new(1,.92f,.82f),1.85f);
@@ -84,6 +105,7 @@ internal sealed class EuropaCabin
             var mat = filter.GetComponent<MeshRenderer>().sharedMaterial;
             if ((mat == coating || mat == exterior || mat == lit) && meshes.Add(filter.sharedMesh)) Object.Destroy(filter.sharedMesh);
         }
+        Object.Destroy(windshield.sharedMesh);
         lighting.Dispose();
         Object.Destroy(lit);
         Object.Destroy(coating);
@@ -139,7 +161,7 @@ internal sealed class EuropaCabin
     {
         m.Box(new(0,.94f,1.4f),new(2.24f,.12f,3.0f),Graphite);
         m.Box(new(0,2.92f,.91f),new(2.2f,.14f,2.02f),Rubber);
-        m.Box(new(0,2.748f,2.356f),new(1.895f,.089f,1.02f),Rubber,21);
+        m.Box(new(0,2.81f,2.356f),new(1.895f,.056f,1.02f),Rubber,16);
         m.Box(new(0,1.28f,2.767f),new(1.91f,.60f,.09f),Graphite);
         for(int j=0;j<12;j++) m.Box(new(0,1.005f,j*.229f),new(1.94f,.013f,.212f),Rubber);
         foreach(int s in new[]{-1,1})
@@ -159,21 +181,21 @@ internal sealed class EuropaCabin
             m.Box(new(s*1.012f,2.06f,1.424f),new(.015f,.51f,.026f),Cyan);
             m.Box(new(s*1.02f,1.493f,2.02f),new(.18f,.074f,1.28f),Rubber);
             m.Box(new(s*1.02f,1.482f,1.966f),new(.19f,.016f,.832f),Orange);
-            m.Bar(new(s*.99f,1.59f,2.84f),new(s*.87f,2.76f,2.64f),.156f,Graphite);
-            m.Bar(new(s*.89f,1.6f,2.83f),new(s*.77f,2.74f,2.63f),.033f,Steel);
-            m.Bar(new(s*.856f,1.65f,2.802f),new(s*.76f,2.6f,2.635f),.016f,Cyan);
+            m.Bar(new(s*.99f,1.59f,2.84f),new(s*.87f,2.76f,2.64f),.105f,Graphite);
+            m.Bar(new(s*.93f,1.6f,2.83f),new(s*.81f,2.74f,2.63f),.024f,Steel);
+            m.Bar(new(s*.902f,1.65f,2.802f),new(s*.795f,2.66f,2.635f),.012f,Cyan);
             // Bonded glass seal, brushed jamb, removable inspection collars.
-            m.Bar(new(s*.799f,1.61f,2.82f),new(s*.705f,2.68f,2.635f),.037f,Rubber);
-            m.Bar(new(s*.806f,1.61f,2.792f),new(s*.718f,2.68f,2.609f),.012f,Steel);
+            m.Bar(new(s*.886f,1.61f,2.82f),new(s*.777f,2.68f,2.635f),.026f,Rubber);
+            m.Bar(new(s*.89f,1.61f,2.792f),new(s*.78f,2.68f,2.609f),.01f,Steel);
             for(int k=0;k<3;k++)
             {
                 float t=.13f+.34f*k;
-                Vector3 p=Vector3.Lerp(new(s*.889f,1.61f,2.81f),new(s*.774f,2.68f,2.622f),t);
-                m.Box(p,new(.176f,.071f,.182f),Titanium,-10,0,s*6);
-                m.Box(p+new Vector3(0,0,-.097f),new(.126f,.031f,.014f),Graphite,-10,0,s*6);
+                Vector3 p=Vector3.Lerp(new(s*.955f,1.61f,2.81f),new(s*.842f,2.68f,2.622f),t);
+                m.Box(p,new(.115f,.071f,.182f),Titanium,-10,0,s*6);
+                m.Box(p+new Vector3(0,0,-.097f),new(.091f,.031f,.014f),Graphite,-10,0,s*6);
                 m.Bolt(p.x,p.y,p.z-.106f,.008f);
             }
-            m.Bar(new(s*.89f,2.54f,2.63f),new(s*.52f,2.60f,2.6f),.105f,Graphite);
+            m.Bar(new(s*.89f,2.62f,2.63f),new(s*.58f,2.69f,2.6f),.065f,Graphite);
             m.Box(new(s*.91f,2.72f,1.16f),new(.13f,.14f,1.69f),Graphite,0,0,s*35);
             m.Box(new(s*.79f,2.785f,1.17f),new(.048f,.023f,1.64f),White);
             m.Box(new(s*.58f,1.019f,.88f),new(.027f,.012f,1.93f),Orange);
@@ -183,9 +205,9 @@ internal sealed class EuropaCabin
             for(int k=0;k<9;k++) m.Box(new(s*.935f,1.68f+k*.052f,.37f),new(.04f,.027f,.394f),Rubber);
             m.Text("EVA",new(s*.92f,2.19f,.37f),.085f,White,0,90*s);
         }
-        m.Box(new(0,2.55f,2.68f),new(1.88f,.109f,.275f),Graphite,12);
-        m.Box(new(0,2.543f,2.54f),new(1.76f,.058f,.044f),Rubber);
-        m.Box(new(0,2.53f,2.516f),new(.83f,.014f,.012f),Cyan);
+        m.Box(new(0,2.665f,2.68f),new(1.88f,.069f,.275f),Graphite,12);
+        m.Box(new(0,2.65f,2.54f),new(1.76f,.042f,.044f),Rubber);
+        m.Box(new(0,2.64f,2.516f),new(.83f,.012f,.012f),Cyan);
         m.Box(new(0,2.715f,2.135f),new(.84f,.136f,.396f),Steel,15);
         m.Box(new(0,2.63f,2.145f),new(.76f,.078f,.265f),Graphite);
         for(int j=-4;j<=4;j++)
@@ -237,6 +259,7 @@ internal sealed class EuropaCabin
         SetPower(supply);
     }
 
+    public void SetWindshieldVisible(bool visible) => windshield.gameObject.SetActive(visible);
     public void SetPassageVisible(bool visible) => aft.SetActive(visible);
 
     void SetPower(float value)

@@ -1,34 +1,29 @@
 using UnityEngine;
 
-// Axle group centres in metres. The chassis and trailers share rigid part IDs in COLOR.g.
+// Axle group centres in simulation metres.
 internal sealed class EuropaConvoy
 {
     const float FirstGap = 3.97f, Gap = 3.422f, Radius = .331f;
     readonly MeshCollider ice;
     readonly Transform tractor;
-    readonly Renderer body, ground;
-    readonly MaterialPropertyBlock rig = new(), shade = new();
+    readonly Transform[] trailers, axles;
+    readonly EuropaIceContact contact;
     readonly Pose[] cars = new Pose[3], next = new Pose[3];
-    readonly int[] shadows = { Shader.PropertyToID("_Tractor"), Shader.PropertyToID("_Lab"), Shader.PropertyToID("_Cargo") };
     // One simulation metre in terrain units, derived from the authored wheel radius.
+    internal static float WorldScale(Transform rover) => rover.lossyScale.x * .48f / Radius;
     public float Scale { get; }
     float roll;
     public float Speed { get; private set; }
     public bool Blocked { get; private set; }
 
-    public EuropaConvoy(Transform rover, MeshCollider surface)
+    public EuropaConvoy(Transform rover, MeshCollider surface, Transform[] trailers, Transform[] axles)
     {
         tractor = rover;
-        Scale = rover.lossyScale.x * .48f / Radius;
-        shade.SetFloat("_ConvoyInverseScale", 1f / Scale);
-        shade.SetMatrix("_ArrivalPose", rover.worldToLocalMatrix);
+        this.trailers = trailers;
+        this.axles = axles;
+        Scale = WorldScale(rover);
+        contact = rover.GetComponent<EuropaIceContact>();
         ice = surface;
-        body = rover.GetComponent<Renderer>();
-        ground = surface.GetComponent<Renderer>();
-        // HDRP's per-draw bounds are not guaranteed on the non-batched property-block path.
-        Bounds bounds = ground.bounds;
-        shade.SetVector("_IceBounds", new Vector4(bounds.min.x, bounds.min.z, bounds.max.x, bounds.max.z));
-        body.localBounds = new Bounds(new Vector3(0, 1.8f, -4), new Vector3(28, 16, 22));
         for (int i = 0; i < 3; i++)
             cars[i] = new Pose(rover.position - rover.forward * Offset(i), rover.rotation);
         Apply();
@@ -120,33 +115,12 @@ internal sealed class EuropaConvoy
     void Apply()
     {
         tractor.SetPositionAndRotation(cars[0].position, cars[0].rotation);
-        for (int i = 0; i < 3; i++)
-        {
-            Pose car = cars[i];
-            shade.SetVector(shadows[i], new Vector4(car.position.x, car.position.z, car.forward.x, car.forward.z));
-            if (i == 0) continue;
-            Vector3 origin = car.position + car.forward * Offset(i);
-            Matrix4x4 delta = tractor.worldToLocalMatrix * Matrix4x4.TRS(origin, car.rotation, tractor.lossyScale);
-            rig.SetMatrix(i == 1 ? "_LabPose" : "_CargoPose", delta);
-        }
-        rig.SetVector("_Roll", new Vector4(Mathf.Sin(roll), Mathf.Cos(roll), 1, 0));
-        body.SetPropertyBlock(rig);
-        ground.SetPropertyBlock(shade);
+        for (int i = 1; i < cars.Length; i++)
+            trailers[i-1].SetPositionAndRotation(cars[i].position, cars[i].rotation);
+        Quaternion spin = Quaternion.AngleAxis(roll * Mathf.Rad2Deg, Vector3.right);
+        foreach (var axle in axles) axle.localRotation = spin;
+        contact.UpdatePose();
     }
 
-    // The sealed walkable passage is rigid in tractor space. Articulated
-    // trailer skins can cross it after a turn; keep only their shadow pass.
-    public void SetInsidePassage(bool inside)
-    {
-        Vector4 state = rig.GetVector("_Roll");
-        state.w = inside ? 1 : 0;
-        rig.SetVector("_Roll",state);
-        body.SetPropertyBlock(rig);
-    }
-
-    public void Footprint(Vector3 feet, bool visible)
-    {
-        shade.SetVector("_EVA", new Vector4(feet.x, feet.z, visible ? 1 : 0, 0));
-        ground.SetPropertyBlock(shade);
-    }
+    public void Footprint(Vector3 feet, bool visible) => contact.Footprint(feet, visible);
 }
