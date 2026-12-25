@@ -10,6 +10,7 @@ Shader "Europa/Jupiter"
         _Haze("Limb scattering", Range(0, 2)) = 1
         _CloudRelief("Cloud self shadow", Range(0, 2)) = 1
         _NightFill("Night cloud detail", Range(0, 2)) = 1
+        [ToggleUI] _SurfaceView("Fade into surface atmosphere", Float) = 1
         _LightDirection("Distant sun direction (world)", Vector) = (0.88, 0.48, 0.43, 0)
     }
     SubShader
@@ -36,7 +37,7 @@ Shader "Europa/Jupiter"
             CBUFFER_START(UnityPerMaterial)
                 float4 _LightDirection;
                 float _Longitude, _RotationSpeed, _Wind, _Brightness, _Haze;
-                float _CloudRelief, _NightFill;
+                float _CloudRelief, _NightFill, _SurfaceView;
             CBUFFER_END
 
             struct Varyings
@@ -132,7 +133,7 @@ Shader "Europa/Jupiter"
                 float edge = max(fwidth(r2), 0.00001);
                 float disk = 1.0 - smoothstep(1.0 - edge, 1.0 + edge, r2);
                 // Let the atmospheric sky show through the lower limb, not the upper cloud deck.
-                float visibility = smoothstep(-0.045, 0.43, rayWS.y);
+                float visibility = lerp(1.0, smoothstep(-0.045, 0.43, rayWS.y), _SurfaceView);
                 float3 color = surface * disk + scatter * (limb + float3(0.12, 0.20, 0.34) * haze);
                 return float4(color * visibility, disk * visibility);
             }

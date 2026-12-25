@@ -23,24 +23,8 @@ Material:
   m_SavedProperties:
     serializedVersion: 3
     m_TexEnvs:
-    - _RoverTracks:
-        m_Texture: {fileID: 2800000, guid: e97bed19a80d412ea08ba76833487a74, type: 3}
-        m_Scale: {x: 1, y: 1}
-        m_Offset: {x: 0, y: 0}
-    - _JupiterClouds:
-        m_Texture: {fileID: 2800000, guid: 669fc72b9ac05b64f8293e891e963001, type: 3}
-        m_Scale: {x: 1, y: 1}
-        m_Offset: {x: 0, y: 0}
-    - _Strata:
-        m_Texture: {fileID: 2800000, guid: 03480c215eb949c2a58025cbed46aafa, type: 3}
-        m_Scale: {x: 1, y: 1}
-        m_Offset: {x: 0, y: 0}
     - _Banks:
         m_Texture: {fileID: 2800000, guid: 9238c611c643404fa337f88135ad542d, type: 3}
-        m_Scale: {x: 1, y: 1}
-        m_Offset: {x: 0, y: 0}
-    - _Shell:
-        m_Texture: {fileID: 2800000, guid: 24fab9da89fa411b92f408ec491a4134, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _Fractures:
@@ -51,23 +35,42 @@ Material:
         m_Texture: {fileID: 2800000, guid: ab34df3fbcca6cc4eb978c1c1e3ab195, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
+    - _JupiterClouds:
+        m_Texture: {fileID: 2800000, guid: 669fc72b9ac05b64f8293e891e963001, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _RoverTracks:
+        m_Texture: {fileID: 2800000, guid: e97bed19a80d412ea08ba76833487a74, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _Shell:
+        m_Texture: {fileID: 2800000, guid: 24fab9da89fa411b92f408ec491a4134, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _Strata:
+        m_Texture: {fileID: 2800000, guid: 03480c215eb949c2a58025cbed46aafa, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
-    - _IceDepth: 0.72
-    - _Transmission: 1
-    - _SnowCover: 0.44
-    - _PlateSize: 42
+    - _CrystalSlope: 1.55
     - _DetailScale: 2.5
-    - _Relief: 0.75
     - _Glint: 2
+    - _IceDepth: 0.72
     - _JupiterFill: 1
     - _JupiterReflection: 1
-    - _CrystalSlope: 1.55
+    - _PlateSize: 42
+    - _Relief: 0.75
     - _Salts: 1
+    - _SnowCover: 0.44
+    - _Transmission: 1
     m_Colors:
     - _DeepIce: {r: 0.14, g: 0.34, b: 0.46, a: 1}
-    - _JupiterSphere: {r: -139.6978, g: 806.309, b: -1079.64, a: 825.6}
+    - _IceBounds: {r: -600, g: -600, b: 600, a: 600}
     - _JupiterRotation: {r: 0.21315141, g: -0.03758434, b: -0.16953202, a: 0.96146387}
-    - _Rime: {r: 0.84, g: 0.92, b: 0.97, a: 1}
+    - _JupiterSphere: {r: 128.06165, g: 415.925, b: -1227.24, a: 156.2606}
     - _Mineral: {r: 0.65, g: 0.36, b: 0.2, a: 1}
+    - _Rime: {r: 0.84, g: 0.92, b: 0.97, a: 1}
+    - _ScouredShelf: {r: -100, g: 195, b: 8, a: 19}
   m_BuildTextureStacks: []
+  m_AllowLocking: 1

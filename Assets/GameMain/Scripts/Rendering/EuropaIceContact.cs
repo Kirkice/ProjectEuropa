@@ -1,6 +1,6 @@
 using UnityEngine;
 
-/// <summary>将车体和脚底位置写入冰面属性块，给自定义前向着色器提供接触阴影。</summary>
+/// <summary>给冰面提供着陆器、车体和脚底的接触阴影，不修改共享材质。</summary>
 [ExecuteAlways]
 public sealed class EuropaIceContact : MonoBehaviour
 {
@@ -8,6 +8,10 @@ public sealed class EuropaIceContact : MonoBehaviour
     Renderer ground;
     [SerializeField]
     Transform rover;
+    [SerializeField]
+    Transform lander;
+    static readonly int LanderPose = Shader.PropertyToID("_LanderPose");
+    Vector3 lastPosition;
     MaterialPropertyBlock shade;
 
     void OnEnable()
@@ -32,7 +36,25 @@ public sealed class EuropaIceContact : MonoBehaviour
         shade.SetMatrix("_ArrivalPose", Matrix4x4.Scale(Vector3.one / .04f) * rover.worldToLocalMatrix);
         Bounds b = ground.bounds;
         shade.SetVector("_IceBounds", new Vector4(b.min.x, b.min.z, b.max.x, b.max.z));
+        if (lander)
+            SetLanderPose();
         UpdatePose();
+    }
+
+    // Timeline 在动画阶段更新船体；停泊后无需继续上传属性块。
+    void LateUpdate()
+    {
+        if (!lander || lander.position == lastPosition)
+            return;
+        SetLanderPose();
+        ground.SetPropertyBlock(shade);
+    }
+
+    void SetLanderPose()
+    {
+        lastPosition = lander.position;
+        shade.SetVector(LanderPose,
+            new Vector4(lastPosition.x, lastPosition.y, lastPosition.z, lander.lossyScale.x * 21f));
     }
 
 #if UNITY_EDITOR

@@ -100,7 +100,7 @@ Shader "Europa/Ice Shell"
             SAMPLER(sampler_JupiterClouds);
             TEXTURE2D(_RoverTracks);
             SAMPLER(sampler_RoverTracks);
-            float4 _Rover, _EVA;
+            float4 _Rover, _EVA, _LanderPose;
             float _RoverInverseScale;
             float4x4 _ArrivalPose;
             float Contact(float2 d)
@@ -364,6 +364,16 @@ Shader "Europa/Ice Shell"
                 float2 nearRover = p - _Rover.xy;
                 if (dot(nearRover, nearRover) < .03 && _RoverInverseScale > 0)
                     ice *= 1.0 - Contact(nearRover);
+                // Soft occlusion under the hull fades out as the landing struts leave the ice.
+                float2 hullOffset = p - _LanderPose.xz;
+                float radius = _LanderPose.w;
+                UNITY_BRANCH if (dot(hullOffset, hullOffset) < 2.25 * radius * radius)
+                {
+                    float height = (_LanderPose.y - world.y) / radius;
+                    float contact = 1.0 - smoothstep(0.56, 1.55, height);
+                    float footprint = 1.0 - smoothstep(0.20, 1.78, dot(hullOffset, hullOffset) / (radius * radius));
+                    ice *= 1.0 - 0.78 * contact * footprint;
+                }
                 float2 feet = (p - _EVA.xy) * _RoverInverseScale;
                 ice *= 1.0 - _EVA.z * 0.69 * saturate(1.0 - dot(feet, feet) * 3.4);
                 if (!_FogEnabled)

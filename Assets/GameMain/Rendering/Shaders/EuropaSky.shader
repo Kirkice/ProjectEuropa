@@ -66,7 +66,8 @@ Shader "Europa/Deep Space"
         // Henyey-Greenstein forward lobe, g = 0.72.
         float invD = rsqrt(1.5184 - 1.44 * mu);
         float mie = 0.4816 * invD * invD * invD;
-        float3 deepSpace = float3(340, 410, 680);
+        // The orbital profile has no atmosphere or ground occluding the lower hemisphere.
+        float3 deepSpace = lerp(float3(2, 4, 10), float3(340, 410, 680), saturate(_Horizon));
         float3 airLight = float3(7800, 12900, 23800) * rayleigh;
         float3 iceLight = float3(18200, 18800, 19000) + float3(1150, 1050, 920) * mie;
         float3 background = (deepSpace + _Horizon * (airLight * haze + iceLight * crystals)) * _EuropaSky.x;
@@ -88,7 +89,8 @@ Shader "Europa/Deep Space"
         dx.x -= round(dx.x);
         dy.x -= round(dy.x);
         float3 stars = SAMPLE_TEXTURE2D_GRAD(_Stars, sampler_Stars, uv, dx, dy).rgb;
-        float3 color = stars * stars * _Starlight * smoothstep(0.06, 0.34, ray.y);
+        float starVisibility = lerp(1.0, smoothstep(0.06, 0.34, ray.y), saturate(_Horizon));
+        float3 color = stars * stars * _Starlight * starVisibility;
 
         float3 offset = ray - _EuropaSun.xyz;
         float r = length(offset);

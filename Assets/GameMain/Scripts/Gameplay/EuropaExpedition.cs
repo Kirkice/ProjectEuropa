@@ -95,6 +95,9 @@ public sealed class EuropaExpedition : MonoBehaviour
     void Arrive(PlayableDirector source)
     {
         source.stopped -= Arrive;
+        // 退出播放或卸载场景也会触发 stopped，此时相机可能已经销毁。
+        if (!isActiveAndEnabled || !view)
+            return;
         helmet.Clear();
         arrivalVolume.enabled = false;
         cameraLighting.SetRefraction(false);
