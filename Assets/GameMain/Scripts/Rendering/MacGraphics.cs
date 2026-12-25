@@ -1,0 +1,110 @@
+using System;
+using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.HighDefinition;
+using UnityEngine.SceneManagement;
+
+/// <summary>仅在 macOS 独立播放器启用平台预设，根据 GPU 帧时调节内部渲染分辨率。</summary>
+[DefaultExecutionOrder(-100)]
+[RequireComponent(typeof(Volume))]
+internal sealed class MacGraphics : MonoBehaviour
+{
+    const int TargetFps = 30;
+    const int SampleCount = 15;
+    const int ScaleSteps = 6;
+    readonly FrameTiming[] timing = new FrameTiming[1];
+    int scaleStep = 4;
+    int samples;
+    int coolWindows;
+    double totalGpuMs;
+
+    void Awake()
+    {
+        if (Application.platform != RuntimePlatform.OSXPlayer)
+        {
+            enabled = false;
+            return;
+        }
+
+        GetComponent<Volume>().enabled = true;
+        // Standalone quality defaults are shared with Windows and Linux.
+        int quality = Array.IndexOf(QualitySettings.names, "Performant");
+        if (quality < 0)
+            Debug.LogError("The Mac player requires the Performant quality level.");
+        else
+            QualitySettings.SetQualityLevel(quality, true);
+
+        Application.targetFrameRate = TargetFps;
+        SyncDisplay();
+        var size = OutputSize(Screen.width, Screen.height);
+        if (size.x != Screen.width || size.y != Screen.height)
+            Screen.SetResolution(size.x, size.y, Screen.fullScreenMode);
+
+        SceneManager.sceneLoaded += EnableScaling;
+        DynamicResolutionHandler.SetDynamicResScaler(() => (float)scaleStep / ScaleSteps);
+    }
+
+    static Vector2Int OutputSize(int width, int height)
+    {
+        // HDRP still allocates full-size targets at the top of its scaling range.
+        float scale = Mathf.Min(1600f / width, 1050f / height);
+        return scale >= 1f ? new Vector2Int(width, height)
+                           : new Vector2Int(Mathf.RoundToInt(width * scale), Mathf.RoundToInt(height * scale));
+    }
+
+    static void SyncDisplay()
+    {
+        // Prefer display sync when 30 fps divides the refresh rate (including 59.94 Hz).
+        double hz = Screen.currentResolution.refreshRateRatio.value;
+        int interval = (int)Math.Round(hz / TargetFps);
+        if (interval < 1 || interval > 4 || Math.Abs(hz - interval * TargetFps) >= 0.5)
+            interval = 0;
+        if (QualitySettings.vSyncCount != interval)
+            QualitySettings.vSyncCount = interval;
+    }
+
+    static void EnableScaling(Scene scene, LoadSceneMode mode)
+    {
+        var camera = Camera.main;
+        if (camera && camera.TryGetComponent<HDAdditionalCameraData>(out var data))
+            data.allowDynamicResolution = true;
+    }
+
+    void Update()
+    {
+        FrameTimingManager.CaptureFrameTimings();
+        if (FrameTimingManager.GetLatestTimings(1, timing) == 0 || timing[0].gpuFrameTime <= 0)
+            return;
+
+        RecordGpuTime(timing[0].gpuFrameTime);
+    }
+
+    void RecordGpuTime(double milliseconds)
+    {
+        totalGpuMs += milliseconds;
+        if (++samples < SampleCount)
+            return;
+
+        double load = totalGpuMs * TargetFps / (1000 * SampleCount);
+        samples = 0;
+        totalGpuMs = 0;
+        // Leave thermal headroom. Drop two steps quickly, recover one after four seconds.
+        if (load > 0.9)
+            scaleStep = Math.Max(0, scaleStep - 2);
+        coolWindows = load < 0.7 ? coolWindows + 1 : 0;
+        if (coolWindows == 8)
+        {
+            scaleStep = Math.Min(ScaleSteps, scaleStep + 1);
+            coolWindows = 0;
+        }
+        SyncDisplay();
+    }
+
+    void OnDestroy()
+    {
+        if (Application.platform != RuntimePlatform.OSXPlayer)
+            return;
+        SceneManager.sceneLoaded -= EnableScaling;
+        DynamicResolutionHandler.SetDynamicResScaler(() => 1f);
+    }
+}
