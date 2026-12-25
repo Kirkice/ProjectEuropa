@@ -8,7 +8,7 @@ Material:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_Name: OrbitalJupiter
-  m_Shader: {fileID: 4800000, guid: 65e05fd4364a4b1ebc138d5663c28c16, type: 3}
+  m_Shader: {fileID: 4800000, guid: 21c82bc4c95c4ec2a2000dc66608ceb8, type: 3}
   m_Parent: {fileID: 0}
   m_ModifiedSerializedProperties: 0
   m_ValidKeywords: []
@@ -27,17 +27,35 @@ Material:
         m_Texture: {fileID: 2800000, guid: 669fc72b9ac05b64f8293e891e963001, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
+    - _Inscatter:
+        m_Texture: {fileID: 11700000, guid: 98637638aed194925874505e042f2b8b, type: 2}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _Irradiance:
+        m_Texture: {fileID: 2800000, guid: 97c5cbffde190455a97970e019fb8e6a, type: 2}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _Transmittance:
+        m_Texture: {fileID: 2800000, guid: 0c93d29d50aa943a09cf673af7bc8929, type: 2}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
-    - _Brightness: 2.35
+    - _AtmosphereHeight: 0.15
+    - _Brightness: 1.28
     - _CloudRelief: 1.15
+    - _Exposure: -2
     - _Haze: 1
     - _Longitude: 0.919
-    - _NightFill: 1.08
+    - _MieG: 0.75
+    - _NightFill: 1.89
     - _RotationSpeed: 0.00028
-    - _SurfaceView: 1
+    - _ScatterExposure: 3.4
+    - _SunIntensity: 45
     - _Wind: 1
     m_Colors:
+    - _BetaR: {r: 0.0058, g: 0.0135, b: 0.0331, a: 0}
+    - _ColorFilter: {r: 1, g: 0.6383648, b: 0.4575472, a: 1}
     - _LightDirection: {r: -0.7367348, g: 0.5100472, b: -0.44392994, a: 0}
   m_BuildTextureStacks: []
   m_AllowLocking: 1
