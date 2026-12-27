@@ -31,11 +31,13 @@ Material:
     m_Floats:
     - _Brightness: 1.2
     - _CloudRelief: 1.15
-    - _NightFill: 1
     - _Haze: 1
     - _Longitude: 0.459
+    - _NightFill: 1
     - _RotationSpeed: 0.0016
+    - _SurfaceView: 1
     - _Wind: 1
     m_Colors:
     - _LightDirection: {r: 0.88, g: 0.48, b: 0.43, a: 0}
   m_BuildTextureStacks: []
+  m_AllowLocking: 1

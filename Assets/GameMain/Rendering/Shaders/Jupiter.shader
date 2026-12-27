@@ -82,14 +82,16 @@ Shader "Europa/Jupiter"
                 // Thin optical limb and exponential outer falloff, no fullscreen integration.
                 float outside = max(r2 - 1.0, 0.0);
                 float limb = exp2(-9.5 * mu - 130.0 * outside);
-                float haze = exp2(-4.0 * mu - 65.0 * outside);
-                float3 scatter = lerp(float3(0.028, 0.068, 0.145), float3(0.55, 0.79, 1.0), day);
-                scatter *= _Haze * (0.32 + 0.76 * saturate(sun + 0.14));
+                float haze = exp2(-5.0 * mu - 62.0 * outside);
+                // A pale sunlit rim over a wider red scattering layer, fading to cool night.
+                float3 rim = lerp(float3(0.028, 0.068, 0.145), float3(1.0, 0.57, 0.40), day);
+                float3 glow = lerp(float3(0.006, 0.014, 0.046), float3(0.42, 0.055, 0.026), day + twilight);
+                float3 scatter = (rim * limb + glow * haze) * _Haze * (0.32 + 0.76 * saturate(sun + 0.14));
                 float edge = max(fwidth(r2), 0.00001);
                 float disk = 1.0 - smoothstep(1.0 - edge, 1.0 + edge, r2);
                 // Let the atmospheric sky show through the lower limb, not the upper cloud deck.
                 float visibility = lerp(1.0, smoothstep(-0.045, 0.43, rayWS.y), _SurfaceView);
-                float3 color = surface * disk + scatter * (limb + float3(0.12, 0.20, 0.34) * haze);
+                float3 color = surface * disk + scatter;
                 return float4(color * visibility, disk * visibility);
             }
             ENDHLSL

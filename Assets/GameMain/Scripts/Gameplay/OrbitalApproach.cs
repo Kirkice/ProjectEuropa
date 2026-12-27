@@ -18,6 +18,7 @@ public sealed class OrbitalApproach : MonoBehaviour
 
     [Header("Descent")]
     [SerializeField] GameObject spacecraft;
+    [SerializeField] GameObject exhaust;
     [SerializeField] GameObject orbit;
     [SerializeField] GameObject landingZone;
     [SerializeField] float surfaceCut = 13f;
@@ -29,6 +30,38 @@ public sealed class OrbitalApproach : MonoBehaviour
     PlayableDirector director;
     float yaw, pitch, elapsed;
     bool captured;
+
+    // Keep the orbital sky within a few kilometres while walking. The flight camera's
+    // full clip range loses precision when Unity fits sunlight cascades to the cabin.
+    const float SkyScale = .001f;
+    Camera view;
+    Vector3 flightOrigin, flightScale;
+    float flightFar;
+
+    void OnEnable()
+    {
+        if (phase == Phase.Flight)
+        {
+            exhaust.SetActive(true);
+            return;
+        }
+        if (phase != Phase.Explore) return;
+        view = dolly.GetComponentInChildren<Camera>();
+        flightFar = view.farClipPlane;
+        flightOrigin = orbit.transform.position;
+        flightScale = orbit.transform.localScale;
+        view.farClipPlane = flightFar * SkyScale;
+        orbit.transform.localScale = flightScale * SkyScale;
+    }
+
+    void RestoreFlightScale()
+    {
+        if (!view) return;
+        view.farClipPlane = flightFar;
+        orbit.transform.localScale = flightScale;
+        orbit.transform.position = flightOrigin;
+        view = null;
+    }
 
     void Start()
     {
@@ -47,6 +80,8 @@ public sealed class OrbitalApproach : MonoBehaviour
 
     void OnDisable()
     {
+        if (phase == Phase.Flight && exhaust) exhaust.SetActive(false);
+        RestoreFlightScale();
         if (captured)
             Capture(false);
     }
@@ -59,10 +94,13 @@ public sealed class OrbitalApproach : MonoBehaviour
             walker.Move(heading * direction * (walkSpeed * dt));
         dolly.SetPositionAndRotation(walker.transform.position + Vector3.up * eyeHeight,
             Quaternion.Euler(pitch, yaw, 0));
+        // Scale about the eye, not the world origin, preserving angular size and parallax.
+        orbit.transform.position = Vector3.Lerp(view.transform.position, flightOrigin, SkyScale);
     }
 
     void Depart(bool skip)
     {
+        if (phase == Phase.Flight) exhaust.SetActive(false);
         if (captured)
             Capture(false);
         if (director.state == PlayState.Playing)
@@ -75,14 +113,14 @@ public sealed class OrbitalApproach : MonoBehaviour
     {
         if (phase == Phase.Loading || phase == Phase.Skip)
             return;
-        if (Input.GetKeyDown(KeyCode.Space) || Input.GetKeyDown(KeyCode.Escape))
+        if (Input.GetKeyDown(PilotKeys.Skip) || Input.GetKeyDown(KeyCode.Escape))
         {
             Depart(true);
             return;
         }
         if (phase != Phase.Explore)
             return;
-        if (Input.GetKeyDown(KeyCode.E))
+        if (Input.GetKeyDown(PilotKeys.Use))
         {
             Depart(false);
             return;
@@ -115,11 +153,13 @@ public sealed class OrbitalApproach : MonoBehaviour
             blackout.alpha = Mathf.MoveTowards(blackout.alpha, 1, Time.unscaledDeltaTime / fadeDuration);
             if (blackout.alpha < 1)
                 return;
+            RestoreFlightScale();
             if (phase == Phase.Depart)
             {
                 cabin.SetActive(false);
                 spacecraft.SetActive(true);
                 phase = Phase.Flight;
+                exhaust.SetActive(true);
                 director.Play();
                 director.Evaluate();
                 return;
@@ -130,6 +170,7 @@ public sealed class OrbitalApproach : MonoBehaviour
             float time = (float)director.time;
             if (phase == Phase.Flight && time >= surfaceCut)
             {
+                exhaust.SetActive(false);
                 phase = Phase.Surface;
                 orbit.SetActive(false);
                 landingZone.SetActive(true);

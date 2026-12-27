@@ -12,9 +12,9 @@ public sealed class EuropaCabin : MonoBehaviour
     MaterialPropertyBlock panel;
     internal Transform Yoke => yoke;
 
-    internal void Initialize()
+    void OnEnable()
     {
-        panel = new MaterialPropertyBlock();
+        panel ??= new MaterialPropertyBlock();
         panel.SetFloat(TopSpeed, MarsRoverDrive.MaxSpeed);
     }
 

@@ -8,16 +8,12 @@ Shader "Europa/Orbital Jupiter"
         _Wind("Jet stream strength", Range(0, 2)) = 1
         _Brightness("Cloud brightness", Range(0, 3)) = 1.2
         [NoScaleOffset] _Transmittance("Transmittance LUT", 2D) = "white" {}
-        [NoScaleOffset] _Irradiance("Irradiance LUT", 2D) = "black" {}
         [NoScaleOffset] _Inscatter("Inscatter LUT", 3D) = "" {}
         _Haze("Atmosphere strength", Range(0, 1)) = 1
         _AtmosphereHeight("Atmosphere height / cloud radius", Range(0.024, 0.2)) = 0.105
-        _ScatterExposure("Limb scattering boost (EV)", Range(0, 5)) = 2.6
         _BetaR("Rayleigh RGB (per km)", Vector) = (0.0058, 0.0135, 0.0331, 0)
         _MieG("Mie asymmetry", Range(0, 0.95)) = 0.75
         _SunIntensity("Atmosphere sunlight", Range(0, 100)) = 45
-        _ColorFilter("Planet color filter", Color) = (1, 0.6383648, 0.4575472, 1)
-        _Exposure("Planet exposure (EV)", Range(-6, 2)) = -2
         _CloudRelief("Cloud self shadow", Range(0, 2)) = 1
         _NightFill("Night cloud detail", Range(0, 2)) = 1
         _LightDirection("Distant sun direction (world)", Vector) = (0.88, 0.48, 0.43, 0)
@@ -43,9 +39,8 @@ Shader "Europa/Orbital Jupiter"
             TEXTURE2D(_BaseColorMap);
             SAMPLER(sampler_BaseColorMap);
             CBUFFER_START(UnityPerMaterial)
-                float4 _LightDirection, _BetaR, _ColorFilter;
-                float _MieG, _SunIntensity, _Exposure;
-                float _AtmosphereHeight, _ScatterExposure;
+                float4 _LightDirection, _BetaR;
+                float _MieG, _SunIntensity, _AtmosphereHeight;
                 float _Longitude, _RotationSpeed, _Wind, _Brightness, _Haze;
                 float _CloudRelief, _NightFill;
             CBUFFER_END
@@ -95,26 +90,20 @@ Shader "Europa/Orbital Jupiter"
                 float3 haze = InscatteredLight((lutTangent - ray * lutChord) * CloudKm, ray,
                     light, distanceKm, r2 <= 1.0, transmission);
                 float disk = 1.0 - smoothstep(1.0 - edge, 1.0 + edge, r2);
+                float opacity = 1.0 - dot(transmission, float3(0.213, 0.715, 0.072));
+                float alpha = lerp(_Haze * saturate(opacity), 1.0, disk);
                 float3 localNormal = mul((float3x3)_WorldToPlanet, normal);
                 float3 localLight = mul((float3x3)_WorldToPlanet, light);
                 float relief;
                 float3 clouds = CloudDeck(localNormal, localLight, sun, _Time.y, relief);
-                float3 reflected = ReflectedLight(clouds * relief, sun);
-                float3 night = clouds * _NightFill * float3(0.070, 0.096, 0.154)
-                             * (1.0 - smoothstep(-0.16, 0.34, sun));
-                // Grade only the planet. HDRP's existing bloom and tonemapping run afterwards.
-                float3 surface = reflected * lerp(1.0, transmission, _Haze) * _Brightness;
-                // Fade the extra grazing light through twilight rather than amplifying
-                // the narrow sunset peak of the LUT. Longer paths carry a warmer tint.
-                float twilight = smoothstep(-0.10, 0.28, dot(tangent, light));
-                float3 scatterGain = exp2(_ScatterExposure * grazing * twilight)
-                                   * lerp(1.0, _ColorFilter.rgb, grazing);
-                float3 color = (surface * disk + haze * _Haze * scatterGain)
-                             * _ColorFilter.rgb * exp2(_Exposure);
-                color += night * disk;
-                float opacity = 1.0 - dot(transmission, float3(0.213, 0.715, 0.072));
-                float alpha = lerp(_Haze * saturate(opacity), 1.0, disk);
-                return float4(color, alpha);
+                // Use the same daylight cloud deck and thin limb through the porthole and in flight.
+                float albedo = dot(clouds, float3(0.213, 0.715, 0.072));
+                float3 bands = sqrt(lerp(albedo.xxx, clouds, 0.46) * 0.8);
+                float daylight = sqrt(saturate(0.72 * sun + 0.28)) * smoothstep(-0.5, 0.08, sun);
+                float3 direct = bands * relief * daylight * (0.75 + 0.25 * mu) * _Brightness;
+                float3 indirect = bands * float3(0.013, 0.019, 0.028) * _NightFill;
+                float3 scatter = haze * float3(1.0, 0.75, 0.48) * 0.045 * _Haze;
+                return float4((direct * float3(1.04, 1.0, 0.91) + indirect) * disk + scatter, alpha);
             }
             ENDHLSL
         }

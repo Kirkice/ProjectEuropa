@@ -1,0 +1,28 @@
+#pragma kernel Prepare
+#pragma only_renderers d3d11
+
+// On D3D12 HDRP uses arrays even for a single non-XR view. Copy the active
+// viewport, not the (potentially larger) RTHandle backing allocation.
+Texture2DArray<float4> _Source;
+Texture2DArray<float> _RawDepth;
+Texture2DArray<float2> _Velocity;
+RWTexture2D<float3> _ColorGuide;
+RWTexture2D<float> _DepthGuide;
+RWTexture2D<float2> _MotionGuide;
+RWTexture2D<float3> _Output;
+
+[numthreads(8, 8, 1)]
+void Prepare(uint3 pixel : SV_DispatchThreadID)
+{
+    uint width, height;
+    _Output.GetDimensions(width, height);
+    if (pixel.x >= width || pixel.y >= height) return;
+
+    float3 color = _Source[pixel].rgb;
+    _ColorGuide[pixel.xy] = color;
+    _Output[pixel.xy] = color;
+    _DepthGuide[pixel.xy] = _RawDepth[pixel];
+    // HDRP encodes previous-to-current UV deltas; x > 1 is its no-motion sentinel.
+    float2 velocity = _Velocity[pixel];
+    _MotionGuide[pixel.xy] = velocity.x > 1.0 ? 0.0 : -velocity * float2(width, height);
+}

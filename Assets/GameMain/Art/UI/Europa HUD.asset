@@ -1,0 +1,28 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: dafd8bd0214db1d4fb8ef4d131930709, type: 3}
+  m_Name: Europa HUD
+  m_EditorClassIdentifier: Assembly-CSharp::HudTheme
+  font: {fileID: 11400000, guid: fd6f6dddf7ec8514091541e4ac4b2c37, type: 2}
+  instruments: {fileID: 2100000, guid: 9c122b0cc0749f54c9b8396800653f22, type: 2}
+  plate: {r: 0.015686275, g: 0.101960786, b: 0.22745098, a: 1}
+  ink: {r: 1, g: 1, b: 1, a: 1}
+  ice: {r: 0.4627451, g: 0.9490196, b: 1, a: 1}
+  amber: {r: 1, g: 0.6745098, b: 0.23137255, a: 1}
+  danger: {r: 1, g: 0.29803923, b: 0.3882353, a: 1}
+  readout: 40
+  heading: 31
+  caption: 23
+  keySize: 19
+  keySpacing: 24
+  revealSeconds: 0.22
+  hideSeconds: 0.14

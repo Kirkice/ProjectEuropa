@@ -38,6 +38,7 @@ public sealed class EuropaSkyRenderer : SkyRenderer
             sun = -p.sunLight.transform.forward;
             sun.w = lightData.angularDiameter * (0.5f * Mathf.Deg2Rad);
         }
+        properties.Clear();
         properties.SetVector(Sun, sun);
         properties.SetVector(Sky, new Vector4(sky.GetIntensityFromSettings(), sky.rotation.value / 360f, 0, 0));
         properties.SetMatrix(ViewDirection, p.pixelCoordToViewDirMatrix);

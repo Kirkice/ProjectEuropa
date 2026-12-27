@@ -1,77 +1,99 @@
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
+using Prompt = HudPrompts.Prompt;
 
-/// <summary>管理预制体中的生命维持、寻车、驾驶提示和上下车遮罩。布局由 Canvas 负责。</summary>
+/// <summary>Presentation only. Gameplay owns the suit reserve, vehicle state and wake-up timeline.</summary>
 [DisallowMultipleComponent]
 public sealed class EuropaHud : MonoBehaviour
 {
-    [SerializeField]
-    RectTransform status;
-    [SerializeField]
-    Text statusLabel;
-    [SerializeField]
-    Image reserve;
-    [SerializeField]
-    RectTransform beacon;
-    [SerializeField]
-    Text beaconLabel;
-    [SerializeField]
-    RectTransform driving;
-    [SerializeField]
-    Text drivingLabel;
-    [SerializeField]
-    Image curtain;
-    [SerializeField]
-    Color normalColor;
-    [SerializeField]
-    Color warningColor;
+    internal enum Signal { None, Offline, Restart, Purge, Online, LowHeat, Reserve }
+    [SerializeField] HudTheme theme;
+    [SerializeField] HudLayer telemetry, interaction;
+    [SerializeField] HudGraphic panel, dial;
+    [SerializeField] TMP_Text percent, title, detail;
+    [SerializeField] HudBeacon beacon;
+    [SerializeField] HudPrompts prompts;
+    [SerializeField] Image curtain;
+    Signal current;
+    int displayed = -1;
+    float trail;
 
-    internal void Hide() => ShowOnly(null);
+    void Awake()
+    {
+        theme.Style(percent, theme.readout, theme.ink, 0);
+        theme.Style(title, theme.heading, theme.ink, 0);
+        theme.Style(detail, theme.caption, theme.ink, 0);
+        curtain.enabled = false;
+    }
 
     internal void Fade(float opacity)
     {
-        ShowOnly(curtain.transform);
-        curtain.color = new Color(0f, 0f, 0f, opacity);
+        telemetry.Show(false, true);
+        interaction.Show(false, true);
+        beacon.Hide(true);
+        current = Signal.None;
+        curtain.enabled = true;
+        curtain.color = new Color(0, 0, 0, opacity);
     }
 
-    internal void ShowDriving(string message)
+    internal void Present(Signal signal, float level, Prompt prompt, Vector3? target = null, float metres = 0)
     {
-        ShowOnly(driving);
-        drivingLabel.text = message;
-    }
-
-    internal void ShowStatus(string message, float level, bool warning, bool atTop, Vector3? target)
-    {
-        ShowOnly(status, target.HasValue);
-        if (target.HasValue)
-            SetBeacon(target.Value);
-        float height = atTop ? 1f : 0f;
-        if (status.pivot.y != height)
+        curtain.enabled = false;
+        interaction.Show(prompt != Prompt.None);
+        if (prompt != Prompt.None) prompts.Display(prompt);
+        if (target.HasValue) beacon.Locate(target.Value, metres);
+        else beacon.Hide(false);
+        telemetry.Show(signal != Signal.None);
+        if (signal == Signal.None)
         {
-            status.anchorMin = status.anchorMax = status.pivot = new Vector2(0.5f, height);
-            status.anchoredPosition = new Vector2(0f, atTop ? -54f : 54f);
+            current = signal;
+            return;
         }
-        statusLabel.text = message;
-        reserve.fillAmount = level;
-        reserve.color = warning ? warningColor : normalColor;
+        if (current != signal)
+        {
+            if (current == Signal.None || current == Signal.Online) trail = level;
+            current = signal;
+            SetSignal(signal);
+        }
+        int value = Mathf.RoundToInt(level * 100);
+        if (displayed != value)
+        {
+            displayed = value;
+            percent.SetText("{0}<size=62%>%</size>", value);
+        }
+        if (trail != level)
+        {
+            trail = Mathf.Lerp(trail, level, 1 - Mathf.Exp(-Time.unscaledDeltaTime * 4));
+            if (Mathf.Abs(trail - level) < .001f) trail = level;
+        }
+        var symbol = signal is Signal.LowHeat or Signal.Reserve ? HudGraphic.Shape.Thermal : HudGraphic.Shape.System;
+        dial.SetDisplay(symbol, level, trail);
     }
 
-    void SetBeacon(Vector3 viewport)
+    void SetSignal(Signal signal)
     {
-        // 相机后方的目标投影会反向，改为沿最近的屏幕边缘指引玩家。
-        if (viewport.z < 0f)
-            viewport.x = viewport.x < 0.5f ? 1f : 0f;
-        float x = Mathf.Clamp(viewport.x, 0.08f, 0.92f);
-        float y = viewport.z < 0f ? 0.5f : Mathf.Clamp(viewport.y, 0.18f, 0.88f);
-        beacon.anchorMin = beacon.anchorMax = new Vector2(x, y);
-        beaconLabel.text = viewport.x < 0.08f ? "< ROVER" : viewport.x > 0.92f ? "ROVER >" : "ROVER";
-    }
-
-    void ShowOnly(Transform panel, bool showBeacon = false)
-    {
-        status.gameObject.SetActive(panel == status);
-        driving.gameObject.SetActive(panel == driving);
-        curtain.gameObject.SetActive(panel == curtain.transform);
-        beacon.gameObject.SetActive(showBeacon);
+        Color tint = signal switch
+        {
+            Signal.Offline or Signal.Reserve => theme.danger,
+            Signal.LowHeat => theme.amber,
+            _ => theme.ice
+        };
+        dial.color = panel.color = title.color = tint;
+        title.text = signal switch
+        {
+            Signal.LowHeat => "Low heat",
+            Signal.Reserve => "Reserve power",
+            _ => "Life support"
+        };
+        detail.text = signal switch
+        {
+            Signal.Offline => "System offline",
+            Signal.Restart => "Restarting",
+            Signal.Purge => "Clearing visor",
+            Signal.Online => "Systems online",
+            Signal.Reserve => "Walking only",
+            _ => "Return to rover"
+        };
     }
 }

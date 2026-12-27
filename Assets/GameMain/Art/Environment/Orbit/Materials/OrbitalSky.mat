@@ -29,6 +29,7 @@ Material:
         m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
+    - _BlackBackground: 1
     - _Diffraction: 0.58
     - _Glare: 0
     - _Horizon: 0

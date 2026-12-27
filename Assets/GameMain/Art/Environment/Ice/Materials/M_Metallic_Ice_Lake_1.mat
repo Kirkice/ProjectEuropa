@@ -68,7 +68,7 @@ Material:
     - _DeepIce: {r: 0.14, g: 0.34, b: 0.46, a: 1}
     - _IceBounds: {r: -600, g: -600, b: 600, a: 600}
     - _JupiterRotation: {r: 0.21315141, g: -0.03758434, b: -0.16953202, a: 0.96146387}
-    - _JupiterSphere: {r: 128.06165, g: 415.925, b: -1227.24, a: 156.2606}
+    - _JupiterSphere: {r: -139.6978, g: 806.309, b: -1079.64, a: 825.6}
     - _Mineral: {r: 0.65, g: 0.36, b: 0.2, a: 1}
     - _Rime: {r: 0.84, g: 0.92, b: 0.97, a: 1}
     - _ScouredShelf: {r: -100, g: 195, b: 8, a: 19}

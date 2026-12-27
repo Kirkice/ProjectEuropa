@@ -2,6 +2,7 @@ Shader "Europa/Deep Space"
 {
     Properties
     {
+        [ToggleUI] _BlackBackground("Black camera background", Float) = 0
         [NoScaleOffset] _Stars("J2000 star atlas", 2D) = "black" {}
         _Starlight("Starlight", Float) = 125000
         _Glare("Solar glare", Range(0, 2)) = 1
@@ -21,6 +22,7 @@ Shader "Europa/Deep Space"
     float2 _EuropaSky; // Intensity, rotation in turns
     CBUFFER_START(UnityPerMaterial)
         float _Starlight, _Glare, _Horizon, _Diffraction, _LensGhost;
+        float _BlackBackground;
     CBUFFER_END
 
     float4 Vert(uint id : SV_VertexID) : SV_POSITION
@@ -84,7 +86,6 @@ Shader "Europa/Deep Space"
         }
         float2 uv = float2(atan2(ray.x, ray.z) * INV_TWO_PI + _EuropaSky.y,
                            asin(clamp(ray.y, -1.0, 1.0)) * INV_PI + 0.5);
-        // Wrap the longitude derivative too: the meridian must not select the coarsest mip.
         float2 dx = ddx(uv), dy = ddy(uv);
         dx.x -= round(dx.x);
         dy.x -= round(dy.x);
@@ -111,7 +112,8 @@ Shader "Europa/Deep Space"
                 {
                     float2 delta = plane - sun.xy / -sun.z;
                     float2 sunPixel = positionCS - delta / pitch;
-                    float2 edge = abs(sunPixel * _ScreenSize.zw * 2.0 - 1.0);
+                    float2 sunUV = sunPixel * _ScreenSize.zw;
+                    float2 edge = abs(sunUV * 2.0 - 1.0);
                     float visibility = 1.0 - smoothstep(0.94, 1.0, max(edge.x, edge.y));
                     if (visibility > 0.0)
                         visibility *= LoadCameraDepth(uint2(sunPixel)) == UNITY_RAW_FAR_CLIP_VALUE ? 1.0 : 0.0;
@@ -128,6 +130,9 @@ Shader "Europa/Deep Space"
     }
     float4 Display(float4 pos : SV_POSITION) : SV_Target
     {
+        // Keep the sky cubemap for indirect lighting and reflections.
+        if (_BlackBackground > 0.5)
+            return float4(0, 0, 0, 1);
         return float4(Space(-GetSkyViewDirWS(pos.xy), true, pos.xy) * GetCurrentExposureMultiplier(), 1);
     }
     ENDHLSL

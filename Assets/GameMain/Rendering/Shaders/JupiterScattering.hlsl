@@ -31,7 +31,7 @@
 //  Author: Eric Bruneton
 //  Modified and ported to Unity by Justin Hawkins 2013
 //
-Texture2D<float4> _Transmittance, _Irradiance;
+Texture2D<float4> _Transmittance;
 Texture3D<float4> _Inscatter;
 SamplerState sampler_Inscatter;
 
@@ -62,14 +62,6 @@ float4 Texture4D(Texture3D<float4> table, float r, float mu, float muS, float nu
     float3 uvw = float3((uNu + uMuS) / RES_NU, uMu, uR);
     return lerp(table.SampleLevel(sampler_Inscatter, uvw, 0),
                 table.SampleLevel(sampler_Inscatter, uvw + float3(1.0 / RES_NU, 0, 0), 0), lep);
-}
-
-float3 Irradiance(float r, float muS) 
-{
-	float uR = (r - Rg) / (Rt - Rg);
-   	float uMuS = (muS + 0.2) / (1.0 + 0.2);
-
-    return _Irradiance.SampleLevel(sampler_Inscatter, float2(uMuS, uR), 0).rgb;
 }
 
 float3 GetMie(float4 rayMie) 
@@ -115,12 +107,6 @@ float3 Transmittance(float r, float mu, float d) {
     return result;
 }
 
-// transmittance(=transparency) of atmosphere for infinite ray (r,mu)
-// (mu=cos(view zenith angle)), or zero if ray intersects ground
-float3 transmittanceWithShadow(float r, float mu) {
-    return mu < -sqrt(saturate(1.0 - (Rg / r) * (Rg / r))) ? float3(0,0,0) : Transmittance(r, mu);
-}
-
 // Bruneton 5.1.1: subtract the radiance beyond the cloud hit, weighted by transmission.
 float4 SegmentScattering(float r, float mu, float muSun, float nu, float d, float endSun, float3 transmission)
 {
@@ -160,12 +146,6 @@ float3 InscatteredLight(float3 entry, float3 ray, float3 light, float distanceKm
     }
     scatter.w *= smoothstep(0.35, 0.7, muSun);
     return (scatter.rgb * PhaseFunctionR(nu) + GetMie(scatter) * PhaseFunctionM(nu)) * _SunIntensity;
-}
-
-float3 ReflectedLight(float3 albedo, float sun)
-{
-    float3 direct = transmittanceWithShadow(CloudKm, sun) * pow(saturate(sun), 2.0);
-    return albedo * (direct + Irradiance(CloudKm, sun)) * (_SunIntensity / PI);
 }
 
 

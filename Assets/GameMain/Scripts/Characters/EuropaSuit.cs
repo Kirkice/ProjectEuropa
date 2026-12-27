@@ -56,10 +56,14 @@ public sealed class EuropaSuit : MonoBehaviour
         helmet = Chest.Find("Helmet");
         Bind = pelvis.parent.localRotation;
         restHip = pelvis.localPosition;
-        left = new Leg(pelvis, ".L");
-        right = new Leg(pelvis, ".R");
         open = sleeves.sharedMesh.GetBlendShapeIndex("Open");
         grip = sleeves.sharedMesh.GetBlendShapeIndex("Grip");
+    }
+
+    void OnEnable()
+    {
+        left = new Leg(pelvis, ".L");
+        right = new Leg(pelvis, ".R");
     }
 
     // The prefab root stays at the pilot's feet while the arms follow the eye or seat.

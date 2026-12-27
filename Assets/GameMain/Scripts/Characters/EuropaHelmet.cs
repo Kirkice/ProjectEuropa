@@ -116,5 +116,12 @@ internal sealed class EuropaHelmet
     {
         RenderPipelineManager.beginCameraRendering -= SelectVisor;
         Clear();
+        // Pose applies the current camera aspect and pitch relative to the original lens.
+        // A new controller must not use that fitted transform as its bind pose.
+        if (shell)
+        {
+            shell.localRotation = bind;
+            shell.localScale = bindScale;
+        }
     }
 }

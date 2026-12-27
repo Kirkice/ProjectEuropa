@@ -883,7 +883,16 @@ namespace UnityEngine.Rendering.HighDefinition
                     {
                         if (hdCamera.antialiasing == HDAdditionalCameraData.AntialiasingMode.TemporalAntialiasing)
                         {
-                            source = DoTemporalAntialiasing(renderGraph, hdCamera, depthBuffer, motionVectors, depthBufferMipChain, source, prepassOutput.stencilBuffer, postDoF: false, "TAA Destination");
+#if UNITY_EDITOR_WIN || (UNITY_STANDALONE_WIN && !UNITY_EDITOR)
+                            if (upsamplerData == null && !PostProcessEnableAlpha(hdCamera) &&
+                                hdCamera.camera.TryGetComponent<Dlss5Bridge>(out var bridge) && bridge.CanRender(hdCamera))
+                            {
+                                var resolved = GetPostprocessOutputHandle(renderGraph, "DLSS5 Destination", GraphicsFormat.B10G11R11_UFloatPack32);
+                                source = bridge.Record(renderGraph, hdCamera, source, depthBuffer, motionVectors, resolved);
+                            }
+                            else
+#endif
+                                source = DoTemporalAntialiasing(renderGraph, hdCamera, depthBuffer, motionVectors, depthBufferMipChain, source, prepassOutput.stencilBuffer, postDoF: false, "TAA Destination");
                             RestoreNonjitteredMatrices(renderGraph, hdCamera);
 
                             if (hdCamera.taaSharpenMode == HDAdditionalCameraData.TAASharpenMode.PostSharpen)

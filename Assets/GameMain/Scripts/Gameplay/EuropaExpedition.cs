@@ -1,6 +1,8 @@
 using UnityEngine;
 using UnityEngine.Playables;
 using UnityEngine.Rendering;
+using Prompt = HudPrompts.Prompt;
+using Signal = EuropaHud.Signal;
 
 /// <summary>协调苏醒、步行、登车、驾驶和下车。场景对象均由 EuropaLand 的嵌套预制体提供。</summary>
 [RequireComponent(typeof(PlayableDirector))]
@@ -53,6 +55,8 @@ public sealed class EuropaExpedition : MonoBehaviour
     const float Restart = 4.07f, PurgeStart = 4.42f, ClearTime = 5.94f;
     Mode mode;
     PlayableDirector director;
+    float arrivalTime;
+    bool resumeArrival;
     Camera view;
     Transform pilot;
     Vector3 landing;
@@ -64,12 +68,9 @@ public sealed class EuropaExpedition : MonoBehaviour
         view = Camera.main;
         rover = drive.transform;
         drive.Initialize(surface, contact);
-        cabin.Initialize();
         cameraLighting = view.GetComponent<EuropaLighting>();
         cameraLighting.SetRefraction(true);
         pilot = astronaut.transform;
-        gloves = new EuropaGloves(astronaut, SuitScale);
-        helmet = new EuropaHelmet(astronaut, view, SuitScale);
         // 初始站位和朝向直接取自预制体，便于在场景中调整落点。
         yaw = pilot.eulerAngles.y;
         side = Mathf.Sign(rover.InverseTransformPoint(pilot.position).x);
@@ -77,15 +78,35 @@ public sealed class EuropaExpedition : MonoBehaviour
         view.fieldOfView = EvaFov;
         director = GetComponent<PlayableDirector>();
         director.extrapolationMode = DirectorWrapMode.None;
-        director.stopped += Arrive;
+        BindPresentation();
         director.Play();
     }
 
-    void OnDestroy()
+    // A script reload keeps scene references, but drops the managed rig and playable graph.
+    void OnEnable()
+    {
+        if (!director) return; // First enable precedes Start and the suit's Awake.
+        BindPresentation();
+        resumeArrival = mode == Mode.Arrival;
+    }
+
+    void BindPresentation()
+    {
+        gloves = new EuropaGloves(astronaut, SuitScale);
+        helmet = new EuropaHelmet(astronaut, view, SuitScale);
+        if (mode == Mode.Arrival)
+            director.stopped += Arrive;
+    }
+
+    void OnDisable()
     {
         if (director)
             director.stopped -= Arrive;
         helmet?.Dispose();
+    }
+
+    void OnDestroy()
+    {
         if (captured)
             Capture(false);
     }
@@ -126,7 +147,15 @@ public sealed class EuropaExpedition : MonoBehaviour
     {
         if (mode == Mode.Arrival)
         {
-            if (Input.GetKeyDown(KeyCode.Space) || Input.GetKeyDown(KeyCode.Escape))
+            // Unity resets the director after OnEnable during a domain reload.
+            if (resumeArrival)
+            {
+                resumeArrival = false;
+                director.Play();
+                director.time = arrivalTime;
+                director.Evaluate();
+            }
+            if (Input.GetKeyDown(PilotKeys.Skip) || Input.GetKeyDown(KeyCode.Escape))
             {
                 director.Stop();
             }
@@ -134,7 +163,7 @@ public sealed class EuropaExpedition : MonoBehaviour
         }
         if (Input.GetKeyDown(KeyCode.Escape))
             Capture(false);
-        if (Input.GetMouseButtonDown(0))
+        if (Input.GetKeyDown(PilotKeys.Resume))
             Capture(true);
         Vector2 move =
             Vector2.ClampMagnitude(new Vector2(Input.GetAxisRaw("Horizontal"), Input.GetAxisRaw("Vertical")), 1);
@@ -154,10 +183,10 @@ public sealed class EuropaExpedition : MonoBehaviour
                 pitch = Mathf.Clamp(pitch - Input.GetAxis("Mouse Y") * 2, -85, 99);
             }
         }
-        if (mode == Mode.Drive && Input.GetKeyDown(KeyCode.V))
+        if (mode == Mode.Drive && Input.GetKeyDown(PilotKeys.Camera))
             SelectCamera(!chase);
-        bool space = mode == Mode.Walk ? Input.GetKeyDown(KeyCode.Space) : Input.GetKey(KeyCode.Space);
-        Step(move, Input.GetKeyDown(KeyCode.E), space, Input.GetKey(KeyCode.LeftShift),
+        bool space = mode == Mode.Walk ? Input.GetKeyDown(KeyCode.Space) : Input.GetKey(PilotKeys.Brake);
+        Step(move, Input.GetKeyDown(PilotKeys.Use), space, Input.GetKey(KeyCode.LeftShift),
             Mathf.Min(Time.deltaTime, .08f));
     }
 
@@ -338,7 +367,7 @@ public sealed class EuropaExpedition : MonoBehaviour
             {
                 eye += shot.localPosition;
                 // Timeline: regain consciousness, catch a short breath, then exhale as the head rises.
-                float t = (float)director.time;
+                float t = arrivalTime = (float)director.time;
                 float closed = 1 - Ramp(.46f, 1.4f, t) + Ramp(1.42f, 1.58f, t) - Ramp(1.58f, 1.87f, t);
                 float gasp = Ramp(1.84f, 2.47f, t) - Ramp(2.55f, 3.3f, t);
                 float exhale = Ramp(2.85f, 3.93f, t);
@@ -394,49 +423,48 @@ public sealed class EuropaExpedition : MonoBehaviour
 
     void UpdateHud()
     {
-        bool arrival = mode == Mode.Arrival;
-        float arrivalTime = arrival ? (float)director.time : 0f;
         if (mode == Mode.Climb || mode == Mode.Descend)
         {
             hud.Fade(1f - Ramp(.08f, .5f, Mathf.Abs(climb - .5f)));
             return;
         }
 
+        if (mode == Mode.Arrival)
+        {
+            float time = arrivalTime;
+            Signal system = time < 1.87f || time > 6.55f ? Signal.None
+                : time < Restart ? Signal.Offline
+                : time < PurgeStart ? Signal.Restart
+                : time < ClearTime ? Signal.Purge : Signal.Online;
+            hud.Present(system, Ramp(Restart, ClearTime, time), Prompt.None);
+            return;
+        }
+
+        if (!captured)
+        {
+            hud.Present(Signal.None, 0, Prompt.Resume);
+            return;
+        }
+
         if (mode == Mode.Drive)
         {
-            if (!chase && drive.Speed != 0f)
-                hud.Hide();
-            else
-                hud.ShowDriving(!safeExit   ? "NO SAFE EXIT"
-                        : drive.Blocked     ? "PATH BLOCKED"
-                        : drive.Speed != 0f ? "[ V ]   COCKPIT     [ SPACE ]   BRAKE"
-                        : chase             ? "[ V ]   COCKPIT     [ E ]   DISEMBARK"
-                                            : "[ V ]   CHASE CAM     [ E ]   DISEMBARK");
+            Prompt action = !safeExit ? Prompt.Unsafe
+                : drive.Blocked ? Prompt.Blocked
+                : drive.Speed != 0f ? (chase ? Prompt.Moving : Prompt.None)
+                : chase ? Prompt.Chase : Prompt.Cockpit;
+            hud.Present(Signal.None, 0, action);
             return;
         }
 
-        bool nearDoor = !arrival && NearDoor();
-        bool lookingDown = !arrival && pitch > 46f;
-        if ((arrival && (arrivalTime < 1.87f || arrivalTime > 6.55f)) || (lookingDown && captured && !nearDoor))
+        bool board = NearDoor();
+        if (board || pitch > 46f || warmth >= .25f)
         {
-            hud.Hide();
+            hud.Present(Signal.None, 0, board ? Prompt.Board : Prompt.None);
             return;
         }
 
-        string message = mode switch { Mode.Arrival when arrivalTime < Restart => "LIFE SUPPORT OFFLINE",
-            Mode.Arrival when arrivalTime < PurgeStart => "LIFE SUPPORT RESTART",
-            Mode.Arrival when arrivalTime < ClearTime => "VISOR PURGE", Mode.Arrival => "LIFE SUPPORT ONLINE",
-            _ when nearDoor => "[ E ]   BOARD ROVER", _ when!captured => "CLICK TO RESUME",
-            _ when warmth <=
-                .05f => "RESERVE POWER   /   WALK ONLY",
-            _ when warmth <
-                .25f => "LOW HEAT   /   REACH ROVER",
-            _ => "EVA   /   THERMAL RESERVE" };
-        float level = arrival ? Ramp(Restart, ClearTime, arrivalTime) : warmth;
-        bool warning = arrival ? arrivalTime < Restart : warmth < .25f;
-        Vector3? target = !arrival && warning && !nearDoor
-            ? view.WorldToViewportPoint(rover.position + Vector3.up * .17f)
-            : null;
-        hud.ShowStatus(message, level, warning, lookingDown, target);
+        Vector3 marker = view.WorldToViewportPoint(rover.position + Vector3.up * .17f);
+        float metres = Vector3.Distance(pilot.position, rover.position) / MarsRoverDrive.Scale;
+        hud.Present(warmth <= .05f ? Signal.Reserve : Signal.LowHeat, warmth, Prompt.None, marker, metres);
     }
 }

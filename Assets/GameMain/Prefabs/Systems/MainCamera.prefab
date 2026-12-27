@@ -13,6 +13,7 @@ GameObject:
   - component: {fileID: 5600219238640297389}
   - component: {fileID: 3513501588696563986}
   - component: {fileID: 1301477183269524155}
+  - component: {fileID: 7179458131560920611}
   m_Layer: 0
   m_Name: MainCamera
   m_TagString: MainCamera
@@ -245,3 +246,16 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 24d72527144aa406bbc7340b92f0ce90, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::EuropaLighting
+--- !u!114 &7179458131560920611
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5190692000991563558}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 33a4b8fd9277490e8a68810240e67de3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.RenderPipelines.HighDefinition.Runtime::UnityEngine.Rendering.HighDefinition.Dlss5Bridge
+  guides: {fileID: 7200000, guid: 1953092485844e1d8562e1160496f2da, type: 3}

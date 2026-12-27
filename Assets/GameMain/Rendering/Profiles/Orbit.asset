@@ -366,6 +366,32 @@ MonoBehaviour:
   - {fileID: -9092744919587065619}
   - {fileID: 2384557214826092950}
   - {fileID: -6475508147228322263}
+  - {fileID: 7938584350423802428}
+--- !u!114 &7938584350423802428
+MonoBehaviour:
+  m_ObjectHideFlags: 3
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 42ef2681fa3dc8c4fa031f044e68c63f, type: 3}
+  m_Name: GlobalIllumination
+  m_EditorClassIdentifier: Unity.RenderPipelines.HighDefinition.Runtime::UnityEngine.Rendering.HighDefinition.GlobalIllumination
+  active: 1
+  quality:
+    m_OverrideState: 1
+    m_Value: 1
+  enable:
+    m_OverrideState: 1
+    m_Value: 1
+  tracing:
+    m_OverrideState: 1
+    m_Value: 1
+  fullResolutionSS:
+    m_OverrideState: 1
+    m_Value: 1
 --- !u!114 &524365141392564465
 MonoBehaviour:
   m_ObjectHideFlags: 3

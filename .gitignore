@@ -1,7 +1,9 @@
 .idea
 /Library
 /MemoryCaptures
+/Recordings/
 /Logs
+/DLSS5-URP.log
 /Temp
 /Assembly-CSharp-Editor.csproj
 /Assembly-CSharp.csproj

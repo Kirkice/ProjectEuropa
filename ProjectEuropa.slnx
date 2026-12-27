@@ -17,7 +17,6 @@
     <Project Path="Packages/com.unity.render-pipelines.high-definition/Tests/Runtime/Unity.RenderPipelines.HighDefinition.Runtime.Tests.gen.csproj" />
   </Folder>
   <Project Path="Assets/Assembly-CSharp-Editor.gen.csproj" />
-  <Project Path="Assets/Assembly-CSharp-firstpass.gen.csproj" />
   <Project Path="Assets/Assembly-CSharp.gen.csproj" />
   <Project Path="Main.EntryPoint.csproj" />
 </Solution>
