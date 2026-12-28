@@ -1,0 +1,467 @@
+{
+ "bubble_01_sheet_premul_underwaterCamera": {
+  "shader_path_id": {
+   "m_FileID": 2,
+   "m_PathID": -2188259611642823778
+  },
+  "keywords": "FX_DEFORM_OFF FX_NEARCLIP_OFF FX_REFRACT FX_SOFTEDGES FX_UNDERWATER WBOIT",
+  "floats": {
+   "FX_LightMode": 0.0,
+   "_AffectedByDayNightCycle": 1.0,
+   "_AlphaPow": 1.0,
+   "_ClipFade": 0.0,
+   "_ClipOffset": 0.0,
+   "_Cutoff": 0.0010000000474974513,
+   "_DeformStrength": 0.20000000298023224,
+   "_DstBlend": 1.0,
+   "_DstBlend2": 10.0,
+   "_FresnelFade": 2.0,
+   "_FresnelPow": 5.0,
+   "_InvFade": 2.281428575515747,
+   "_LightDesaturation": 0.800000011920929,
+   "_LightWrapAround": 0.20000000298023224,
+   "_LocalFloodLevel": 0.0,
+   "_Mode": 2.0,
+   "_MyCullVariable": 2.0,
+   "_NormalSharpness": 0.25,
+   "_NormalStrength": 1.0,
+   "_RefractStrength": 0.10000000149011612,
+   "_SeaLevel": -0.5,
+   "_SelfIllumination": 0.003000000026077032,
+   "_Speed": 1.0,
+   "_SrcBlend": 1.0,
+   "_SrcBlend2": 0.0,
+   "_SurfFade": 0.019999999552965164,
+   "_ZOffset": 0.0,
+   "_Ztest": 2.0
+  },
+  "colors": {
+   "_Color": {
+    "r": 1.0,
+    "g": 1.0,
+    "b": 1.0,
+    "a": 1.0
+   },
+   "_ColorStrength": {
+    "r": 2.0,
+    "g": 2.0,
+    "b": 2.0,
+    "a": 1.0
+   },
+   "_ColorStrengthAtNight": {
+    "r": 1.5,
+    "g": 1.5,
+    "b": 1.5,
+    "a": 1.0
+   },
+   "_DeformMap_Speed": {
+    "r": 0.10000000149011612,
+    "g": 0.10000000149011612,
+    "b": 0.0,
+    "a": 0.0
+   },
+   "_DeformMap_TriplanarUV": {
+    "r": 0.5,
+    "g": 0.5,
+    "b": 0.5,
+    "a": 0.0
+   },
+   "_Frequency": {
+    "r": 0.5,
+    "g": 0.5,
+    "b": 0.5,
+    "a": 0.0
+   },
+   "_MainTex2_Speed": {
+    "r": 0.5,
+    "g": 0.0,
+    "b": 0.0,
+    "a": 0.0
+   },
+   "_MainTex2_TriplanarUV": {
+    "r": 0.5,
+    "g": 0.5,
+    "b": 0.5,
+    "a": 0.0
+   },
+   "_MainTex_Speed": {
+    "r": 0.5,
+    "g": 0.5,
+    "b": 0.5,
+    "a": 0.0
+   },
+   "_MainTex_TriplanarUV": {
+    "r": 0.5,
+    "g": 0.5,
+    "b": 0.5,
+    "a": 0.0
+   },
+   "_NormalMap_Speed": {
+    "r": 0.10000000149011612,
+    "g": 0.10000000149011612,
+    "b": 0.0,
+    "a": 0.0
+   },
+   "_NormalMap_TriplanarUV": {
+    "r": 1.0,
+    "g": 1.0,
+    "b": 1.0,
+    "a": 1.0
+   },
+   "_RefractMap_Speed": {
+    "r": 0.0,
+    "g": 0.0,
+    "b": 0.0,
+    "a": 0.0
+   },
+   "_RefractMap_TriplanarUV": {
+    "r": 1.0,
+    "g": 1.0,
+    "b": 1.0,
+    "a": 1.0
+   },
+   "_RefractStrength": {
+    "r": -0.019999999552965164,
+    "g": -0.019999999552965164,
+    "b": 0.0,
+    "a": 0.0
+   },
+   "_Scale": {
+    "r": 0.0,
+    "g": 1.0,
+    "b": 0.0,
+    "a": 0.0
+   }
+  },
+  "textures": {
+   "_DeformMap": {
+    "m_FileID": 0,
+    "m_PathID": 0
+   },
+   "_MainTex": {
+    "m_FileID": 1,
+    "m_PathID": -5104970398044483552
+   },
+   "_MainTex2": {
+    "m_FileID": 0,
+    "m_PathID": 0
+   },
+   "_NormalMap": {
+    "m_FileID": 0,
+    "m_PathID": 0
+   },
+   "_RefractMap": {
+    "m_FileID": 0,
+    "m_PathID": 0
+   }
+  }
+ },
+ "bubble_01_sheet_premul_underwaterClipCloseVertexLit": {
+  "shader_path_id": {
+   "m_FileID": 1,
+   "m_PathID": -2188259611642823778
+  },
+  "keywords": "FX_DEFORM_OFF FX_LIGHTMODE_VERTEX FX_LIGHT_2SIDED FX_NEARCLIP FX_REFRACT FX_SOFTEDGES FX_UNDERWATER WBOIT",
+  "floats": {
+   "FX_LightMode": 1.0,
+   "_AffectedByDayNightCycle": 1.0,
+   "_AlphaPow": 1.0,
+   "_ClipFade": 2.0,
+   "_ClipOffset": 4.0,
+   "_Cutoff": 0.0,
+   "_DeformStrength": 0.20000000298023224,
+   "_DstBlend": 1.0,
+   "_DstBlend2": 10.0,
+   "_FresnelFade": 2.0,
+   "_FresnelPow": 5.0,
+   "_InvFade": 1.0,
+   "_LightDesaturation": 0.75,
+   "_LightWrapAround": 0.20000000298023224,
+   "_LocalFloodLevel": 0.0,
+   "_Mode": 2.0,
+   "_MyCullVariable": 2.0,
+   "_NormalSharpness": 0.25,
+   "_NormalStrength": 1.0,
+   "_RefractStrength": -0.019999999552965164,
+   "_SeaLevel": 0.0,
+   "_SelfIllumination": 0.029999999329447746,
+   "_Speed": 1.0,
+   "_SrcBlend": 1.0,
+   "_SrcBlend2": 0.0,
+   "_SurfFade": 2.0,
+   "_ZOffset": 0.0,
+   "_Ztest": 2.0
+  },
+  "colors": {
+   "_Color": {
+    "r": 1.0,
+    "g": 1.0,
+    "b": 1.0,
+    "a": 1.0
+   },
+   "_ColorStrength": {
+    "r": 2.0,
+    "g": 2.0,
+    "b": 2.0,
+    "a": 1.0
+   },
+   "_ColorStrengthAtNight": {
+    "r": 1.5,
+    "g": 1.5,
+    "b": 1.5,
+    "a": 1.0
+   },
+   "_DeformMap_Speed": {
+    "r": 0.10000000149011612,
+    "g": 0.10000000149011612,
+    "b": 0.0,
+    "a": 0.0
+   },
+   "_DeformMap_TriplanarUV": {
+    "r": 1.0,
+    "g": 1.0,
+    "b": 1.0,
+    "a": 1.0
+   },
+   "_Frequency": {
+    "r": 0.5,
+    "g": 0.5,
+    "b": 0.5,
+    "a": 0.0
+   },
+   "_MainTex2_Speed": {
+    "r": 0.0,
+    "g": 0.0,
+    "b": 0.0,
+    "a": 0.0
+   },
+   "_MainTex2_TriplanarUV": {
+    "r": 1.0,
+    "g": 1.0,
+    "b": 1.0,
+    "a": 1.0
+   },
+   "_MainTex_Speed": {
+    "r": 0.10000000149011612,
+    "g": 0.10000000149011612,
+    "b": 0.0,
+    "a": 0.0
+   },
+   "_MainTex_TriplanarUV": {
+    "r": 1.0,
+    "g": 1.0,
+    "b": 1.0,
+    "a": 1.0
+   },
+   "_NormalMap_Speed": {
+    "r": 0.10000000149011612,
+    "g": 0.10000000149011612,
+    "b": 0.0,
+    "a": 0.0
+   },
+   "_NormalMap_TriplanarUV": {
+    "r": 1.0,
+    "g": 1.0,
+    "b": 1.0,
+    "a": 1.0
+   },
+   "_RefractMap_Speed": {
+    "r": 0.10000000149011612,
+    "g": 0.10000000149011612,
+    "b": 0.0,
+    "a": 0.0
+   },
+   "_RefractMap_TriplanarUV": {
+    "r": 1.0,
+    "g": 1.0,
+    "b": 1.0,
+    "a": 1.0
+   },
+   "_RefractStrength": {
+    "r": 0.05000000074505806,
+    "g": 0.05000000074505806,
+    "b": 0.02500000037252903,
+    "a": 0.02500000037252903
+   },
+   "_Scale": {
+    "r": 0.0,
+    "g": 1.0,
+    "b": 0.0,
+    "a": 0.0
+   }
+  },
+  "textures": {
+   "_DeformMap": {
+    "m_FileID": 0,
+    "m_PathID": 0
+   },
+   "_MainTex": {
+    "m_FileID": 2,
+    "m_PathID": -5104970398044483552
+   },
+   "_MainTex2": {
+    "m_FileID": 0,
+    "m_PathID": 0
+   },
+   "_NormalMap": {
+    "m_FileID": 0,
+    "m_PathID": 0
+   },
+   "_RefractMap": {
+    "m_FileID": 0,
+    "m_PathID": 0
+   }
+  }
+ },
+ "waterBlob_01_sheet_premul_underwaterClipClose": {
+  "shader_path_id": {
+   "m_FileID": 2,
+   "m_PathID": -2188259611642823778
+  },
+  "keywords": "FX_DEFORM_OFF FX_NEARCLIP FX_SOFTEDGES FX_UNDERWATER WBOIT",
+  "floats": {
+   "FX_LightMode": 0.0,
+   "_AffectedByDayNightCycle": 1.0,
+   "_AlphaPow": 1.0,
+   "_ClipFade": 1.0,
+   "_ClipOffset": 2.0,
+   "_Cutoff": 0.0010000000474974513,
+   "_DeformStrength": 0.20000000298023224,
+   "_DstBlend": 1.0,
+   "_DstBlend2": 10.0,
+   "_FresnelFade": 2.0,
+   "_FresnelPow": 5.0,
+   "_InvFade": 0.4660714268684387,
+   "_LightDesaturation": 0.0,
+   "_LightWrapAround": 0.20000000298023224,
+   "_LocalFloodLevel": 0.0,
+   "_Mode": 2.0,
+   "_MyCullVariable": 2.0,
+   "_NormalSharpness": 0.25,
+   "_NormalStrength": 1.0,
+   "_RefractStrength": 0.20000000298023224,
+   "_SeaLevel": 0.0,
+   "_SelfIllumination": 0.003000000026077032,
+   "_Speed": 1.0,
+   "_SrcBlend": 1.0,
+   "_SrcBlend2": 0.0,
+   "_SurfFade": 2.0,
+   "_ZOffset": 0.0,
+   "_Ztest": 2.0
+  },
+  "colors": {
+   "_Color": {
+    "r": 1.0,
+    "g": 1.0,
+    "b": 1.0,
+    "a": 1.0
+   },
+   "_ColorStrength": {
+    "r": 1.0,
+    "g": 1.0,
+    "b": 1.0,
+    "a": 1.0
+   },
+   "_ColorStrengthAtNight": {
+    "r": 1.0,
+    "g": 1.0,
+    "b": 1.0,
+    "a": 0.5
+   },
+   "_DeformMap_Speed": {
+    "r": 0.10000000149011612,
+    "g": 0.10000000149011612,
+    "b": 0.0,
+    "a": 0.0
+   },
+   "_DeformMap_TriplanarUV": {
+    "r": 0.5,
+    "g": 0.5,
+    "b": 0.5,
+    "a": 0.0
+   },
+   "_Frequency": {
+    "r": 0.5,
+    "g": 0.5,
+    "b": 0.5,
+    "a": 0.0
+   },
+   "_MainTex2_Speed": {
+    "r": 0.5,
+    "g": 0.0,
+    "b": 0.0,
+    "a": 0.0
+   },
+   "_MainTex2_TriplanarUV": {
+    "r": 0.5,
+    "g": 0.5,
+    "b": 0.5,
+    "a": 0.0
+   },
+   "_MainTex_Speed": {
+    "r": 0.5,
+    "g": 0.5,
+    "b": 0.5,
+    "a": 0.0
+   },
+   "_MainTex_TriplanarUV": {
+    "r": 0.5,
+    "g": 0.5,
+    "b": 0.5,
+    "a": 0.0
+   },
+   "_NormalMap_Speed": {
+    "r": 0.10000000149011612,
+    "g": 0.10000000149011612,
+    "b": 0.0,
+    "a": 0.0
+   },
+   "_NormalMap_TriplanarUV": {
+    "r": 1.0,
+    "g": 1.0,
+    "b": 1.0,
+    "a": 1.0
+   },
+   "_RefractMap_Speed": {
+    "r": 0.5,
+    "g": 0.5,
+    "b": 0.5,
+    "a": 0.0
+   },
+   "_RefractMap_TriplanarUV": {
+    "r": 1.0,
+    "g": 1.0,
+    "b": 1.0,
+    "a": 1.0
+   },
+   "_Scale": {
+    "r": 0.0,
+    "g": 1.0,
+    "b": 0.0,
+    "a": 0.0
+   }
+  },
+  "textures": {
+   "_DeformMap": {
+    "m_FileID": 0,
+    "m_PathID": 0
+   },
+   "_MainTex": {
+    "m_FileID": 1,
+    "m_PathID": 4092048547268201021
+   },
+   "_MainTex2": {
+    "m_FileID": 0,
+    "m_PathID": 0
+   },
+   "_NormalMap": {
+    "m_FileID": 0,
+    "m_PathID": 0
+   },
+   "_RefractMap": {
+    "m_FileID": 0,
+    "m_PathID": 0
+   }
+  }
+ }
+}

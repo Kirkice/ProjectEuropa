@@ -2,14 +2,17 @@ Shader "Europa/Sea Floor"
 {
     Properties
     {
-        _MudAlbedo ("Tree Spires mud albedo", 2D) = "white" {}
-        _RockAlbedo ("Tree Spires rock albedo", 2D) = "white" {}
+        [NoScaleOffset] _MudAlbedo ("Sediment", 2D) = "white" {}
+        [NoScaleOffset] _MudNormal ("Sediment slopes (AG)", 2D) = "gray" {}
+        [NoScaleOffset] _MudSurface ("Sediment gloss (B)", 2D) = "gray" {}
+        [NoScaleOffset] _RockAlbedo ("Basalt", 2D) = "white" {}
+        [NoScaleOffset] _RockNormal ("Basalt slopes (AG)", 2D) = "gray" {}
+        [NoScaleOffset] _RockSurface ("Basalt gloss (B)", 2D) = "gray" {}
         _MudTint ("Mud tint", Color) = (0.88, 0.95, 0.82, 1)
         _RockTint ("Rock tint", Color) = (0.72, 0.80, 0.95, 1)
-        _AlbedoBoost ("Albedo boost", Float) = 1.4
-        _TileMud ("Mud tiling (m)", Float) = 18
-        _TileRock ("Rock tiling (m)", Float) = 11
-        _WaterLevel ("Water level", Float) = 0
+        _AlbedoBoost ("Albedo scale", Float) = 2.5
+        _TileMud ("Sediment scale (m)", Float) = 8
+        _TileRock ("Basalt scale (m)", Float) = 7
     }
     SubShader
     {
@@ -18,71 +21,49 @@ Shader "Europa/Sea Floor"
         #pragma target 4.5
         #include "Packages/com.unity.render-pipelines.core/ShaderLibrary/Common.hlsl"
         #include "Packages/com.unity.render-pipelines.high-definition/Runtime/ShaderLibrary/ShaderVariables.hlsl"
+        #include "SubnauticaWaterCommon.hlsl"
 
-        TEXTURE2D(_MudAlbedo);
-        TEXTURE2D(_RockAlbedo);
-
-        float4 _MudTint;
-        float4 _RockTint;
-        float _AlbedoBoost;
-        float _TileMud;
-        float _TileRock;
-        float _WaterLevel;
+        TEXTURE2D(_MudAlbedo); TEXTURE2D(_MudNormal); TEXTURE2D(_MudSurface);
+        TEXTURE2D(_RockAlbedo); TEXTURE2D(_RockNormal); TEXTURE2D(_RockSurface);
+        CBUFFER_START(UnityPerMaterial)
+            float4 _MudTint, _RockTint;
+            float _AlbedoBoost, _TileMud, _TileRock;
+        CBUFFER_END
 
         struct Varyings
         {
             float4 positionCS : SV_POSITION;
-            float3 positionWS : TEXCOORD0;
+            float3 positionRWS : TEXCOORD0;
             float3 normalWS : TEXCOORD1;
         };
 
         Varyings Vert(float3 positionOS : POSITION, float3 normalOS : NORMAL)
         {
             Varyings o;
-            o.positionWS = TransformObjectToWorld(positionOS);
-            o.positionCS = TransformWorldToHClip(o.positionWS);
+            o.positionRWS = TransformObjectToWorld(positionOS);
+            o.positionCS = TransformWorldToHClip(o.positionRWS);
             o.normalWS = TransformObjectToWorldNormal(normalOS);
             return o;
         }
 
-        float Hash(float2 p)
-        {
-            p = frac(p * float2(127.1, 311.7));
-            p += dot(p, p + 34.23);
-            return frac(p.x * p.y);
-        }
+        struct Layer { float4 pigment; float3 gradient; float gloss; };
 
-        float Noise(float2 p)
+        Layer Project(TEXTURE2D_PARAM(colorMap, smp), TEXTURE2D(slopeMap), TEXTURE2D(surfaceMap), float3 p, float3 w)
         {
-            float2 i = floor(p);
-            float2 f = frac(p);
-            f = f * f * (3.0 - 2.0 * f);
-            float a = Hash(i);
-            float b = Hash(i + float2(1, 0));
-            float c = Hash(i + float2(0, 1));
-            float d = Hash(i + float2(1, 1));
-            return lerp(lerp(a, b, f.x), lerp(c, d, f.x), f.y);
-        }
-
-        float4 SampleAlbedo(Varyings i)
-        {
-            float3 n = normalize(i.normalWS);
-            float2 xz = i.positionWS.xz;
-            float slope = 1.0 - saturate(n.y);
-            float patch = Noise(xz * 0.018) * 0.65 + Noise(xz * 0.055) * 0.35;
-            float rockMask = smoothstep(0.20, 0.56, slope + (patch - 0.5) * 0.32);
-            float mudMix = smoothstep(0.30, 0.68, patch + slope * 0.45);
-
-            float3 mud = SAMPLE_TEXTURE2D(_MudAlbedo, s_linear_repeat_sampler, xz / _TileMud).rgb;
-            float3 rock = SAMPLE_TEXTURE2D(_RockAlbedo, s_linear_repeat_sampler, xz / _TileRock).rgb;
-            float3 albedo = lerp(mud * _MudTint.rgb, rock * _RockTint.rgb, rockMask);
-            // Subtle second-scale breakup keeps the 2048 maps from tiling at distance.
-            albedo *= 0.82 + 0.32 * lerp(mudMix, 1.0 - mudMix, 0.45);
-            albedo *= lerp(0.80, 1.0, saturate(n.y * 0.5 + 0.5));
-            return float4(albedo * _AlbedoBoost, 1.0);
+            Layer a;
+            a.pigment = SAMPLE_TEXTURE2D(colorMap, smp, p.zy) * w.x
+                      + SAMPLE_TEXTURE2D(colorMap, smp, p.xz) * w.y
+                      + SAMPLE_TEXTURE2D(colorMap, smp, p.xy) * w.z;
+            float2 x = SAMPLE_TEXTURE2D(slopeMap, smp, p.zy).ag * 2 - 1;
+            float2 y = SAMPLE_TEXTURE2D(slopeMap, smp, p.xz).ag * 2 - 1;
+            float2 z = SAMPLE_TEXTURE2D(slopeMap, smp, p.xy).ag * 2 - 1;
+            a.gradient = float3(0,x.y,x.x) * w.x + float3(y.x,0,y.y) * w.y + float3(z,0) * w.z;
+            a.gloss = SAMPLE_TEXTURE2D(surfaceMap, smp, p.zy).b * w.x
+                    + SAMPLE_TEXTURE2D(surfaceMap, smp, p.xz).b * w.y
+                    + SAMPLE_TEXTURE2D(surfaceMap, smp, p.xy).b * w.z;
+            return a;
         }
         ENDHLSL
-
         Pass
         {
             Name "DepthForwardOnly"
@@ -91,7 +72,7 @@ Shader "Europa/Sea Floor"
             HLSLPROGRAM
             #pragma vertex Vert
             #pragma fragment Depth
-            void Depth(Varyings i) {}
+            void Depth() {}
             ENDHLSL
         }
         Pass
@@ -104,7 +85,22 @@ Shader "Europa/Sea Floor"
             #pragma fragment Frag
             float4 Frag(Varyings i) : SV_Target
             {
-                return SampleAlbedo(i);
+                float3 p = GetAbsolutePositionWS(i.positionRWS);
+                float3 n = normalize(i.normalWS);
+                float3 w = n*n;
+                w *= w;
+                w /= w.x + w.y + w.z;
+                Layer rock = Project(TEXTURE2D_ARGS(_RockAlbedo, s_linear_repeat_sampler), _RockNormal, _RockSurface, p / _TileRock, w);
+                Layer mud = Project(TEXTURE2D_ARGS(_MudAlbedo, s_linear_repeat_sampler), _MudNormal, _MudSurface, p / _TileMud, w);
+                float patchiness = SAMPLE_TEXTURE2D(_MudAlbedo, s_linear_repeat_sampler, p.xz * 0.018).a;
+                float fill = smoothstep(0.55, 0.98, n.y + 0.45 * (patchiness - 0.5) + 0.24 * (mud.pigment.a - rock.pigment.a));
+                float3 color = lerp(rock.pigment.rgb * _RockTint.rgb, mud.pigment.rgb * _MudTint.rgb, fill);
+                float3 slope = lerp(rock.gradient, mud.gradient, fill);
+                float3 normal = normalize(n + (slope - n * dot(n, slope)) * 1.25);
+                float rough = clamp(1 - lerp(rock.gloss, mud.gloss, fill), 0.23, 0.94);
+                float cavity = lerp(rock.pigment.a, mud.pigment.a, fill);
+                float ao = lerp(0.43, 1.0, smoothstep(0.08,0.58,cavity));
+                return float4(OceanShadeSurface(color * _AlbedoBoost, 0, p, normal, rough, ao), 1);
             }
             ENDHLSL
         }

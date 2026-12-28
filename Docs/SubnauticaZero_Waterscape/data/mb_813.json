@@ -1,0 +1,208 @@
+{
+ "m_GameObject": {
+  "m_FileID": 0,
+  "m_PathID": 8
+ },
+ "m_Enabled": 1,
+ "m_Script": {
+  "m_FileID": 16777216,
+  "m_PathID": 30450647040
+ },
+ "m_Name": "",
+ "settings": {
+  "m_FileID": 0,
+  "m_PathID": 814
+ },
+ "surfaceShader": {
+  "m_FileID": 14,
+  "m_PathID": 4255665679290251456
+ },
+ "updateFoamShader": {
+  "m_FileID": 14,
+  "m_PathID": 4883321017384754309
+ },
+ "updateNormalsShader": {
+  "m_FileID": 14,
+  "m_PathID": -1476977769519292394
+ },
+ "updateSpectrumShader": {
+  "m_FileID": 14,
+  "m_PathID": -5790358090833075444
+ },
+ "interpolateShader": {
+  "m_FileID": 14,
+  "m_PathID": -1170181639788340915
+ },
+ "packDisplacementShader": {
+  "m_FileID": 14,
+  "m_PathID": 634344549673464309
+ },
+ "resizeShader": {
+  "m_FileID": 14,
+  "m_PathID": 2354553326158110650
+ },
+ "copyDepthBufferShader": {
+  "m_FileID": 14,
+  "m_PathID": 1116094406961234784
+ },
+ "underWaterBrightnessCurve": {
+  "m_Curve": [
+   {
+    "time": 0.0029296875,
+    "value": 1.509675145149231,
+    "inSlope": 0.0,
+    "outSlope": 0.0,
+    "weightedMode": 0,
+    "inWeight": 0.3333333432674408,
+    "outWeight": 0.3333333432674408
+   },
+   {
+    "time": 46.932281494140625,
+    "value": 3.9798402786254883,
+    "inSlope": 0.007167646661400795,
+    "outSlope": 0.007167646661400795,
+    "weightedMode": 0,
+    "inWeight": 0.3333333432674408,
+    "outWeight": 0.3333333432674408
+   },
+   {
+    "time": 111.61734008789062,
+    "value": 1.0,
+    "inSlope": -0.046066902577877045,
+    "outSlope": 0.0,
+    "weightedMode": 0,
+    "inWeight": 0.3333333432674408,
+    "outWeight": 0.3333333432674408
+   }
+  ],
+  "m_PreInfinity": 2,
+  "m_PostInfinity": 2,
+  "m_RotationOrder": 0
+ },
+ "useWaterWaterBrightnessCurve": 1,
+ "displacementGenerator": {
+  "updateDisplacementShader": {
+   "m_FileID": 14,
+   "m_PathID": 5171675425210078707
+  },
+  "updateSpectrumShader": {
+   "m_FileID": 14,
+   "m_PathID": -5790358090833075444
+  },
+  "patchLength": 2000.0,
+  "choppyScale": 4.199999809265137,
+  "minWaveSize": 0.10000000149011612,
+  "phillipsAmplitude": 0.07000000029802322,
+  "windAngle": 45.0,
+  "windSpeed": 400.0,
+  "windDependency": 0.07000000029802322
+ },
+ "causticsGenerator": {
+  "tilingShader": {
+   "m_FileID": 0,
+   "m_PathID": 0
+  },
+  "updateCausticsShader": {
+   "m_FileID": 0,
+   "m_PathID": 0
+  },
+  "causticsSize": 2.5,
+  "causticsTextureSize": 256,
+  "causticsFloorDepth": 2.0,
+  "causticsRefractionIndex": 1.3300000429153442,
+  "causticsColorDispersion": 0.07999999821186066,
+  "causticsTexture": {
+   "m_FileID": 0,
+   "m_PathID": 0
+  }
+ },
+ "rebuild": 0,
+ "refractionIndex": 1.3300000429153442,
+ "underWaterRefractionIndex": 1.100000023841858,
+ "underWaterRefractionDepthScale": 0.009999999776482582,
+ "waterOffset": 0.0,
+ "sequenceLength": 5.0,
+ "causticsGeneration": 1,
+ "frameTextureSize": 128,
+ "numCausticsFrames": 64,
+ "causticsFramesPerSecond": 25,
+ "cubicInterpolation": 0,
+ "reflectionColor": {
+  "r": 0.7068965435028076,
+  "g": 0.9558823108673096,
+  "b": 1.0,
+  "a": 1.0
+ },
+ "refractionColor": {
+  "r": 1.0,
+  "g": 1.0,
+  "b": 1.0,
+  "a": 1.0
+ },
+ "backLightTint": {
+  "r": 0.11418678611516953,
+  "g": 1.0,
+  "b": 0.05882352590560913,
+  "a": 1.0
+ },
+ "sunReflectionGloss": 400.0,
+ "sunReflectionAmount": 1.0,
+ "waveHeightThicknessScale": 0.1599999964237213,
+ "foamTexture": {
+  "m_FileID": 14,
+  "m_PathID": 7708980821852599040
+ },
+ "foamMaskTexture": {
+  "m_FileID": 14,
+  "m_PathID": 4730037639630870494
+ },
+ "foamSmoothing": 6.0,
+ "foamRate": 9.0,
+ "foamScale": 6.0,
+ "foamAmountTexture": {
+  "m_FileID": 0,
+  "m_PathID": 0
+ },
+ "foamDecay": 5.0,
+ "foamDistance": 5.0,
+ "subSurfaceFoamColor": {
+  "r": 0.10000000149011612,
+  "g": 0.20000000298023224,
+  "b": 0.10000000149011612,
+  "a": 1.0
+ },
+ "subSurfaceFoamScale": 30.0,
+ "displacementTextureFoamAmountMultiplier": 5.0,
+ "sunLight": {
+  "m_FileID": 0,
+  "m_PathID": 637
+ },
+ "clipCameraSize": 64.0,
+ "clipTextureSize": 1024,
+ "ssrDownsample": 0,
+ "iterations": 200,
+ "binarySearchIterations": 0,
+ "pixelStride": 1,
+ "pixelStrideZCutoff": 100.0,
+ "pixelZSizeOffset": 0.10000000149011612,
+ "maxRayDistance": 100000.0,
+ "enableReflection": 0,
+ "screenEdgeFadeStart": 0.9779999852180481,
+ "eyeFadeStart": 0.0,
+ "eyeFadeEnd": 1.0,
+ "screenSpaceRefractionIndex": 1.3300000429153442,
+ "screenSpaceInternalReflectionFlatness": 0.8949999809265137,
+ "screenSpaceReflectionMaxDistance": 32.0,
+ "screenSpaceReflectionNumSteps": 16,
+ "consoleScreenSpaceReflectionMaxDistance": 32.0,
+ "consoleScreenSpaceReflectionNumSteps": 8,
+ "numTrianglesPerPatch": 800,
+ "minPatchSize": 5.0,
+ "errorThreshold": 50.0,
+ "timeScale": 1.0,
+ "visible": 1,
+ "skyManager": {
+  "m_FileID": 0,
+  "m_PathID": 810
+ }
+}

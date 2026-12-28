@@ -3,52 +3,59 @@ Shader "Europa/Sea Flora"
     Properties
     {
         _MainTex("Albedo", 2D) = "white" {}
-        [Normal] _NormalMap("Normal map (linear RGB, unused for lighting)", 2D) = "bump" {}
-        _EmissionMap("Emission map", 2D) = "black" {}
-        _Color("Albedo tint", Color) = (1, 1, 1, 1)
-        [HDR] _EmissionColor("HDR emission (values above 1 read as raw > 1)", Color) = (0, 0, 0, 1)
-        _NormalStrength("Normal micro-contrast", Range(0, 1)) = 1
-        _AlbedoBoost("Albedo boost (deep-water readability)", Range(0, 8)) = 4.5
+        [NoScaleOffset] _NormalMap("Tangent normal (linear RGB)", 2D) = "bump" {}
+        [NoScaleOffset] _EmissionMap("Emission", 2D) = "black" {}
+        _Color("Albedo tint", Color) = (1,1,1,1)
+        [HDR] _EmissionColor("Emission radiance", Color) = (0,0,0,1)
+        _NormalStrength("Normal strength", Range(0,1)) = 1
+        _AlbedoBoost("Albedo scale", Float) = 2.1
+        _Roughness("Roughness", Range(0.1,1)) = 0.66
     }
     SubShader
     {
         Tags { "RenderPipeline"="HDRenderPipeline" "RenderType"="Opaque" "Queue"="Geometry" }
-        Cull Back
         HLSLINCLUDE
         #pragma target 4.5
+        #pragma multi_compile_instancing
         #include "Packages/com.unity.render-pipelines.core/ShaderLibrary/Common.hlsl"
         #include "Packages/com.unity.render-pipelines.high-definition/Runtime/ShaderLibrary/ShaderVariables.hlsl"
-
+        #include "SubnauticaWaterCommon.hlsl"
         CBUFFER_START(UnityPerMaterial)
-            float4 _MainTex_ST;
-            float4 _Color;
-        float4 _EmissionColor;
-        float _NormalStrength;
-        float _AlbedoBoost;
+            float4 _MainTex_ST, _Color, _EmissionColor;
+            float _NormalStrength, _AlbedoBoost, _Roughness;
         CBUFFER_END
+        TEXTURE2D(_MainTex); SAMPLER(sampler_MainTex);
+        TEXTURE2D(_NormalMap); SAMPLER(sampler_NormalMap);
+        TEXTURE2D(_EmissionMap); SAMPLER(sampler_EmissionMap);
 
-        TEXTURE2D(_MainTex);
-        SAMPLER(sampler_MainTex);
-        TEXTURE2D(_NormalMap);
-        SAMPLER(sampler_NormalMap);
-        TEXTURE2D(_EmissionMap);
-        SAMPLER(sampler_EmissionMap);
-
+        struct Attributes
+        {
+            float3 positionOS : POSITION;
+            float3 normalOS : NORMAL;
+            float4 tangentOS : TANGENT;
+            float2 uv : TEXCOORD0;
+            UNITY_VERTEX_INPUT_INSTANCE_ID
+        };
         struct Varyings
         {
             float4 positionCS : SV_POSITION;
             float2 uv : TEXCOORD0;
+            float3 positionRWS : TEXCOORD1;
+            float3 normal : TEXCOORD2;
+            float4 tangent : TEXCOORD3;
         };
-
-        Varyings Vert(float3 positionOS : POSITION, float2 uv : TEXCOORD0)
+        Varyings Vert(Attributes i)
         {
+            UNITY_SETUP_INSTANCE_ID(i);
             Varyings o;
-            o.positionCS = TransformWorldToHClip(TransformObjectToWorld(positionOS));
-            o.uv = TRANSFORM_TEX(uv, _MainTex);
+            o.positionRWS = TransformObjectToWorld(i.positionOS);
+            o.positionCS = TransformWorldToHClip(o.positionRWS);
+            o.normal = TransformObjectToWorldNormal(i.normalOS);
+            o.tangent = float4(TransformObjectToWorldDir(i.tangentOS.xyz), i.tangentOS.w * GetOddNegativeScale());
+            o.uv = TRANSFORM_TEX(i.uv, _MainTex);
             return o;
         }
         ENDHLSL
-
         Pass
         {
             Name "DepthForwardOnly"
@@ -70,21 +77,16 @@ Shader "Europa/Sea Flora"
             #pragma fragment Frag
             float4 Frag(Varyings i) : SV_Target
             {
-                float3 albedo = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, i.uv).rgb * _Color.rgb;
-                // The waterscape fog pass shades from the depth-derived geometric normal, so the
-                // normal map only adds a subtle crevice contrast to the raw albedo.
-                float3 tangentNormal = SAMPLE_TEXTURE2D(_NormalMap, sampler_NormalMap, i.uv).rgb * 2.0 - 1.0;
-                float flatness = saturate(tangentNormal.z);
-                albedo *= lerp(1.0, 0.80 + 0.20 * flatness, _NormalStrength);
-                albedo = saturate(albedo * _AlbedoBoost);
-
+                float3 albedo = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, i.uv).rgb * _Color.rgb * _AlbedoBoost;
+                float3 n = SafeNormalize(i.normal);
+                float3 t = SafeNormalize(i.tangent.xyz - n * dot(i.tangent.xyz, n));
+                float3 b = cross(n,t) * i.tangent.w;
+                float2 xy = (SAMPLE_TEXTURE2D(_NormalMap, sampler_NormalMap, i.uv).rg * 2 - 1) * _NormalStrength;
+                n = SafeNormalize(n * sqrt(max(0.001, 1 - dot(xy,xy))) + t * xy.x + b * xy.y);
                 float3 emission = SAMPLE_TEXTURE2D(_EmissionMap, sampler_EmissionMap, i.uv).rgb * _EmissionColor.rgb;
-                // Raw albedo stays <= 1. HDR emission is carried by raw components above 1 so the
-                // waterscape fog pass can preserve the excess instead of treating it as albedo.
-                return float4(albedo + max(emission, 0.0), 1.0);
+                return float4(OceanShadeSurface(albedo, emission, GetAbsolutePositionWS(i.positionRWS), n, _Roughness, 1), 1);
             }
             ENDHLSL
         }
     }
-    Fallback Off
 }

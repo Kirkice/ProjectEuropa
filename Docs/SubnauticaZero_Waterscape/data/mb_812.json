@@ -1,0 +1,3381 @@
+{
+ "m_GameObject": {
+  "m_FileID": 0,
+  "m_PathID": 8
+ },
+ "m_Enabled": 1,
+ "m_Script": {
+  "m_FileID": 16777216,
+  "m_PathID": 33319550976
+ },
+ "m_Name": "",
+ "blurShader": {
+  "m_FileID": 14,
+  "m_PathID": -6212567801416661877
+ },
+ "unwrapShader": {
+  "m_FileID": 14,
+  "m_PathID": 8590475517324601624
+ },
+ "lookupShader": {
+  "m_FileID": 14,
+  "m_PathID": -5710600486846971605
+ },
+ "debugShader": {
+  "m_FileID": 14,
+  "m_PathID": -6317375635678041862
+ },
+ "atmosphereVolumeShader": {
+  "m_FileID": 14,
+  "m_PathID": -6192982507803018404
+ },
+ "resizeShader": {
+  "m_FileID": 14,
+  "m_PathID": -931276254174982711
+ },
+ "world": {
+  "m_FileID": 0,
+  "m_PathID": 883
+ },
+ "biomeSettings": [
+  {
+   "name": "arctic",
+   "settings": {
+    "absorption": {
+     "x": 125.0,
+     "y": 20.0,
+     "z": 4.0
+    },
+    "scattering": 1.2000000476837158,
+    "scatteringColor": {
+     "r": 1.0,
+     "g": 1.0,
+     "b": 1.0,
+     "a": 1.0
+    },
+    "murkiness": 0.18000000715255737,
+    "emissive": {
+     "r": 0.0,
+     "g": 0.0,
+     "b": 0.0,
+     "a": 1.0
+    },
+    "emissiveScale": 1.0,
+    "startDistance": 25.0,
+    "sunlightScale": 1.0,
+    "ambientScale": 1.5,
+    "temperature": 0.0
+   },
+   "skyPrefab": {
+    "m_FileID": 48,
+    "m_PathID": -1715292594023892027
+   }
+  },
+  {
+   "name": "sparseArctic",
+   "settings": {
+    "absorption": {
+     "x": 150.0,
+     "y": 15.0,
+     "z": 3.0
+    },
+    "scattering": 0.5,
+    "scatteringColor": {
+     "r": 1.0,
+     "g": 1.0,
+     "b": 1.0,
+     "a": 1.0
+    },
+    "murkiness": 0.699999988079071,
+    "emissive": {
+     "r": 0.0,
+     "g": 0.0,
+     "b": 0.0,
+     "a": 1.0
+    },
+    "emissiveScale": 1.0,
+    "startDistance": 35.0,
+    "sunlightScale": 1.2000000476837158,
+    "ambientScale": 1.5,
+    "temperature": 0.0
+   },
+   "skyPrefab": {
+    "m_FileID": 48,
+    "m_PathID": -1715292594023892027
+   }
+  },
+  {
+   "name": "glacialBay",
+   "settings": {
+    "absorption": {
+     "x": 35.0,
+     "y": 5.0,
+     "z": 3.0
+    },
+    "scattering": 1.0,
+    "scatteringColor": {
+     "r": 0.015841923654079437,
+     "g": 0.8396226167678833,
+     "b": 0.7579746842384338,
+     "a": 1.0
+    },
+    "murkiness": 0.699999988079071,
+    "emissive": {
+     "r": 0.49528300762176514,
+     "g": 0.9905660152435303,
+     "b": 0.7924527525901794,
+     "a": 1.0
+    },
+    "emissiveScale": 0.05000000074505806,
+    "startDistance": 35.0,
+    "sunlightScale": 1.0,
+    "ambientScale": 1.0,
+    "temperature": 0.0
+   },
+   "skyPrefab": {
+    "m_FileID": 48,
+    "m_PathID": -1715292594023892027
+   }
+  },
+  {
+   "name": "arcticKelp",
+   "settings": {
+    "absorption": {
+     "x": 5.0,
+     "y": 1.5,
+     "z": 2.0
+    },
+    "scattering": 0.25,
+    "scatteringColor": {
+     "r": 1.0,
+     "g": 1.0,
+     "b": 1.0,
+     "a": 1.0
+    },
+    "murkiness": 3.0,
+    "emissive": {
+     "r": 0.0,
+     "g": 0.0,
+     "b": 0.0,
+     "a": 1.0
+    },
+    "emissiveScale": 1.0,
+    "startDistance": 35.0,
+    "sunlightScale": 1.0,
+    "ambientScale": 1.25,
+    "temperature": 20.0
+   },
+   "skyPrefab": {
+    "m_FileID": 1,
+    "m_PathID": 2969
+   }
+  },
+  {
+   "name": "twistyBridges",
+   "settings": {
+    "absorption": {
+     "x": 35.0,
+     "y": 5.0,
+     "z": 3.0
+    },
+    "scattering": 1.0,
+    "scatteringColor": {
+     "r": 0.0,
+     "g": 0.5344827175140381,
+     "b": 0.4401622712612152,
+     "a": 1.0
+    },
+    "murkiness": 0.5,
+    "emissive": {
+     "r": 0.0,
+     "g": 0.8676469326019287,
+     "b": 1.0,
+     "a": 1.0
+    },
+    "emissiveScale": 0.019999999552965164,
+    "startDistance": 30.0,
+    "sunlightScale": 1.100000023841858,
+    "ambientScale": 0.5,
+    "temperature": 4.0
+   },
+   "skyPrefab": {
+    "m_FileID": 1,
+    "m_PathID": 2977
+   }
+  },
+  {
+   "name": "twistyBridges_Shallow",
+   "settings": {
+    "absorption": {
+     "x": 25.0,
+     "y": 9.0,
+     "z": 3.0
+    },
+    "scattering": 0.38499999046325684,
+    "scatteringColor": {
+     "r": 1.0,
+     "g": 1.0,
+     "b": 1.0,
+     "a": 1.0
+    },
+    "murkiness": 0.4000000059604645,
+    "emissive": {
+     "r": 0.2392157018184662,
+     "g": 1.0,
+     "b": 0.8862745761871338,
+     "a": 1.0
+    },
+    "emissiveScale": 0.029999999329447746,
+    "startDistance": 20.0,
+    "sunlightScale": 1.2000000476837158,
+    "ambientScale": 0.6000000238418579,
+    "temperature": 6.0
+   },
+   "skyPrefab": {
+    "m_FileID": 1,
+    "m_PathID": 2967
+   }
+  },
+  {
+   "name": "twistyBridges_OuterCave",
+   "settings": {
+    "absorption": {
+     "x": 35.0,
+     "y": 5.0,
+     "z": 3.0
+    },
+    "scattering": 1.0,
+    "scatteringColor": {
+     "r": 0.0,
+     "g": 0.5344827175140381,
+     "b": 0.4401622712612152,
+     "a": 1.0
+    },
+    "murkiness": 0.5,
+    "emissive": {
+     "r": 0.0,
+     "g": 0.8509804606437683,
+     "b": 1.0,
+     "a": 1.0
+    },
+    "emissiveScale": 0.03999999910593033,
+    "startDistance": 15.0,
+    "sunlightScale": 0.4000000059604645,
+    "ambientScale": 1.100000023841858,
+    "temperature": 6.0
+   },
+   "skyPrefab": {
+    "m_FileID": 1,
+    "m_PathID": 2975
+   }
+  },
+  {
+   "name": "twistyBridges_Cave",
+   "settings": {
+    "absorption": {
+     "x": 35.0,
+     "y": 5.0,
+     "z": 3.0
+    },
+    "scattering": 1.0,
+    "scatteringColor": {
+     "r": 0.0,
+     "g": 0.5344827175140381,
+     "b": 0.4401622712612152,
+     "a": 1.0
+    },
+    "murkiness": 0.5,
+    "emissive": {
+     "r": 0.0,
+     "g": 0.8509804606437683,
+     "b": 1.0,
+     "a": 1.0
+    },
+    "emissiveScale": 0.03999999910593033,
+    "startDistance": 15.0,
+    "sunlightScale": 0.0,
+    "ambientScale": 1.100000023841858,
+    "temperature": 6.0
+   },
+   "skyPrefab": {
+    "m_FileID": 1,
+    "m_PathID": 2975
+   }
+  },
+  {
+   "name": "twistyBridges_InnerCave",
+   "settings": {
+    "absorption": {
+     "x": 35.0,
+     "y": 5.0,
+     "z": 3.0
+    },
+    "scattering": 1.0,
+    "scatteringColor": {
+     "r": 0.0,
+     "g": 0.5344827175140381,
+     "b": 0.4401622712612152,
+     "a": 1.0
+    },
+    "murkiness": 0.5,
+    "emissive": {
+     "r": 0.0,
+     "g": 0.8509804606437683,
+     "b": 1.0,
+     "a": 1.0
+    },
+    "emissiveScale": 0.019999999552965164,
+    "startDistance": 15.0,
+    "sunlightScale": 0.0,
+    "ambientScale": 1.100000023841858,
+    "temperature": 6.0
+   },
+   "skyPrefab": {
+    "m_FileID": 1,
+    "m_PathID": 2975
+   }
+  },
+  {
+   "name": "twistyBridges_Cave_Sanctuary",
+   "settings": {
+    "absorption": {
+     "x": 35.0,
+     "y": 5.0,
+     "z": 3.0
+    },
+    "scattering": 1.0,
+    "scatteringColor": {
+     "r": 0.0,
+     "g": 0.5344827175140381,
+     "b": 0.4401622712612152,
+     "a": 1.0
+    },
+    "murkiness": 0.5,
+    "emissive": {
+     "r": 0.0,
+     "g": 0.8509804606437683,
+     "b": 1.0,
+     "a": 1.0
+    },
+    "emissiveScale": 0.019999999552965164,
+    "startDistance": 15.0,
+    "sunlightScale": 0.0,
+    "ambientScale": 1.100000023841858,
+    "temperature": 6.0
+   },
+   "skyPrefab": {
+    "m_FileID": 1,
+    "m_PathID": 2975
+   }
+  },
+  {
+   "name": "lilyPads",
+   "settings": {
+    "absorption": {
+     "x": 20.0,
+     "y": 5.0,
+     "z": 6.0
+    },
+    "scattering": 0.5,
+    "scatteringColor": {
+     "r": 1.0,
+     "g": 1.0,
+     "b": 1.0,
+     "a": 1.0
+    },
+    "murkiness": 0.44999998807907104,
+    "emissive": {
+     "r": 0.18039216101169586,
+     "g": 0.6039215922355652,
+     "b": 0.40392160415649414,
+     "a": 1.0
+    },
+    "emissiveScale": 0.05000000074505806,
+    "startDistance": 20.0,
+    "sunlightScale": 1.0,
+    "ambientScale": 1.25,
+    "temperature": 20.0
+   },
+   "skyPrefab": {
+    "m_FileID": 49,
+    "m_PathID": -351631534369658164
+   }
+  },
+  {
+   "name": "lilyPads_Islands",
+   "settings": {
+    "absorption": {
+     "x": 20.0,
+     "y": 5.0,
+     "z": 6.0
+    },
+    "scattering": 0.6000000238418579,
+    "scatteringColor": {
+     "r": 1.0,
+     "g": 1.0,
+     "b": 1.0,
+     "a": 1.0
+    },
+    "murkiness": 0.44999998807907104,
+    "emissive": {
+     "r": 0.18039216101169586,
+     "g": 0.6039215922355652,
+     "b": 0.40392160415649414,
+     "a": 1.0
+    },
+    "emissiveScale": 0.05000000074505806,
+    "startDistance": 20.0,
+    "sunlightScale": 1.0,
+    "ambientScale": 1.25,
+    "temperature": 20.0
+   },
+   "skyPrefab": {
+    "m_FileID": 49,
+    "m_PathID": -351631534369658164
+   }
+  },
+  {
+   "name": "lilyPads_Islands_Cave",
+   "settings": {
+    "absorption": {
+     "x": 20.0,
+     "y": 5.0,
+     "z": 6.0
+    },
+    "scattering": 0.30000001192092896,
+    "scatteringColor": {
+     "r": 1.0,
+     "g": 1.0,
+     "b": 1.0,
+     "a": 1.0
+    },
+    "murkiness": 0.6000000238418579,
+    "emissive": {
+     "r": 0.18039216101169586,
+     "g": 0.6039215922355652,
+     "b": 0.28486546874046326,
+     "a": 1.0
+    },
+    "emissiveScale": 0.4000000059604645,
+    "startDistance": 10.0,
+    "sunlightScale": 0.0,
+    "ambientScale": 1.0,
+    "temperature": 20.0
+   },
+   "skyPrefab": {
+    "m_FileID": 49,
+    "m_PathID": -351631534369658164
+   }
+  },
+  {
+   "name": "lilyPads_MegaIsland_CaveInterior",
+   "settings": {
+    "absorption": {
+     "x": 20.0,
+     "y": 5.0,
+     "z": 6.0
+    },
+    "scattering": 0.20000000298023224,
+    "scatteringColor": {
+     "r": 1.0,
+     "g": 1.0,
+     "b": 1.0,
+     "a": 1.0
+    },
+    "murkiness": 0.44999998807907104,
+    "emissive": {
+     "r": 0.18039216101169586,
+     "g": 0.6039215922355652,
+     "b": 0.40392160415649414,
+     "a": 1.0
+    },
+    "emissiveScale": 0.05000000074505806,
+    "startDistance": 20.0,
+    "sunlightScale": 0.5,
+    "ambientScale": 1.0,
+    "temperature": 20.0
+   },
+   "skyPrefab": {
+    "m_FileID": 50,
+    "m_PathID": -5827512311390402300
+   }
+  },
+  {
+   "name": "lilyPads_MegaIsland_CaveCorridor",
+   "settings": {
+    "absorption": {
+     "x": 20.0,
+     "y": 5.0,
+     "z": 6.0
+    },
+    "scattering": 0.20000000298023224,
+    "scatteringColor": {
+     "r": 1.0,
+     "g": 1.0,
+     "b": 1.0,
+     "a": 1.0
+    },
+    "murkiness": 0.44999998807907104,
+    "emissive": {
+     "r": 0.18039216101169586,
+     "g": 0.6039215922355652,
+     "b": 0.40392160415649414,
+     "a": 1.0
+    },
+    "emissiveScale": 0.019999999552965164,
+    "startDistance": 20.0,
+    "sunlightScale": 0.25,
+    "ambientScale": 1.0,
+    "temperature": 20.0
+   },
+   "skyPrefab": {
+    "m_FileID": 1,
+    "m_PathID": 2966
+   }
+  },
+  {
+   "name": "lilyPads_ShipWreck",
+   "settings": {
+    "absorption": {
+     "x": 20.0,
+     "y": 5.0,
+     "z": 6.0
+    },
+    "scattering": 0.6000000238418579,
+    "scatteringColor": {
+     "r": 1.0,
+     "g": 1.0,
+     "b": 1.0,
+     "a": 1.0
+    },
+    "murkiness": 0.3499999940395355,
+    "emissive": {
+     "r": 0.18039216101169586,
+     "g": 0.6039215922355652,
+     "b": 0.40392160415649414,
+     "a": 1.0
+    },
+    "emissiveScale": 0.013000000268220901,
+    "startDistance": 25.0,
+    "sunlightScale": 1.0,
+    "ambientScale": 1.25,
+    "temperature": 20.0
+   },
+   "skyPrefab": {
+    "m_FileID": 49,
+    "m_PathID": -351631534369658164
+   }
+  },
+  {
+   "name": "thermalSpires",
+   "settings": {
+    "absorption": {
+     "x": 30.0,
+     "y": 12.0,
+     "z": 8.0
+    },
+    "scattering": 0.30000001192092896,
+    "scatteringColor": {
+     "r": 1.0,
+     "g": 1.0,
+     "b": 1.0,
+     "a": 1.0
+    },
+    "murkiness": 0.5,
+    "emissive": {
+     "r": 0.062745101749897,
+     "g": 0.13725490868091583,
+     "b": 0.19607844948768616,
+     "a": 1.0
+    },
+    "emissiveScale": 0.5,
+    "startDistance": 25.0,
+    "sunlightScale": 1.0,
+    "ambientScale": 1.5,
+    "temperature": 25.0
+   },
+   "skyPrefab": {
+    "m_FileID": 1,
+    "m_PathID": 3026
+   }
+  },
+  {
+   "name": "thermalSpires_cave",
+   "settings": {
+    "absorption": {
+     "x": 5.0,
+     "y": 2.0,
+     "z": 1.0
+    },
+    "scattering": 0.30000001192092896,
+    "scatteringColor": {
+     "r": 1.0,
+     "g": 1.0,
+     "b": 1.0,
+     "a": 1.0
+    },
+    "murkiness": 0.75,
+    "emissive": {
+     "r": 0.5188679099082947,
+     "g": 0.4315478205680847,
+     "b": 0.27656638622283936,
+     "a": 1.0
+    },
+    "emissiveScale": 0.20000000298023224,
+    "startDistance": 15.0,
+    "sunlightScale": 0.0,
+    "ambientScale": 0.800000011920929,
+    "temperature": 35.0
+   },
+   "skyPrefab": {
+    "m_FileID": 1,
+    "m_PathID": 3027
+   }
+  },
+  {
+   "name": "thermalSpiresDeep",
+   "settings": {
+    "absorption": {
+     "x": 30.0,
+     "y": 12.0,
+     "z": 8.0
+    },
+    "scattering": 0.4000000059604645,
+    "scatteringColor": {
+     "r": 1.0,
+     "g": 1.0,
+     "b": 1.0,
+     "a": 1.0
+    },
+    "murkiness": 0.75,
+    "emissive": {
+     "r": 0.062745101749897,
+     "g": 0.13725490868091583,
+     "b": 0.19607844948768616,
+     "a": 1.0
+    },
+    "emissiveScale": 0.5,
+    "startDistance": 25.0,
+    "sunlightScale": 1.0,
+    "ambientScale": 0.800000011920929,
+    "temperature": 45.0
+   },
+   "skyPrefab": {
+    "m_FileID": 1,
+    "m_PathID": 3027
+   }
+  },
+  {
+   "name": "purpleVents",
+   "settings": {
+    "absorption": {
+     "x": 8.0,
+     "y": 7.0,
+     "z": 7.0
+    },
+    "scattering": 0.3499999940395355,
+    "scatteringColor": {
+     "r": 0.40392160415649414,
+     "g": 0.615686297416687,
+     "b": 0.8000000715255737,
+     "a": 1.0
+    },
+    "murkiness": 0.6499999761581421,
+    "emissive": {
+     "r": 0.0,
+     "g": 0.16470588743686676,
+     "b": 0.21568629145622253,
+     "a": 1.0
+    },
+    "emissiveScale": 5.0,
+    "startDistance": 24.0,
+    "sunlightScale": 1.0,
+    "ambientScale": 1.5,
+    "temperature": 20.0
+   },
+   "skyPrefab": {
+    "m_FileID": 51,
+    "m_PathID": -8911472560983758203
+   }
+  },
+  {
+   "name": "purpleVents_ShipWreck",
+   "settings": {
+    "absorption": {
+     "x": 8.0,
+     "y": 7.0,
+     "z": 7.0
+    },
+    "scattering": 0.5,
+    "scatteringColor": {
+     "r": 0.40392160415649414,
+     "g": 0.615686297416687,
+     "b": 0.8000000715255737,
+     "a": 1.0
+    },
+    "murkiness": 0.6499999761581421,
+    "emissive": {
+     "r": 0.0,
+     "g": 0.16470588743686676,
+     "b": 0.21568629145622253,
+     "a": 1.0
+    },
+    "emissiveScale": 5.0,
+    "startDistance": 24.0,
+    "sunlightScale": 1.0,
+    "ambientScale": 1.5,
+    "temperature": 40.0
+   },
+   "skyPrefab": {
+    "m_FileID": 51,
+    "m_PathID": -8911472560983758203
+   }
+  },
+  {
+   "name": "purpleVents_Deep",
+   "settings": {
+    "absorption": {
+     "x": 8.0,
+     "y": 7.0,
+     "z": 7.0
+    },
+    "scattering": 0.3499999940395355,
+    "scatteringColor": {
+     "r": 0.40392160415649414,
+     "g": 0.615686297416687,
+     "b": 0.8000000715255737,
+     "a": 1.0
+    },
+    "murkiness": 0.6499999761581421,
+    "emissive": {
+     "r": 0.0,
+     "g": 0.16470588743686676,
+     "b": 0.21568629145622253,
+     "a": 1.0
+    },
+    "emissiveScale": 5.0,
+    "startDistance": 24.0,
+    "sunlightScale": 0.0,
+    "ambientScale": 1.5,
+    "temperature": 40.0
+   },
+   "skyPrefab": {
+    "m_FileID": 1,
+    "m_PathID": 2978
+   }
+  },
+  {
+   "name": "purpleVents_Crevice",
+   "settings": {
+    "absorption": {
+     "x": 8.0,
+     "y": 7.0,
+     "z": 7.0
+    },
+    "scattering": 0.3499999940395355,
+    "scatteringColor": {
+     "r": 0.40392160415649414,
+     "g": 0.615686297416687,
+     "b": 0.8000000715255737,
+     "a": 1.0
+    },
+    "murkiness": 0.6499999761581421,
+    "emissive": {
+     "r": 0.0,
+     "g": 0.16470588743686676,
+     "b": 0.21568629145622253,
+     "a": 1.0
+    },
+    "emissiveScale": 5.0,
+    "startDistance": 24.0,
+    "sunlightScale": 0.5,
+    "ambientScale": 1.5,
+    "temperature": 40.0
+   },
+   "skyPrefab": {
+    "m_FileID": 1,
+    "m_PathID": 2978
+   }
+  },
+  {
+   "name": "crystalCave",
+   "settings": {
+    "absorption": {
+     "x": 5.0,
+     "y": 5.0,
+     "z": 5.5
+    },
+    "scattering": 0.0,
+    "scatteringColor": {
+     "r": 1.0,
+     "g": 1.0,
+     "b": 1.0,
+     "a": 1.0
+    },
+    "murkiness": 0.699999988079071,
+    "emissive": {
+     "r": 0.4026344120502472,
+     "g": 0.5275899767875671,
+     "b": 0.9811320900917053,
+     "a": 1.0
+    },
+    "emissiveScale": 0.20000000298023224,
+    "startDistance": 20.0,
+    "sunlightScale": 0.0,
+    "ambientScale": 0.0,
+    "temperature": 30.0
+   },
+   "skyPrefab": {
+    "m_FileID": 52,
+    "m_PathID": 3007930740034854612
+   }
+  },
+  {
+   "name": "crystalCave_Fissure",
+   "settings": {
+    "absorption": {
+     "x": 6.0,
+     "y": 3.5,
+     "z": 6.5
+    },
+    "scattering": 0.0,
+    "scatteringColor": {
+     "r": 1.0,
+     "g": 1.0,
+     "b": 1.0,
+     "a": 1.0
+    },
+    "murkiness": 0.4000000059604645,
+    "emissive": {
+     "r": 0.5076093077659607,
+     "g": 0.5843137502670288,
+     "b": 0.2823529541492462,
+     "a": 1.0
+    },
+    "emissiveScale": 0.25,
+    "startDistance": 5.0,
+    "sunlightScale": 0.0,
+    "ambientScale": 0.0,
+    "temperature": 50.0
+   },
+   "skyPrefab": {
+    "m_FileID": 52,
+    "m_PathID": 3007930740034854612
+   }
+  },
+  {
+   "name": "crystalCave_Vent",
+   "settings": {
+    "absorption": {
+     "x": 6.0,
+     "y": 3.5,
+     "z": 6.5
+    },
+    "scattering": 0.0,
+    "scatteringColor": {
+     "r": 1.0,
+     "g": 1.0,
+     "b": 1.0,
+     "a": 1.0
+    },
+    "murkiness": 0.4000000059604645,
+    "emissive": {
+     "r": 0.5076093077659607,
+     "g": 0.5843137502670288,
+     "b": 0.2823529541492462,
+     "a": 1.0
+    },
+    "emissiveScale": 0.25,
+    "startDistance": 5.0,
+    "sunlightScale": 0.0,
+    "ambientScale": 0.0,
+    "temperature": 80.0
+   },
+   "skyPrefab": {
+    "m_FileID": 52,
+    "m_PathID": 3007930740034854612
+   }
+  },
+  {
+   "name": "fabricatorcaverns",
+   "settings": {
+    "absorption": {
+     "x": 4.0,
+     "y": 3.0,
+     "z": 6.0
+    },
+    "scattering": 0.10000000149011612,
+    "scatteringColor": {
+     "r": 1.0,
+     "g": 1.0,
+     "b": 1.0,
+     "a": 1.0
+    },
+    "murkiness": 0.6000000238418579,
+    "emissive": {
+     "r": 0.11764706671237946,
+     "g": 0.5098039507865906,
+     "b": 0.658823549747467,
+     "a": 1.0
+    },
+    "emissiveScale": 0.20000000298023224,
+    "startDistance": 30.0,
+    "sunlightScale": 0.0,
+    "ambientScale": 0.0,
+    "temperature": 6.0
+   },
+   "skyPrefab": {
+    "m_FileID": 52,
+    "m_PathID": 3007930740034854612
+   }
+  },
+  {
+   "name": "deepArctic",
+   "settings": {
+    "absorption": {
+     "x": 125.0,
+     "y": 20.0,
+     "z": 4.0
+    },
+    "scattering": 1.2000000476837158,
+    "scatteringColor": {
+     "r": 1.0,
+     "g": 1.0,
+     "b": 1.0,
+     "a": 1.0
+    },
+    "murkiness": 0.18000000715255737,
+    "emissive": {
+     "r": 0.0,
+     "g": 0.0,
+     "b": 0.0,
+     "a": 1.0
+    },
+    "emissiveScale": 1.0,
+    "startDistance": 25.0,
+    "sunlightScale": 1.0,
+    "ambientScale": 1.5,
+    "temperature": -2.0
+   },
+   "skyPrefab": {
+    "m_FileID": 52,
+    "m_PathID": 3007930740034854612
+   }
+  },
+  {
+   "name": "kelpForest",
+   "settings": {
+    "absorption": {
+     "x": 7.0,
+     "y": 4.5,
+     "z": 4.5
+    },
+    "scattering": 1.2000000476837158,
+    "scatteringColor": {
+     "r": 1.0,
+     "g": 1.0,
+     "b": 1.0,
+     "a": 1.0
+    },
+    "murkiness": 0.20000000298023224,
+    "emissive": {
+     "r": 0.0,
+     "g": 0.0,
+     "b": 0.0,
+     "a": 1.0
+    },
+    "emissiveScale": 0.0,
+    "startDistance": 25.0,
+    "sunlightScale": 1.0,
+    "ambientScale": 1.0,
+    "temperature": 5.0
+   },
+   "skyPrefab": {
+    "m_FileID": 1,
+    "m_PathID": 2969
+   }
+  },
+  {
+   "name": "lilyPads_Deep",
+   "settings": {
+    "absorption": {
+     "x": 5.0,
+     "y": 5.5,
+     "z": 6.5
+    },
+    "scattering": 0.5,
+    "scatteringColor": {
+     "r": 1.0,
+     "g": 1.0,
+     "b": 1.0,
+     "a": 1.0
+    },
+    "murkiness": 0.699999988079071,
+    "emissive": {
+     "r": 1.0,
+     "g": 0.9058824181556702,
+     "b": 0.9725490808486938,
+     "a": 1.0
+    },
+    "emissiveScale": 0.11999999731779099,
+    "startDistance": 18.0,
+    "sunlightScale": 0.0,
+    "ambientScale": 1.0,
+    "temperature": 1.0
+   },
+   "skyPrefab": {
+    "m_FileID": 53,
+    "m_PathID": -3591230859788680729
+   }
+  },
+  {
+   "name": "lilyPads_Deep_Cache",
+   "settings": {
+    "absorption": {
+     "x": 0.0,
+     "y": 0.0,
+     "z": 0.0
+    },
+    "scattering": 0.25,
+    "scatteringColor": {
+     "r": 0.0,
+     "g": 0.5333333611488342,
+     "b": 0.4392157196998596,
+     "a": 1.0
+    },
+    "murkiness": 1.0,
+    "emissive": {
+     "r": 0.8000000715255737,
+     "g": 0.7843137979507446,
+     "b": 1.0,
+     "a": 1.0
+    },
+    "emissiveScale": 0.009999999776482582,
+    "startDistance": 0.0,
+    "sunlightScale": 0.0,
+    "ambientScale": 1.100000023841858,
+    "temperature": 6.0
+   },
+   "skyPrefab": {
+    "m_FileID": 53,
+    "m_PathID": -3591230859788680729
+   }
+  },
+  {
+   "name": "lilyPads_Deep_GiantFlower",
+   "settings": {
+    "absorption": {
+     "x": 10.0,
+     "y": 11.0,
+     "z": 15.0
+    },
+    "scattering": 0.5,
+    "scatteringColor": {
+     "r": 1.0,
+     "g": 1.0,
+     "b": 1.0,
+     "a": 1.0
+    },
+    "murkiness": 0.23000000417232513,
+    "emissive": {
+     "r": 0.027450980618596077,
+     "g": 0.1523529589176178,
+     "b": 0.21960784494876862,
+     "a": 1.0
+    },
+    "emissiveScale": 1.0,
+    "startDistance": 0.0,
+    "sunlightScale": 0.0,
+    "ambientScale": 2.0,
+    "temperature": 1.0
+   },
+   "skyPrefab": {
+    "m_FileID": 53,
+    "m_PathID": -3591230859788680729
+   }
+  },
+  {
+   "name": "twistyBridges_Deep",
+   "settings": {
+    "absorption": {
+     "x": 12.0,
+     "y": 12.0,
+     "z": 7.0
+    },
+    "scattering": 0.25,
+    "scatteringColor": {
+     "r": 1.0,
+     "g": 1.0,
+     "b": 1.0,
+     "a": 1.0
+    },
+    "murkiness": 0.44999998807907104,
+    "emissive": {
+     "r": 0.5333333611488342,
+     "g": 0.4627451002597809,
+     "b": 0.8666666746139526,
+     "a": 1.0
+    },
+    "emissiveScale": 0.12999999523162842,
+    "startDistance": 12.0,
+    "sunlightScale": 0.0,
+    "ambientScale": 0.800000011920929,
+    "temperature": 30.0
+   },
+   "skyPrefab": {
+    "m_FileID": 52,
+    "m_PathID": 3007930740034854612
+   }
+  },
+  {
+   "name": "twistyBridges_Deep_thermal",
+   "settings": {
+    "absorption": {
+     "x": 12.0,
+     "y": 12.0,
+     "z": 7.0
+    },
+    "scattering": 0.25,
+    "scatteringColor": {
+     "r": 1.0,
+     "g": 1.0,
+     "b": 1.0,
+     "a": 1.0
+    },
+    "murkiness": 0.699999988079071,
+    "emissive": {
+     "r": 0.5333333611488342,
+     "g": 0.4627451002597809,
+     "b": 0.8666666746139526,
+     "a": 1.0
+    },
+    "emissiveScale": 0.12999999523162842,
+    "startDistance": 12.0,
+    "sunlightScale": 0.0,
+    "ambientScale": 0.800000011920929,
+    "temperature": 55.0
+   },
+   "skyPrefab": {
+    "m_FileID": 52,
+    "m_PathID": 3007930740034854612
+   }
+  },
+  {
+   "name": "introIceCave_Entrance",
+   "settings": {
+    "absorption": {
+     "x": 12.0,
+     "y": 12.0,
+     "z": 7.0
+    },
+    "scattering": 0.0,
+    "scatteringColor": {
+     "r": 1.0,
+     "g": 1.0,
+     "b": 1.0,
+     "a": 1.0
+    },
+    "murkiness": 0.699999988079071,
+    "emissive": {
+     "r": 0.5333333611488342,
+     "g": 0.4627451002597809,
+     "b": 0.8666666746139526,
+     "a": 1.0
+    },
+    "emissiveScale": 0.12999999523162842,
+    "startDistance": 12.0,
+    "sunlightScale": 0.10000000149011612,
+    "ambientScale": 0.800000011920929,
+    "temperature": 1.0
+   },
+   "skyPrefab": {
+    "m_FileID": 1,
+    "m_PathID": 2474
+   }
+  },
+  {
+   "name": "introIceCave",
+   "settings": {
+    "absorption": {
+     "x": 12.0,
+     "y": 12.0,
+     "z": 7.0
+    },
+    "scattering": 0.0,
+    "scatteringColor": {
+     "r": 1.0,
+     "g": 1.0,
+     "b": 1.0,
+     "a": 1.0
+    },
+    "murkiness": 0.699999988079071,
+    "emissive": {
+     "r": 0.5333333611488342,
+     "g": 0.4627451002597809,
+     "b": 0.8666666746139526,
+     "a": 1.0
+    },
+    "emissiveScale": 0.12999999523162842,
+    "startDistance": 12.0,
+    "sunlightScale": 0.0,
+    "ambientScale": 0.800000011920929,
+    "temperature": 1.0
+   },
+   "skyPrefab": {
+    "m_FileID": 1,
+    "m_PathID": 2474
+   }
+  },
+  {
+   "name": "RocketAreaIceCave",
+   "settings": {
+    "absorption": {
+     "x": 12.0,
+     "y": 12.0,
+     "z": 7.0
+    },
+    "scattering": 0.0,
+    "scatteringColor": {
+     "r": 1.0,
+     "g": 1.0,
+     "b": 1.0,
+     "a": 1.0
+    },
+    "murkiness": 0.699999988079071,
+    "emissive": {
+     "r": 0.08931659162044525,
+     "g": 0.7710267305374146,
+     "b": 0.8676470518112183,
+     "a": 1.0
+    },
+    "emissiveScale": 0.12999999523162842,
+    "startDistance": 12.0,
+    "sunlightScale": 0.0,
+    "ambientScale": 0.800000011920929,
+    "temperature": 1.0
+   },
+   "skyPrefab": {
+    "m_FileID": 1,
+    "m_PathID": 2474
+   }
+  },
+  {
+   "name": "RocketAreaIceCave_Entrance",
+   "settings": {
+    "absorption": {
+     "x": 12.0,
+     "y": 12.0,
+     "z": 7.0
+    },
+    "scattering": 0.0,
+    "scatteringColor": {
+     "r": 1.0,
+     "g": 1.0,
+     "b": 1.0,
+     "a": 1.0
+    },
+    "murkiness": 0.699999988079071,
+    "emissive": {
+     "r": 0.4848615825176239,
+     "g": 0.820128858089447,
+     "b": 0.8676470518112183,
+     "a": 1.0
+    },
+    "emissiveScale": 0.12999999523162842,
+    "startDistance": 12.0,
+    "sunlightScale": 0.10000000149011612,
+    "ambientScale": 0.800000011920929,
+    "temperature": 1.0
+   },
+   "skyPrefab": {
+    "m_FileID": 1,
+    "m_PathID": 2474
+   }
+  },
+  {
+   "name": "RocketAreaRockCave",
+   "settings": {
+    "absorption": {
+     "x": 12.0,
+     "y": 12.0,
+     "z": 7.0
+    },
+    "scattering": 0.0,
+    "scatteringColor": {
+     "r": 1.0,
+     "g": 1.0,
+     "b": 1.0,
+     "a": 1.0
+    },
+    "murkiness": 0.699999988079071,
+    "emissive": {
+     "r": 0.8382352590560913,
+     "g": 0.6387931108474731,
+     "b": 0.20955881476402283,
+     "a": 1.0
+    },
+    "emissiveScale": 0.12999999523162842,
+    "startDistance": 12.0,
+    "sunlightScale": 0.0,
+    "ambientScale": 0.800000011920929,
+    "temperature": 1.0
+   },
+   "skyPrefab": {
+    "m_FileID": 1,
+    "m_PathID": 2948
+   }
+  },
+  {
+   "name": "RocketAreaRockCave_Entrance",
+   "settings": {
+    "absorption": {
+     "x": 12.0,
+     "y": 12.0,
+     "z": 7.0
+    },
+    "scattering": 0.0,
+    "scatteringColor": {
+     "r": 1.0,
+     "g": 1.0,
+     "b": 1.0,
+     "a": 1.0
+    },
+    "murkiness": 0.699999988079071,
+    "emissive": {
+     "r": 0.8602941036224365,
+     "g": 0.7719962000846863,
+     "b": 0.5819636583328247,
+     "a": 1.0
+    },
+    "emissiveScale": 0.12999999523162842,
+    "startDistance": 12.0,
+    "sunlightScale": 0.10000000149011612,
+    "ambientScale": 0.800000011920929,
+    "temperature": 1.0
+   },
+   "skyPrefab": {
+    "m_FileID": 1,
+    "m_PathID": 2948
+   }
+  },
+  {
+   "name": "startZone",
+   "settings": {
+    "absorption": {
+     "x": 150.0,
+     "y": 15.0,
+     "z": 3.0
+    },
+    "scattering": 0.20000000298023224,
+    "scatteringColor": {
+     "r": 1.0,
+     "g": 1.0,
+     "b": 1.0,
+     "a": 1.0
+    },
+    "murkiness": 0.699999988079071,
+    "emissive": {
+     "r": 0.0,
+     "g": 0.0,
+     "b": 0.0,
+     "a": 1.0
+    },
+    "emissiveScale": 0.0,
+    "startDistance": 35.0,
+    "sunlightScale": 1.2000000476837158,
+    "ambientScale": 1.5,
+    "temperature": 0.0
+   },
+   "skyPrefab": {
+    "m_FileID": 48,
+    "m_PathID": -1715292594023892027
+   }
+  },
+  {
+   "name": "ArcticKelp_CaveInner",
+   "settings": {
+    "absorption": {
+     "x": 30.0,
+     "y": 25.0,
+     "z": 20.0
+    },
+    "scattering": 1.0,
+    "scatteringColor": {
+     "r": 1.0,
+     "g": 1.0,
+     "b": 1.0,
+     "a": 1.0
+    },
+    "murkiness": 0.15000000596046448,
+    "emissive": {
+     "r": 0.3529411852359772,
+     "g": 0.4313725531101227,
+     "b": 0.1568627506494522,
+     "a": 1.0
+    },
+    "emissiveScale": 1.0,
+    "startDistance": 8.0,
+    "sunlightScale": 0.0,
+    "ambientScale": 0.0,
+    "temperature": 30.0
+   },
+   "skyPrefab": {
+    "m_FileID": 1,
+    "m_PathID": 2948
+   }
+  },
+  {
+   "name": "ArcticKelp_CaveOuter",
+   "settings": {
+    "absorption": {
+     "x": 30.0,
+     "y": 25.0,
+     "z": 20.0
+    },
+    "scattering": 1.0,
+    "scatteringColor": {
+     "r": 1.0,
+     "g": 1.0,
+     "b": 1.0,
+     "a": 1.0
+    },
+    "murkiness": 0.15000000596046448,
+    "emissive": {
+     "r": 0.3529411852359772,
+     "g": 0.4313725531101227,
+     "b": 0.1568627506494522,
+     "a": 1.0
+    },
+    "emissiveScale": 1.0,
+    "startDistance": 8.0,
+    "sunlightScale": 0.0,
+    "ambientScale": 0.0,
+    "temperature": 24.0
+   },
+   "skyPrefab": {
+    "m_FileID": 1,
+    "m_PathID": 2948
+   }
+  },
+  {
+   "name": "startZone_Cave",
+   "settings": {
+    "absorption": {
+     "x": 35.0,
+     "y": 5.0,
+     "z": 2.0
+    },
+    "scattering": 0.5,
+    "scatteringColor": {
+     "r": 0.0,
+     "g": 0.5333333611488342,
+     "b": 0.4392157196998596,
+     "a": 1.0
+    },
+    "murkiness": 0.5,
+    "emissive": {
+     "r": 0.0,
+     "g": 0.8509804606437683,
+     "b": 1.0,
+     "a": 1.0
+    },
+    "emissiveScale": 0.05000000074505806,
+    "startDistance": 15.0,
+    "sunlightScale": 0.0,
+    "ambientScale": 1.100000023841858,
+    "temperature": 6.0
+   },
+   "skyPrefab": {
+    "m_FileID": 1,
+    "m_PathID": 2977
+   }
+  },
+  {
+   "name": "startZone_Cave_Entrance",
+   "settings": {
+    "absorption": {
+     "x": 35.0,
+     "y": 5.0,
+     "z": 2.0
+    },
+    "scattering": 0.5,
+    "scatteringColor": {
+     "r": 0.0,
+     "g": 0.5333333611488342,
+     "b": 0.4392157196998596,
+     "a": 1.0
+    },
+    "murkiness": 0.5,
+    "emissive": {
+     "r": 0.0,
+     "g": 0.8509804606437683,
+     "b": 1.0,
+     "a": 1.0
+    },
+    "emissiveScale": 0.07000000029802322,
+    "startDistance": 15.0,
+    "sunlightScale": 0.5,
+    "ambientScale": 1.100000023841858,
+    "temperature": 6.0
+   },
+   "skyPrefab": {
+    "m_FileID": 1,
+    "m_PathID": 2977
+   }
+  },
+  {
+   "name": "Precursor_Sanctuary",
+   "settings": {
+    "absorption": {
+     "x": 35.0,
+     "y": 5.0,
+     "z": 2.0
+    },
+    "scattering": 1.0,
+    "scatteringColor": {
+     "r": 0.0,
+     "g": 0.5333333611488342,
+     "b": 0.4392157196998596,
+     "a": 1.0
+    },
+    "murkiness": 0.5,
+    "emissive": {
+     "r": 0.0,
+     "g": 0.8509804606437683,
+     "b": 1.0,
+     "a": 1.0
+    },
+    "emissiveScale": 0.07000000029802322,
+    "startDistance": 15.0,
+    "sunlightScale": 0.0,
+    "ambientScale": 1.100000023841858,
+    "temperature": 6.0
+   },
+   "skyPrefab": {
+    "m_FileID": 1,
+    "m_PathID": 2974
+   }
+  },
+  {
+   "name": "Precursor_Sanctuary_Cave",
+   "settings": {
+    "absorption": {
+     "x": 35.0,
+     "y": 5.0,
+     "z": 2.0
+    },
+    "scattering": 1.0,
+    "scatteringColor": {
+     "r": 0.0,
+     "g": 0.5333333611488342,
+     "b": 0.4392157196998596,
+     "a": 1.0
+    },
+    "murkiness": 0.5,
+    "emissive": {
+     "r": 0.0,
+     "g": 0.8509804606437683,
+     "b": 1.0,
+     "a": 1.0
+    },
+    "emissiveScale": 0.019999999552965164,
+    "startDistance": 15.0,
+    "sunlightScale": 0.0,
+    "ambientScale": 1.100000023841858,
+    "temperature": 6.0
+   },
+   "skyPrefab": {
+    "m_FileID": 1,
+    "m_PathID": 2974
+   }
+  },
+  {
+   "name": "treespires",
+   "settings": {
+    "absorption": {
+     "x": 5.0,
+     "y": 4.0,
+     "z": 2.0
+    },
+    "scattering": 0.30000001192092896,
+    "scatteringColor": {
+     "r": 1.0,
+     "g": 1.0,
+     "b": 1.0,
+     "a": 1.0
+    },
+    "murkiness": 0.75,
+    "emissive": {
+     "r": 0.7568656206130981,
+     "g": 0.4470587968826294,
+     "b": 1.0,
+     "a": 1.0
+    },
+    "emissiveScale": 0.10000000149011612,
+    "startDistance": 25.0,
+    "sunlightScale": 1.0,
+    "ambientScale": 1.0,
+    "temperature": 30.0
+   },
+   "skyPrefab": {
+    "m_FileID": 1,
+    "m_PathID": 2979
+   }
+  },
+  {
+   "name": "treespires_bigtree",
+   "settings": {
+    "absorption": {
+     "x": 5.0,
+     "y": 4.0,
+     "z": 2.0
+    },
+    "scattering": 0.4000000059604645,
+    "scatteringColor": {
+     "r": 1.0,
+     "g": 1.0,
+     "b": 1.0,
+     "a": 1.0
+    },
+    "murkiness": 0.75,
+    "emissive": {
+     "r": 0.7568656206130981,
+     "g": 0.4470587968826294,
+     "b": 1.0,
+     "a": 1.0
+    },
+    "emissiveScale": 0.10000000149011612,
+    "startDistance": 25.0,
+    "sunlightScale": 1.0,
+    "ambientScale": 1.0,
+    "temperature": 25.0
+   },
+   "skyPrefab": {
+    "m_FileID": 1,
+    "m_PathID": 2979
+   }
+  },
+  {
+   "name": "treespires_bigfissure",
+   "settings": {
+    "absorption": {
+     "x": 6.0,
+     "y": 10.0,
+     "z": 3.0
+    },
+    "scattering": 1.0,
+    "scatteringColor": {
+     "r": 1.0,
+     "g": 1.0,
+     "b": 1.0,
+     "a": 1.0
+    },
+    "murkiness": 0.30000001192092896,
+    "emissive": {
+     "r": 0.7568656206130981,
+     "g": 0.4470587968826294,
+     "b": 1.0,
+     "a": 1.0
+    },
+    "emissiveScale": 0.05000000074505806,
+    "startDistance": 25.0,
+    "sunlightScale": 0.0,
+    "ambientScale": 1.0,
+    "temperature": 50.0
+   },
+   "skyPrefab": {
+    "m_FileID": 1,
+    "m_PathID": 2979
+   }
+  },
+  {
+   "name": "treespires_smallfissure",
+   "settings": {
+    "absorption": {
+     "x": 8.0,
+     "y": 10.0,
+     "z": 3.0
+    },
+    "scattering": 1.0,
+    "scatteringColor": {
+     "r": 1.0,
+     "g": 1.0,
+     "b": 1.0,
+     "a": 1.0
+    },
+    "murkiness": 0.30000001192092896,
+    "emissive": {
+     "r": 0.0,
+     "g": 1.0,
+     "b": 0.9749999046325684,
+     "a": 1.0
+    },
+    "emissiveScale": 0.10000000149011612,
+    "startDistance": 25.0,
+    "sunlightScale": 1.5,
+    "ambientScale": 1.0,
+    "temperature": 40.0
+   },
+   "skyPrefab": {
+    "m_FileID": 1,
+    "m_PathID": 2979
+   }
+  },
+  {
+   "name": "GlacialBasin_Bunker",
+   "settings": {
+    "absorption": {
+     "x": 255.0,
+     "y": 255.0,
+     "z": 255.0
+    },
+    "scattering": 0.0,
+    "scatteringColor": {
+     "r": 0.0,
+     "g": 0.0,
+     "b": 0.0,
+     "a": 1.0
+    },
+    "murkiness": 0.47999998927116394,
+    "emissive": {
+     "r": 0.0,
+     "g": 0.0,
+     "b": 0.0,
+     "a": 1.0
+    },
+    "emissiveScale": 0.0,
+    "startDistance": 15.0,
+    "sunlightScale": 0.0,
+    "ambientScale": 0.0,
+    "temperature": 3.0
+   },
+   "skyPrefab": {
+    "m_FileID": 54,
+    "m_PathID": -6969966298143428980
+   }
+  },
+  {
+   "name": "GlacialBasin_GlacialCave",
+   "settings": {
+    "absorption": {
+     "x": 255.0,
+     "y": 255.0,
+     "z": 255.0
+    },
+    "scattering": 0.0,
+    "scatteringColor": {
+     "r": 0.0,
+     "g": 0.0,
+     "b": 0.0,
+     "a": 1.0
+    },
+    "murkiness": 0.47999998927116394,
+    "emissive": {
+     "r": 0.72361159324646,
+     "g": 0.9076321721076965,
+     "b": 0.9528301954269409,
+     "a": 1.0
+    },
+    "emissiveScale": 0.0,
+    "startDistance": 15.0,
+    "sunlightScale": 0.0,
+    "ambientScale": 0.0,
+    "temperature": 3.0
+   },
+   "skyPrefab": {
+    "m_FileID": 1,
+    "m_PathID": 2968
+   }
+  },
+  {
+   "name": "GlacialBasin_CreatureCave",
+   "settings": {
+    "absorption": {
+     "x": 12.0,
+     "y": 12.0,
+     "z": 7.0
+    },
+    "scattering": 0.0,
+    "scatteringColor": {
+     "r": 1.0,
+     "g": 1.0,
+     "b": 1.0,
+     "a": 1.0
+    },
+    "murkiness": 0.699999988079071,
+    "emissive": {
+     "r": 0.5333333611488342,
+     "g": 0.4627451002597809,
+     "b": 0.8666666746139526,
+     "a": 1.0
+    },
+    "emissiveScale": 0.12999999523162842,
+    "startDistance": 12.0,
+    "sunlightScale": 0.0,
+    "ambientScale": 0.800000011920929,
+    "temperature": 3.0
+   },
+   "skyPrefab": {
+    "m_FileID": 1,
+    "m_PathID": 2474
+   }
+  },
+  {
+   "name": "GlacialBasin_DarkCave",
+   "settings": {
+    "absorption": {
+     "x": 255.0,
+     "y": 255.0,
+     "z": 255.0
+    },
+    "scattering": 0.0,
+    "scatteringColor": {
+     "r": 0.0,
+     "g": 0.0,
+     "b": 0.0,
+     "a": 1.0
+    },
+    "murkiness": 3.0,
+    "emissive": {
+     "r": 0.0,
+     "g": 0.0,
+     "b": 0.0,
+     "a": 1.0
+    },
+    "emissiveScale": 0.0,
+    "startDistance": 0.0,
+    "sunlightScale": 0.0,
+    "ambientScale": 0.0,
+    "temperature": 3.0
+   },
+   "skyPrefab": {
+    "m_FileID": 1,
+    "m_PathID": 2950
+   }
+  },
+  {
+   "name": "GlacialBasin_HoverBikeBase",
+   "settings": {
+    "absorption": {
+     "x": 12.0,
+     "y": 12.0,
+     "z": 7.0
+    },
+    "scattering": 0.0,
+    "scatteringColor": {
+     "r": 1.0,
+     "g": 1.0,
+     "b": 1.0,
+     "a": 1.0
+    },
+    "murkiness": 0.699999988079071,
+    "emissive": {
+     "r": 0.5333333611488342,
+     "g": 0.4627451002597809,
+     "b": 0.8666666746139526,
+     "a": 1.0
+    },
+    "emissiveScale": 0.12999999523162842,
+    "startDistance": 12.0,
+    "sunlightScale": 0.0,
+    "ambientScale": 0.4000000059604645,
+    "temperature": 3.0
+   },
+   "skyPrefab": {
+    "m_FileID": 1,
+    "m_PathID": 2474
+   }
+  },
+  {
+   "name": "GlacialBasin_BlueIceCave",
+   "settings": {
+    "absorption": {
+     "x": 12.0,
+     "y": 6.0,
+     "z": 6.0
+    },
+    "scattering": 1.0,
+    "scatteringColor": {
+     "r": 0.10791204869747162,
+     "g": 0.6083511114120483,
+     "b": 0.9150943160057068,
+     "a": 1.0
+    },
+    "murkiness": 0.699999988079071,
+    "emissive": {
+     "r": 0.72361159324646,
+     "g": 0.9076321721076965,
+     "b": 0.9528301954269409,
+     "a": 1.0
+    },
+    "emissiveScale": 0.5,
+    "startDistance": 12.0,
+    "sunlightScale": 0.0,
+    "ambientScale": 0.800000011920929,
+    "temperature": 3.0
+   },
+   "skyPrefab": {
+    "m_FileID": 1,
+    "m_PathID": 2474
+   }
+  },
+  {
+   "name": "GlacialBasin_Overhang",
+   "settings": {
+    "absorption": {
+     "x": 128.0,
+     "y": 32.0,
+     "z": 32.0
+    },
+    "scattering": 1.0,
+    "scatteringColor": {
+     "r": 1.0,
+     "g": 1.0,
+     "b": 1.0,
+     "a": 1.0
+    },
+    "murkiness": 0.699999988079071,
+    "emissive": {
+     "r": 0.7254902124404907,
+     "g": 0.9058824181556702,
+     "b": 0.9529412388801575,
+     "a": 1.0
+    },
+    "emissiveScale": 0.0,
+    "startDistance": 25.0,
+    "sunlightScale": 0.5,
+    "ambientScale": 0.0,
+    "temperature": 3.0
+   },
+   "skyPrefab": {
+    "m_FileID": 1,
+    "m_PathID": 2461
+   }
+  },
+  {
+   "name": "GlacialBasin_IceLakeSurface",
+   "settings": {
+    "absorption": {
+     "x": 25.0,
+     "y": 9.0,
+     "z": 3.0
+    },
+    "scattering": 0.20000000298023224,
+    "scatteringColor": {
+     "r": 1.0,
+     "g": 1.0,
+     "b": 1.0,
+     "a": 1.0
+    },
+    "murkiness": 0.800000011920929,
+    "emissive": {
+     "r": 0.529411792755127,
+     "g": 0.0,
+     "b": 1.0,
+     "a": 1.0
+    },
+    "emissiveScale": 0.009999999776482582,
+    "startDistance": 20.0,
+    "sunlightScale": 1.2000000476837158,
+    "ambientScale": 0.6000000238418579,
+    "temperature": 3.0
+   },
+   "skyPrefab": {
+    "m_FileID": 1,
+    "m_PathID": 2967
+   }
+  },
+  {
+   "name": "GlacialBasin_TemperateCave",
+   "settings": {
+    "absorption": {
+     "x": 12.0,
+     "y": 6.0,
+     "z": 6.0
+    },
+    "scattering": 0.0,
+    "scatteringColor": {
+     "r": 0.0,
+     "g": 0.5793957710266113,
+     "b": 1.0,
+     "a": 1.0
+    },
+    "murkiness": 0.699999988079071,
+    "emissive": {
+     "r": 0.7073246836662292,
+     "g": 0.801886796951294,
+     "b": 0.7228566408157349,
+     "a": 1.0
+    },
+    "emissiveScale": 2.450000047683716,
+    "startDistance": 5.0,
+    "sunlightScale": 0.0,
+    "ambientScale": 0.800000011920929,
+    "temperature": 3.0
+   },
+   "skyPrefab": {
+    "m_FileID": 1,
+    "m_PathID": 2474
+   }
+  },
+  {
+   "name": "glacialBasin_Underwater",
+   "settings": {
+    "absorption": {
+     "x": 20.0,
+     "y": 10.0,
+     "z": 4.0
+    },
+    "scattering": 2.0,
+    "scatteringColor": {
+     "r": 1.0,
+     "g": 1.0,
+     "b": 1.0,
+     "a": 1.0
+    },
+    "murkiness": 0.30000001192092896,
+    "emissive": {
+     "r": 0.1411764770746231,
+     "g": 0.2039215862751007,
+     "b": 0.38823533058166504,
+     "a": 1.0
+    },
+    "emissiveScale": 0.05000000074505806,
+    "startDistance": 25.0,
+    "sunlightScale": 0.0,
+    "ambientScale": 0.20000000298023224,
+    "temperature": 0.0
+   },
+   "skyPrefab": {
+    "m_FileID": 1,
+    "m_PathID": 2979
+   }
+  },
+  {
+   "name": "glacialBasin",
+   "settings": {
+    "absorption": {
+     "x": 25.0,
+     "y": 25.0,
+     "z": 3.0
+    },
+    "scattering": 0.05999999865889549,
+    "scatteringColor": {
+     "r": 1.0,
+     "g": 1.0,
+     "b": 1.0,
+     "a": 1.0
+    },
+    "murkiness": 0.5,
+    "emissive": {
+     "r": 0.72361159324646,
+     "g": 0.9076321721076965,
+     "b": 0.9528301954269409,
+     "a": 1.0
+    },
+    "emissiveScale": 0.05000000074505806,
+    "startDistance": 35.0,
+    "sunlightScale": 1.0,
+    "ambientScale": 1.5,
+    "temperature": 0.0
+   },
+   "skyPrefab": {
+    "m_FileID": 1,
+    "m_PathID": 2461
+   }
+  },
+  {
+   "name": "MiningSite",
+   "settings": {
+    "absorption": {
+     "x": 25.0,
+     "y": 15.0,
+     "z": 20.0
+    },
+    "scattering": 2.0,
+    "scatteringColor": {
+     "r": 1.0,
+     "g": 1.0,
+     "b": 1.0,
+     "a": 1.0
+    },
+    "murkiness": 0.5,
+    "emissive": {
+     "r": 0.9529411792755127,
+     "g": 0.8575046062469482,
+     "b": 0.7254902124404907,
+     "a": 1.0
+    },
+    "emissiveScale": 0.10000000149011612,
+    "startDistance": 35.0,
+    "sunlightScale": 0.0,
+    "ambientScale": 1.5,
+    "temperature": 0.0
+   },
+   "skyPrefab": {
+    "m_FileID": 1,
+    "m_PathID": 2965
+   }
+  },
+  {
+   "name": "wreck",
+   "settings": {
+    "absorption": {
+     "x": 25.0,
+     "y": 7.0,
+     "z": 12.0
+    },
+    "scattering": 0.4000000059604645,
+    "scatteringColor": {
+     "r": 1.0,
+     "g": 1.0,
+     "b": 1.0,
+     "a": 1.0
+    },
+    "murkiness": 0.30000001192092896,
+    "emissive": {
+     "r": 0.050980400294065475,
+     "g": 0.48591580986976624,
+     "b": 0.6196078658103943,
+     "a": 1.0
+    },
+    "emissiveScale": 0.30000001192092896,
+    "startDistance": 0.0,
+    "sunlightScale": 0.0,
+    "ambientScale": 1.5,
+    "temperature": 0.0
+   },
+   "skyPrefab": {
+    "m_FileID": 55,
+    "m_PathID": 3845404965967857528
+   }
+  },
+  {
+   "name": "CrystalCave_Cache",
+   "settings": {
+    "absorption": {
+     "x": 3.0,
+     "y": 5.0,
+     "z": 8.0
+    },
+    "scattering": 0.0,
+    "scatteringColor": {
+     "r": 1.0,
+     "g": 1.0,
+     "b": 1.0,
+     "a": 1.0
+    },
+    "murkiness": 0.3499999940395355,
+    "emissive": {
+     "r": 0.3803921937942505,
+     "g": 0.37254902720451355,
+     "b": 0.9058824181556702,
+     "a": 1.0
+    },
+    "emissiveScale": 0.30000001192092896,
+    "startDistance": 15.0,
+    "sunlightScale": 0.0,
+    "ambientScale": 0.0,
+    "temperature": 0.0
+   },
+   "skyPrefab": {
+    "m_FileID": 1,
+    "m_PathID": 3029
+   }
+  },
+  {
+   "name": "CrystalCave_Castle",
+   "settings": {
+    "absorption": {
+     "x": 6.0,
+     "y": 5.0,
+     "z": 5.5
+    },
+    "scattering": 0.0,
+    "scatteringColor": {
+     "r": 1.0,
+     "g": 1.0,
+     "b": 1.0,
+     "a": 1.0
+    },
+    "murkiness": 0.800000011920929,
+    "emissive": {
+     "r": 0.3803921937942505,
+     "g": 0.37254902720451355,
+     "b": 0.9058824181556702,
+     "a": 1.0
+    },
+    "emissiveScale": 0.4000000059604645,
+    "startDistance": 15.0,
+    "sunlightScale": 0.0,
+    "ambientScale": 0.0,
+    "temperature": 0.0
+   },
+   "skyPrefab": {
+    "m_FileID": 52,
+    "m_PathID": 3007930740034854612
+   }
+  },
+  {
+   "name": "CrystalCave_Inner",
+   "settings": {
+    "absorption": {
+     "x": 5.0,
+     "y": 5.0,
+     "z": 5.5
+    },
+    "scattering": 0.0,
+    "scatteringColor": {
+     "r": 1.0,
+     "g": 1.0,
+     "b": 1.0,
+     "a": 1.0
+    },
+    "murkiness": 0.699999988079071,
+    "emissive": {
+     "r": 0.4026344120502472,
+     "g": 0.5275899767875671,
+     "b": 0.9811320900917053,
+     "a": 1.0
+    },
+    "emissiveScale": 0.20000000298023224,
+    "startDistance": 20.0,
+    "sunlightScale": 0.0,
+    "ambientScale": 0.0,
+    "temperature": 40.0
+   },
+   "skyPrefab": {
+    "m_FileID": 52,
+    "m_PathID": 3007930740034854612
+   }
+  },
+  {
+   "name": "GlacialConnection",
+   "settings": {
+    "absorption": {
+     "x": 10.0,
+     "y": 5.0,
+     "z": 4.0
+    },
+    "scattering": 1.5,
+    "scatteringColor": {
+     "r": 1.0,
+     "g": 1.0,
+     "b": 1.0,
+     "a": 1.0
+    },
+    "murkiness": 0.30000001192092896,
+    "emissive": {
+     "r": 0.1411764770746231,
+     "g": 0.2039215862751007,
+     "b": 0.38823533058166504,
+     "a": 1.0
+    },
+    "emissiveScale": 0.5,
+    "startDistance": 25.0,
+    "sunlightScale": 0.0,
+    "ambientScale": 0.20000000298023224,
+    "temperature": 0.0
+   },
+   "skyPrefab": {
+    "m_FileID": 1,
+    "m_PathID": 2979
+   }
+  },
+  {
+   "name": "Glacier",
+   "settings": {
+    "absorption": {
+     "x": 20.0,
+     "y": 10.0,
+     "z": 4.0
+    },
+    "scattering": 2.0,
+    "scatteringColor": {
+     "r": 1.0,
+     "g": 1.0,
+     "b": 1.0,
+     "a": 1.0
+    },
+    "murkiness": 0.30000001192092896,
+    "emissive": {
+     "r": 0.1411764770746231,
+     "g": 0.2039215862751007,
+     "b": 0.38823533058166504,
+     "a": 1.0
+    },
+    "emissiveScale": 1.0,
+    "startDistance": 25.0,
+    "sunlightScale": 1.0,
+    "ambientScale": 0.20000000298023224,
+    "temperature": 0.0
+   },
+   "skyPrefab": {
+    "m_FileID": 1,
+    "m_PathID": 2979
+   }
+  },
+  {
+   "name": "margBase",
+   "settings": {
+    "absorption": {
+     "x": 5.0,
+     "y": 3.0,
+     "z": 5.0
+    },
+    "scattering": 0.800000011920929,
+    "scatteringColor": {
+     "r": 1.0,
+     "g": 1.0,
+     "b": 1.0,
+     "a": 1.0
+    },
+    "murkiness": 0.6000000238418579,
+    "emissive": {
+     "r": 0.1764705926179886,
+     "g": 0.33647069334983826,
+     "b": 0.6039215922355652,
+     "a": 1.0
+    },
+    "emissiveScale": 0.4000000059604645,
+    "startDistance": 20.0,
+    "sunlightScale": 0.0,
+    "ambientScale": 1.0,
+    "temperature": 25.0
+   },
+   "skyPrefab": {
+    "m_FileID": 1,
+    "m_PathID": 2948
+   }
+  },
+  {
+   "name": "margBase_Base",
+   "settings": {
+    "absorption": {
+     "x": 5.0,
+     "y": 3.0,
+     "z": 5.0
+    },
+    "scattering": 0.800000011920929,
+    "scatteringColor": {
+     "r": 1.0,
+     "g": 1.0,
+     "b": 1.0,
+     "a": 1.0
+    },
+    "murkiness": 0.6000000238418579,
+    "emissive": {
+     "r": 0.18039216101169586,
+     "g": 0.6039215922355652,
+     "b": 0.5256128907203674,
+     "a": 1.0
+    },
+    "emissiveScale": 0.12999999523162842,
+    "startDistance": 20.0,
+    "sunlightScale": 0.0,
+    "ambientScale": 1.0,
+    "temperature": 30.0
+   },
+   "skyPrefab": {
+    "m_FileID": 1,
+    "m_PathID": 2948
+   }
+  },
+  {
+   "name": "margBase_Base_Interior",
+   "settings": {
+    "absorption": {
+     "x": 6.0,
+     "y": 2.0,
+     "z": 1.0
+    },
+    "scattering": 1.0,
+    "scatteringColor": {
+     "r": 1.0,
+     "g": 1.0,
+     "b": 1.0,
+     "a": 1.0
+    },
+    "murkiness": 0.4000000059604645,
+    "emissive": {
+     "r": 0.6039215922355652,
+     "g": 0.6039215922355652,
+     "b": 0.6039215922355652,
+     "a": 1.0
+    },
+    "emissiveScale": 0.10000000149011612,
+    "startDistance": 10.0,
+    "sunlightScale": 0.0,
+    "ambientScale": 1.0,
+    "temperature": 0.0
+   },
+   "skyPrefab": {
+    "m_FileID": 1,
+    "m_PathID": 2948
+   }
+  },
+  {
+   "name": "treespires_Thermal",
+   "settings": {
+    "absorption": {
+     "x": 0.0,
+     "y": 0.0,
+     "z": 0.0
+    },
+    "scattering": 0.0,
+    "scatteringColor": {
+     "r": 1.0,
+     "g": 1.0,
+     "b": 1.0,
+     "a": 1.0
+    },
+    "murkiness": 0.0,
+    "emissive": {
+     "r": 0.6039215922355652,
+     "g": 0.6039215922355652,
+     "b": 0.6039215922355652,
+     "a": 1.0
+    },
+    "emissiveScale": 0.0,
+    "startDistance": 25.0,
+    "sunlightScale": 0.0,
+    "ambientScale": 0.0,
+    "temperature": 60.0
+   },
+   "skyPrefab": {
+    "m_FileID": 1,
+    "m_PathID": 2979
+   }
+  },
+  {
+   "name": "thermalSpires_Thermal",
+   "settings": {
+    "absorption": {
+     "x": 0.0,
+     "y": 0.0,
+     "z": 0.0
+    },
+    "scattering": 0.0,
+    "scatteringColor": {
+     "r": 1.0,
+     "g": 1.0,
+     "b": 1.0,
+     "a": 1.0
+    },
+    "murkiness": 0.0,
+    "emissive": {
+     "r": 0.6039215922355652,
+     "g": 0.6039215922355652,
+     "b": 0.6039215922355652,
+     "a": 1.0
+    },
+    "emissiveScale": 0.0,
+    "startDistance": 25.0,
+    "sunlightScale": 0.0,
+    "ambientScale": 0.0,
+    "temperature": 35.0
+   },
+   "skyPrefab": {
+    "m_FileID": 1,
+    "m_PathID": 3026
+   }
+  },
+  {
+   "name": "thermalVent_Thermal",
+   "settings": {
+    "absorption": {
+     "x": 0.0,
+     "y": 0.0,
+     "z": 0.0
+    },
+    "scattering": 0.0,
+    "scatteringColor": {
+     "r": 1.0,
+     "g": 1.0,
+     "b": 1.0,
+     "a": 1.0
+    },
+    "murkiness": 0.0,
+    "emissive": {
+     "r": 0.6039215922355652,
+     "g": 0.6039215922355652,
+     "b": 0.6039215922355652,
+     "a": 1.0
+    },
+    "emissiveScale": 0.0,
+    "startDistance": 25.0,
+    "sunlightScale": 0.0,
+    "ambientScale": 0.0,
+    "temperature": 100.0
+   },
+   "skyPrefab": {
+    "m_FileID": 1,
+    "m_PathID": 3026
+   }
+  },
+  {
+   "name": "lava_Thermal",
+   "settings": {
+    "absorption": {
+     "x": 0.0,
+     "y": 0.0,
+     "z": 0.0
+    },
+    "scattering": 0.0,
+    "scatteringColor": {
+     "r": 1.0,
+     "g": 1.0,
+     "b": 1.0,
+     "a": 1.0
+    },
+    "murkiness": 0.0,
+    "emissive": {
+     "r": 0.6039215922355652,
+     "g": 0.6039215922355652,
+     "b": 0.6039215922355652,
+     "a": 1.0
+    },
+    "emissiveScale": 0.0,
+    "startDistance": 25.0,
+    "sunlightScale": 0.0,
+    "ambientScale": 0.0,
+    "temperature": 200.0
+   },
+   "skyPrefab": {
+    "m_FileID": 1,
+    "m_PathID": 3026
+   }
+  },
+  {
+   "name": "purpleVent_Thermal",
+   "settings": {
+    "absorption": {
+     "x": 0.0,
+     "y": 0.0,
+     "z": 0.0
+    },
+    "scattering": 0.0,
+    "scatteringColor": {
+     "r": 1.0,
+     "g": 1.0,
+     "b": 1.0,
+     "a": 1.0
+    },
+    "murkiness": 0.0,
+    "emissive": {
+     "r": 0.6039215922355652,
+     "g": 0.6039215922355652,
+     "b": 0.6039215922355652,
+     "a": 1.0
+    },
+    "emissiveScale": 0.0,
+    "startDistance": 25.0,
+    "sunlightScale": 0.0,
+    "ambientScale": 0.0,
+    "temperature": 50.0
+   },
+   "skyPrefab": {
+    "m_FileID": 1,
+    "m_PathID": 3026
+   }
+  },
+  {
+   "name": "hotsprings_Thermal",
+   "settings": {
+    "absorption": {
+     "x": 0.0,
+     "y": 0.0,
+     "z": 0.0
+    },
+    "scattering": 0.0,
+    "scatteringColor": {
+     "r": 1.0,
+     "g": 1.0,
+     "b": 1.0,
+     "a": 1.0
+    },
+    "murkiness": 0.0,
+    "emissive": {
+     "r": 0.6039215922355652,
+     "g": 0.6039215922355652,
+     "b": 0.6039215922355652,
+     "a": 1.0
+    },
+    "emissiveScale": 0.0,
+    "startDistance": 25.0,
+    "sunlightScale": 0.0,
+    "ambientScale": 0.0,
+    "temperature": 40.0
+   },
+   "skyPrefab": {
+    "m_FileID": 1,
+    "m_PathID": 3026
+   }
+  },
+  {
+   "name": "lilypads_crevice",
+   "settings": {
+    "absorption": {
+     "x": 5.0,
+     "y": 3.0,
+     "z": 5.0
+    },
+    "scattering": 1.0,
+    "scatteringColor": {
+     "r": 1.0,
+     "g": 1.0,
+     "b": 1.0,
+     "a": 1.0
+    },
+    "murkiness": 0.6000000238418579,
+    "emissive": {
+     "r": 0.11454255133867264,
+     "g": 0.6226415038108826,
+     "b": 0.4034561812877655,
+     "a": 1.0
+    },
+    "emissiveScale": 0.11999999731779099,
+    "startDistance": 15.0,
+    "sunlightScale": 0.0,
+    "ambientScale": 0.0,
+    "temperature": 1.0
+   },
+   "skyPrefab": {
+    "m_FileID": 1,
+    "m_PathID": 2948
+   }
+  },
+  {
+   "name": "lilypads_megatrench",
+   "settings": {
+    "absorption": {
+     "x": 20.0,
+     "y": 5.0,
+     "z": 6.0
+    },
+    "scattering": 0.699999988079071,
+    "scatteringColor": {
+     "r": 1.0,
+     "g": 1.0,
+     "b": 1.0,
+     "a": 1.0
+    },
+    "murkiness": 0.699999988079071,
+    "emissive": {
+     "r": 0.18039216101169586,
+     "g": 0.6039215922355652,
+     "b": 0.5254902243614197,
+     "a": 1.0
+    },
+    "emissiveScale": 0.15000000596046448,
+    "startDistance": 20.0,
+    "sunlightScale": 0.75,
+    "ambientScale": 0.0,
+    "temperature": 1.0
+   },
+   "skyPrefab": {
+    "m_FileID": 1,
+    "m_PathID": 2948
+   }
+  },
+  {
+   "name": "arcticeast_iceberg_cavehigh",
+   "settings": {
+    "absorption": {
+     "x": 20.0,
+     "y": 5.0,
+     "z": 6.0
+    },
+    "scattering": 0.5,
+    "scatteringColor": {
+     "r": 0.0,
+     "g": 0.289689302444458,
+     "b": 0.7169811725616455,
+     "a": 1.0
+    },
+    "murkiness": 1.0,
+    "emissive": {
+     "r": 0.3320576846599579,
+     "g": 0.5240259766578674,
+     "b": 0.7735849022865295,
+     "a": 1.0
+    },
+    "emissiveScale": 0.8999999761581421,
+    "startDistance": 10.0,
+    "sunlightScale": 0.5,
+    "ambientScale": 0.0,
+    "temperature": 1.0
+   },
+   "skyPrefab": {
+    "m_FileID": 1,
+    "m_PathID": 2948
+   }
+  },
+  {
+   "name": "arcticeast_iceberg_cavelow",
+   "settings": {
+    "absorption": {
+     "x": 20.0,
+     "y": 5.0,
+     "z": 6.0
+    },
+    "scattering": 0.5,
+    "scatteringColor": {
+     "r": 0.0,
+     "g": 0.16078431904315948,
+     "b": 0.38823530077934265,
+     "a": 1.0
+    },
+    "murkiness": 2.0,
+    "emissive": {
+     "r": 0.19607843458652496,
+     "g": 0.3529411852359772,
+     "b": 0.5566037893295288,
+     "a": 1.0
+    },
+    "emissiveScale": 0.4000000059604645,
+    "startDistance": 10.0,
+    "sunlightScale": 0.10000000149011612,
+    "ambientScale": 0.0,
+    "temperature": 1.0
+   },
+   "skyPrefab": {
+    "m_FileID": 1,
+    "m_PathID": 2948
+   }
+  },
+  {
+   "name": "lilypads_crevice_exit",
+   "settings": {
+    "absorption": {
+     "x": 20.0,
+     "y": 5.0,
+     "z": 6.0
+    },
+    "scattering": 0.6000000238418579,
+    "scatteringColor": {
+     "r": 1.0,
+     "g": 1.0,
+     "b": 1.0,
+     "a": 1.0
+    },
+    "murkiness": 0.6000000238418579,
+    "emissive": {
+     "r": 0.14509804546833038,
+     "g": 0.6784313917160034,
+     "b": 0.5098039507865906,
+     "a": 1.0
+    },
+    "emissiveScale": 0.12999999523162842,
+    "startDistance": 20.0,
+    "sunlightScale": 0.20000000298023224,
+    "ambientScale": 0.25,
+    "temperature": 1.0
+   },
+   "skyPrefab": {
+    "m_FileID": 1,
+    "m_PathID": 2948
+   }
+  },
+  {
+   "name": "lilypads_crevice_open",
+   "settings": {
+    "absorption": {
+     "x": 20.0,
+     "y": 5.0,
+     "z": 6.0
+    },
+    "scattering": 0.6000000238418579,
+    "scatteringColor": {
+     "r": 1.0,
+     "g": 1.0,
+     "b": 1.0,
+     "a": 1.0
+    },
+    "murkiness": 0.6000000238418579,
+    "emissive": {
+     "r": 0.14509804546833038,
+     "g": 0.6784313917160034,
+     "b": 0.5098039507865906,
+     "a": 1.0
+    },
+    "emissiveScale": 0.12999999523162842,
+    "startDistance": 20.0,
+    "sunlightScale": 0.30000001192092896,
+    "ambientScale": 1.0,
+    "temperature": 1.0
+   },
+   "skyPrefab": {
+    "m_FileID": 1,
+    "m_PathID": 2948
+   }
+  },
+  {
+   "name": "EastArctic",
+   "settings": {
+    "absorption": {
+     "x": 10.0,
+     "y": 5.0,
+     "z": 4.0
+    },
+    "scattering": 0.6000000238418579,
+    "scatteringColor": {
+     "r": 0.0,
+     "g": 0.5710609555244446,
+     "b": 0.7452830076217651,
+     "a": 1.0
+    },
+    "murkiness": 0.4000000059604645,
+    "emissive": {
+     "r": 0.09905660152435303,
+     "g": 0.28674277663230896,
+     "b": 0.3962264060974121,
+     "a": 1.0
+    },
+    "emissiveScale": 0.20000000298023224,
+    "startDistance": 50.0,
+    "sunlightScale": 1.0,
+    "ambientScale": 1.0,
+    "temperature": 1.0
+   },
+   "skyPrefab": {
+    "m_FileID": 1,
+    "m_PathID": 3011
+   }
+  },
+  {
+   "name": "arcticCaldera",
+   "settings": {
+    "absorption": {
+     "x": 10.0,
+     "y": 5.0,
+     "z": 4.0
+    },
+    "scattering": 0.6000000238418579,
+    "scatteringColor": {
+     "r": 0.0,
+     "g": 0.5710609555244446,
+     "b": 0.7452830076217651,
+     "a": 1.0
+    },
+    "murkiness": 0.4000000059604645,
+    "emissive": {
+     "r": 0.09905660152435303,
+     "g": 0.28674277663230896,
+     "b": 0.3962264060974121,
+     "a": 1.0
+    },
+    "emissiveScale": 0.20000000298023224,
+    "startDistance": 50.0,
+    "sunlightScale": 1.0,
+    "ambientScale": 1.0,
+    "temperature": 1.0
+   },
+   "skyPrefab": {
+    "m_FileID": 1,
+    "m_PathID": 2965
+   }
+  },
+  {
+   "name": "WestArctic",
+   "settings": {
+    "absorption": {
+     "x": 10.0,
+     "y": 5.0,
+     "z": 4.0
+    },
+    "scattering": 1.5,
+    "scatteringColor": {
+     "r": 0.0,
+     "g": 0.5710609555244446,
+     "b": 0.7452830076217651,
+     "a": 1.0
+    },
+    "murkiness": 0.5,
+    "emissive": {
+     "r": 0.09905660152435303,
+     "g": 0.28674277663230896,
+     "b": 0.3962264060974121,
+     "a": 1.0
+    },
+    "emissiveScale": 0.20000000298023224,
+    "startDistance": 50.0,
+    "sunlightScale": 0.800000011920929,
+    "ambientScale": 1.0,
+    "temperature": 1.0
+   },
+   "skyPrefab": {
+    "m_FileID": 1,
+    "m_PathID": 3011
+   }
+  },
+  {
+   "name": "EastArctic_IceBerg_Cave_Light",
+   "settings": {
+    "absorption": {
+     "x": 20.0,
+     "y": 10.0,
+     "z": 5.0
+    },
+    "scattering": 0.5,
+    "scatteringColor": {
+     "r": 0.0,
+     "g": 0.5710609555244446,
+     "b": 0.7452830076217651,
+     "a": 1.0
+    },
+    "murkiness": 0.4000000059604645,
+    "emissive": {
+     "r": 0.09905660152435303,
+     "g": 0.28674277663230896,
+     "b": 0.3962264060974121,
+     "a": 1.0
+    },
+    "emissiveScale": 0.20000000298023224,
+    "startDistance": 20.0,
+    "sunlightScale": 0.0,
+    "ambientScale": 0.0,
+    "temperature": 1.0
+   },
+   "skyPrefab": {
+    "m_FileID": 1,
+    "m_PathID": 3011
+   }
+  },
+  {
+   "name": "WestArctic_IceBerg_Cave_Light",
+   "settings": {
+    "absorption": {
+     "x": 20.0,
+     "y": 10.0,
+     "z": 5.0
+    },
+    "scattering": 0.5,
+    "scatteringColor": {
+     "r": 0.0,
+     "g": 0.5710609555244446,
+     "b": 0.7452830076217651,
+     "a": 1.0
+    },
+    "murkiness": 0.4000000059604645,
+    "emissive": {
+     "r": 0.09905660152435303,
+     "g": 0.28674277663230896,
+     "b": 0.3962264060974121,
+     "a": 1.0
+    },
+    "emissiveScale": 0.10000000149011612,
+    "startDistance": 20.0,
+    "sunlightScale": 0.0,
+    "ambientScale": 0.0,
+    "temperature": 1.0
+   },
+   "skyPrefab": {
+    "m_FileID": 1,
+    "m_PathID": 3011
+   }
+  },
+  {
+   "name": "EastArctic_IceBerg_Cave_Dark",
+   "settings": {
+    "absorption": {
+     "x": 20.0,
+     "y": 10.0,
+     "z": 5.0
+    },
+    "scattering": 0.5,
+    "scatteringColor": {
+     "r": 0.0,
+     "g": 0.5701865553855896,
+     "b": 0.7452830076217651,
+     "a": 1.0
+    },
+    "murkiness": 0.800000011920929,
+    "emissive": {
+     "r": 0.15468136966228485,
+     "g": 0.29904070496559143,
+     "b": 0.4150943160057068,
+     "a": 1.0
+    },
+    "emissiveScale": 0.20000000298023224,
+    "startDistance": 10.0,
+    "sunlightScale": 0.0,
+    "ambientScale": 0.0,
+    "temperature": 1.0
+   },
+   "skyPrefab": {
+    "m_FileID": 1,
+    "m_PathID": 3011
+   }
+  },
+  {
+   "name": "WestArctic_IceBerg_Cave_Dark",
+   "settings": {
+    "absorption": {
+     "x": 20.0,
+     "y": 10.0,
+     "z": 5.0
+    },
+    "scattering": 0.20000000298023224,
+    "scatteringColor": {
+     "r": 0.0,
+     "g": 0.5701865553855896,
+     "b": 0.7452830076217651,
+     "a": 1.0
+    },
+    "murkiness": 0.800000011920929,
+    "emissive": {
+     "r": 0.15468136966228485,
+     "g": 0.29904070496559143,
+     "b": 0.4150943160057068,
+     "a": 1.0
+    },
+    "emissiveScale": 0.4000000059604645,
+    "startDistance": 10.0,
+    "sunlightScale": 0.0,
+    "ambientScale": 0.0,
+    "temperature": 1.0
+   },
+   "skyPrefab": {
+    "m_FileID": 1,
+    "m_PathID": 3011
+   }
+  },
+  {
+   "name": "EastArctic_IceBerg_CaveSealed_Dark",
+   "settings": {
+    "absorption": {
+     "x": 20.0,
+     "y": 10.0,
+     "z": 5.0
+    },
+    "scattering": 0.5,
+    "scatteringColor": {
+     "r": 0.0,
+     "g": 0.4978278875350952,
+     "b": 0.650943398475647,
+     "a": 1.0
+    },
+    "murkiness": 0.800000011920929,
+    "emissive": {
+     "r": 0.19607843458652496,
+     "g": 0.3529411852359772,
+     "b": 0.5566037893295288,
+     "a": 1.0
+    },
+    "emissiveScale": 0.10000000149011612,
+    "startDistance": 10.0,
+    "sunlightScale": 0.0,
+    "ambientScale": 0.0,
+    "temperature": 1.0
+   },
+   "skyPrefab": {
+    "m_FileID": 1,
+    "m_PathID": 3011
+   }
+  },
+  {
+   "name": "WestArctic_IceBerg_CaveSealed_Dark",
+   "settings": {
+    "absorption": {
+     "x": 20.0,
+     "y": 10.0,
+     "z": 5.0
+    },
+    "scattering": 0.10000000149011612,
+    "scatteringColor": {
+     "r": 0.0,
+     "g": 0.4978278875350952,
+     "b": 0.650943398475647,
+     "a": 1.0
+    },
+    "murkiness": 0.800000011920929,
+    "emissive": {
+     "r": 0.19607843458652496,
+     "g": 0.3529411852359772,
+     "b": 0.5566037893295288,
+     "a": 1.0
+    },
+    "emissiveScale": 0.10000000149011612,
+    "startDistance": 10.0,
+    "sunlightScale": 0.0,
+    "ambientScale": 0.0,
+    "temperature": 1.0
+   },
+   "skyPrefab": {
+    "m_FileID": 1,
+    "m_PathID": 3011
+   }
+  },
+  {
+   "name": "EastArctic_IceBerg_CaveSurface_Dark",
+   "settings": {
+    "absorption": {
+     "x": 20.0,
+     "y": 10.0,
+     "z": 5.0
+    },
+    "scattering": 0.10000000149011612,
+    "scatteringColor": {
+     "r": 0.0,
+     "g": 0.49803921580314636,
+     "b": 0.6509804129600525,
+     "a": 1.0
+    },
+    "murkiness": 0.10000000149011612,
+    "emissive": {
+     "r": 0.19607841968536377,
+     "g": 0.3947436809539795,
+     "b": 0.5568627715110779,
+     "a": 1.0
+    },
+    "emissiveScale": 0.10000000149011612,
+    "startDistance": 6.0,
+    "sunlightScale": 0.0,
+    "ambientScale": 0.0,
+    "temperature": 1.0
+   },
+   "skyPrefab": {
+    "m_FileID": 1,
+    "m_PathID": 3011
+   }
+  },
+  {
+   "name": "WestArctic_IceBerg_CaveSurface_Dark",
+   "settings": {
+    "absorption": {
+     "x": 10.0,
+     "y": 5.0,
+     "z": 2.5
+    },
+    "scattering": 0.05000000074505806,
+    "scatteringColor": {
+     "r": 0.0,
+     "g": 0.49803921580314636,
+     "b": 0.6509804129600525,
+     "a": 1.0
+    },
+    "murkiness": 0.10000000149011612,
+    "emissive": {
+     "r": 0.19607841968536377,
+     "g": 0.3947436809539795,
+     "b": 0.5568627715110779,
+     "a": 1.0
+    },
+    "emissiveScale": 0.10000000149011612,
+    "startDistance": 6.0,
+    "sunlightScale": 0.0,
+    "ambientScale": 0.0,
+    "temperature": 1.0
+   },
+   "skyPrefab": {
+    "m_FileID": 1,
+    "m_PathID": 3011
+   }
+  },
+  {
+   "name": "Lilypads_BaseInterior",
+   "settings": {
+    "absorption": {
+     "x": 20.0,
+     "y": 5.0,
+     "z": 6.0
+    },
+    "scattering": 0.20000000298023224,
+    "scatteringColor": {
+     "r": 1.0,
+     "g": 1.0,
+     "b": 1.0,
+     "a": 1.0
+    },
+    "murkiness": 0.44999998807907104,
+    "emissive": {
+     "r": 0.18039216101169586,
+     "g": 0.6039215922355652,
+     "b": 0.40392160415649414,
+     "a": 1.0
+    },
+    "emissiveScale": 0.05000000074505806,
+    "startDistance": 3.0,
+    "sunlightScale": 0.0,
+    "ambientScale": 1.0,
+    "temperature": 1.0
+   },
+   "skyPrefab": {
+    "m_FileID": 56,
+    "m_PathID": -1965639149862228187
+   }
+  },
+  {
+   "name": "arcticSpires",
+   "settings": {
+    "absorption": {
+     "x": 20.0,
+     "y": 10.0,
+     "z": 5.0
+    },
+    "scattering": 0.5,
+    "scatteringColor": {
+     "r": 0.0,
+     "g": 0.49803921580314636,
+     "b": 0.6509804129600525,
+     "a": 1.0
+    },
+    "murkiness": 0.10000000149011612,
+    "emissive": {
+     "r": 0.19607841968536377,
+     "g": 0.3947436809539795,
+     "b": 0.5568627715110779,
+     "a": 1.0
+    },
+    "emissiveScale": 0.05000000074505806,
+    "startDistance": 6.0,
+    "sunlightScale": 1.0,
+    "ambientScale": 1.2999999523162842,
+    "temperature": 0.0
+   },
+   "skyPrefab": {
+    "m_FileID": 1,
+    "m_PathID": 2461
+   }
+  },
+  {
+   "name": "OutpostZero_Interior",
+   "settings": {
+    "absorption": {
+     "x": 20.0,
+     "y": 10.0,
+     "z": 5.0
+    },
+    "scattering": 0.5,
+    "scatteringColor": {
+     "r": 0.0,
+     "g": 0.49803921580314636,
+     "b": 0.6509804129600525,
+     "a": 1.0
+    },
+    "murkiness": 0.10000000149011612,
+    "emissive": {
+     "r": 0.19607841968536377,
+     "g": 0.3947436809539795,
+     "b": 0.5568627715110779,
+     "a": 1.0
+    },
+    "emissiveScale": 0.05000000074505806,
+    "startDistance": 6.0,
+    "sunlightScale": 1.0,
+    "ambientScale": 1.2999999523162842,
+    "temperature": 0.0
+   },
+   "skyPrefab": {
+    "m_FileID": 57,
+    "m_PathID": -7916602611698120109
+   }
+  },
+  {
+   "name": "WorldEdge",
+   "settings": {
+    "absorption": {
+     "x": 10.0,
+     "y": 5.0,
+     "z": 4.0
+    },
+    "scattering": 0.5,
+    "scatteringColor": {
+     "r": 0.0,
+     "g": 0.49803921580314636,
+     "b": 0.6509804129600525,
+     "a": 1.0
+    },
+    "murkiness": 0.4000000059604645,
+    "emissive": {
+     "r": 0.09803922474384308,
+     "g": 0.2862745225429535,
+     "b": 0.3960784673690796,
+     "a": 1.0
+    },
+    "emissiveScale": 0.20000000298023224,
+    "startDistance": 25.0,
+    "sunlightScale": 0.10000000149011612,
+    "ambientScale": 6.0,
+    "temperature": 1.0
+   },
+   "skyPrefab": {
+    "m_FileID": 1,
+    "m_PathID": 3011
+   }
+  },
+  {
+   "name": "EndGameAsteroids",
+   "settings": {
+    "absorption": {
+     "x": 10.0,
+     "y": 5.0,
+     "z": 4.0
+    },
+    "scattering": 0.5,
+    "scatteringColor": {
+     "r": 1.0,
+     "g": 1.0,
+     "b": 1.0,
+     "a": 1.0
+    },
+    "murkiness": 0.0,
+    "emissive": {
+     "r": 0.09803922474384308,
+     "g": 0.2862745225429535,
+     "b": 0.3960784673690796,
+     "a": 1.0
+    },
+    "emissiveScale": 0.0,
+    "startDistance": 25.0,
+    "sunlightScale": 0.0,
+    "ambientScale": 0.0,
+    "temperature": 1.0
+   },
+   "skyPrefab": {
+    "m_FileID": 58,
+    "m_PathID": 6680190651131866704
+   }
+  },
+  {
+   "name": "ArcticSpiresCache",
+   "settings": {
+    "absorption": {
+     "x": 12.0,
+     "y": 12.0,
+     "z": 7.0
+    },
+    "scattering": 0.0,
+    "scatteringColor": {
+     "r": 1.0,
+     "g": 1.0,
+     "b": 1.0,
+     "a": 1.0
+    },
+    "murkiness": 0.699999988079071,
+    "emissive": {
+     "r": 0.8382352590560913,
+     "g": 0.6387931108474731,
+     "b": 0.20955881476402283,
+     "a": 1.0
+    },
+    "emissiveScale": 0.12999999523162842,
+    "startDistance": 12.0,
+    "sunlightScale": 0.0,
+    "ambientScale": 0.800000011920929,
+    "temperature": 1.0
+   },
+   "skyPrefab": {
+    "m_FileID": 1,
+    "m_PathID": 2948
+   }
+  }
+ ],
+ "settingsTextureSize": 8,
+ "settingsTextureUpsampledSize": 32,
+ "regionBounds": 64.0,
+ "enableBlur": 1,
+ "debugBiomeMap": 0,
+ "continuousRefresh": 0
+}

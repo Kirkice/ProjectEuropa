@@ -1,0 +1,45 @@
+{
+ "m_GameObject": {
+  "m_FileID": 0,
+  "m_PathID": 8
+ },
+ "m_Enabled": 1,
+ "m_Script": {
+  "m_FileID": 16777216,
+  "m_PathID": 32682016768
+ },
+ "m_Name": "",
+ "fogShader": {
+  "m_FileID": 14,
+  "m_PathID": -7246517405197694239
+ },
+ "sky": {
+  "m_FileID": 0,
+  "m_PathID": 810
+ },
+ "biomeManager": {
+  "m_FileID": 0,
+  "m_PathID": 812
+ },
+ "surface": {
+  "m_FileID": 0,
+  "m_PathID": 813
+ },
+ "waterPlane": {
+  "m_FileID": 0,
+  "m_PathID": 38
+ },
+ "waterTransmission": 0.699999988079071,
+ "emissionAmbientScale": 2.5,
+ "aboveWaterStartDistance": 5.0,
+ "scatteringPhase": -0.30000001192092896,
+ "sunAttenuation": 0.25,
+ "sunLightAmount": 100.0,
+ "colorCastDistanceFactor": 0.10000000149011612,
+ "colorCastDepthFactor": 0.00019999999494757503,
+ "causticsScale": 2.0,
+ "causticsAmount": 0.10000000149011612,
+ "aboveWaterDensityScale": 10.0,
+ "aboveWaterMinHeight": -0.5,
+ "aboveWaterMaxHeight": 2.0
+}
