@@ -1,0 +1,482 @@
+{
+  "material": {
+    "name": "ice_floating_01",
+    "sourceShader": "Marmoset/UWE ice (MARMO_SPECMAP)",
+    "keywords": [
+      "MARMO_SPECMAP",
+      "UWE_DETAILMAP",
+      "UWE_RBD_FLOATING",
+      "UWE_RDB_FLOATING",
+      "UWE_SURFACE_FLOATING",
+      "_ZWRITE_ON"
+    ],
+    "textures": {
+      "diffuse": {
+        "file": "ice_floating_01_diffuse.png",
+        "sourceName": "ice_floating_01_diffuse",
+        "width": 2048,
+        "height": 2048,
+        "sourceFormat": 10,
+        "sourceSRGB": 1,
+        "linearImport": false
+      },
+      "normal": {
+        "file": "ice_floating_01_normal.png",
+        "sourceName": "ice_floating_01_normal",
+        "width": 1024,
+        "height": 1024,
+        "sourceFormat": 12,
+        "sourceSRGB": 0,
+        "linearImport": true
+      },
+      "spec": {
+        "file": "ice_floating_01_spec.png",
+        "sourceName": "ice_floating_01_spec",
+        "width": 1024,
+        "height": 1024,
+        "sourceFormat": 10,
+        "sourceSRGB": 1,
+        "linearImport": true
+      }
+    },
+    "textureSlots": {
+      "_BumpMap": -7670165745358739122,
+      "_DetailBumpTex": 4520499927180220292,
+      "_DetailDiffuseTex": 204706533624313619,
+      "_DetailSpecTex": 5082088293458047180,
+      "_MainTex": 7113506588353182576,
+      "_SIGMap": -4762619818476175425,
+      "_SpecTex": -4067491040259218408
+    },
+    "unresolved": [
+      "Detail maps (_DetailDiffuseTex/_DetailBumpTex/_DetailSpecTex) and _SIGMap are external PPtrs not extracted; base diffuse/normal/spec cover the visible look.",
+      "Source spec map is a Marmoset map (R 0..0.58, G/B 0.12..1, A=255); interpreted as roughness in R (low = clear glossy ice) and specular tint in G/B in EuropaIceFloe.shader.",
+      "Source normal map was DXT5nm packed (R=1, G=Y, A=X); re-encoded to standard RGB tangent-space normal (R=X, G=Y, B=Z) in export."
+    ]
+  },
+  "meshes": [
+    {
+      "name": "ice_floating_01_single_a",
+      "sourceKey": "single_a",
+      "sourceMesh": "ice_floating_01_single_a_LOD0",
+      "file": "ice_floating_01_single_a.bytes",
+      "materialIndex": 0,
+      "vertexCount": 275,
+      "triangleCount": 474,
+      "boundsMin": [
+        -1.9912109375,
+        -0.7724608182907104,
+        -3.121094226837158
+      ],
+      "boundsMax": [
+        1.9912109375,
+        0.7724614143371582,
+        3.121094226837158
+      ]
+    },
+    {
+      "name": "ice_floating_01_single_b",
+      "sourceKey": "single_b",
+      "sourceMesh": "ice_floating_01_single_b_LOD0",
+      "file": "ice_floating_01_single_b.bytes",
+      "materialIndex": 0,
+      "vertexCount": 544,
+      "triangleCount": 956,
+      "boundsMin": [
+        -4.73828125,
+        -1.2011723518371582,
+        -2.923828601837158
+      ],
+      "boundsMax": [
+        4.73828125,
+        1.201172113418579,
+        2.923828601837158
+      ]
+    },
+    {
+      "name": "ice_floating_01_single_c",
+      "sourceKey": "single_c",
+      "sourceMesh": "ice_floating_01_single_c_LOD0",
+      "file": "ice_floating_01_single_c.bytes",
+      "materialIndex": 0,
+      "vertexCount": 170,
+      "triangleCount": 286,
+      "boundsMin": [
+        -2.4296875,
+        -0.7915040254592896,
+        -1.4843751192092896
+      ],
+      "boundsMax": [
+        2.4296875,
+        0.79150390625,
+        1.484375238418579
+      ]
+    },
+    {
+      "name": "ice_floating_01_cluster_a",
+      "sourceKey": "cluster_a",
+      "sourceMesh": "ice_floating_01_cluster_a_LOD0",
+      "file": "ice_floating_01_cluster_a.bytes",
+      "materialIndex": 0,
+      "vertexCount": 1978,
+      "triangleCount": 3432,
+      "boundsMin": [
+        -6.203125,
+        -2.865234613418579,
+        -4.179687976837158
+      ],
+      "boundsMax": [
+        6.29296875,
+        2.865234613418579,
+        4.207031726837158
+      ]
+    },
+    {
+      "name": "ice_floating_01_cluster_b",
+      "sourceKey": "cluster_b",
+      "sourceMesh": "ice_floating_01_cluster_b_LOD0",
+      "file": "ice_floating_01_cluster_b.bytes",
+      "materialIndex": 0,
+      "vertexCount": 1533,
+      "triangleCount": 2672,
+      "boundsMin": [
+        -4.83984375,
+        -1.4013676643371582,
+        -4.468750476837158
+      ],
+      "boundsMax": [
+        5.40234375,
+        2.140625,
+        2.830078601837158
+      ]
+    },
+    {
+      "name": "ice_floating_01_cluster_c",
+      "sourceKey": "cluster_c",
+      "sourceMesh": "ice_floating_01_cluster_c_LOD0",
+      "file": "ice_floating_01_cluster_c.bytes",
+      "materialIndex": 0,
+      "vertexCount": 989,
+      "triangleCount": 1716,
+      "boundsMin": [
+        -4.58203125,
+        -1.8486332893371582,
+        -5.078125476837158
+      ],
+      "boundsMax": [
+        4.7421875,
+        1.8095701932907104,
+        5.289063453674316
+      ]
+    },
+    {
+      "name": "ice_floating_01_cluster_d",
+      "sourceKey": "cluster_d",
+      "sourceMesh": "ice_floating_01_cluster_d_LOD0",
+      "file": "ice_floating_01_cluster_d.bytes",
+      "materialIndex": 0,
+      "vertexCount": 1159,
+      "triangleCount": 2002,
+      "boundsMin": [
+        -5.38671875,
+        -0.7465827465057373,
+        -5.089844226837158
+      ],
+      "boundsMax": [
+        7.02734375,
+        1.7226567268371582,
+        5.886719703674316
+      ]
+    }
+  ],
+  "placements": [
+    {
+      "mesh": "ice_floating_01_single_a",
+      "position": [
+        8.5,
+        0.085,
+        -7.0
+      ],
+      "yaw": 35,
+      "scale": 0.85,
+      "tiltX": 1.5,
+      "tiltZ": -1.0
+    },
+    {
+      "mesh": "ice_floating_01_single_c",
+      "position": [
+        -6.0,
+        0.15,
+        -3.0
+      ],
+      "yaw": 140,
+      "scale": 0.75,
+      "tiltX": -1.0,
+      "tiltZ": 2.0
+    },
+    {
+      "mesh": "ice_floating_01_single_b",
+      "position": [
+        10.5,
+        0.048,
+        3.0
+      ],
+      "yaw": 250,
+      "scale": 0.95,
+      "tiltX": 2.0,
+      "tiltZ": 1.0
+    },
+    {
+      "mesh": "ice_floating_01_single_c",
+      "position": [
+        -11.5,
+        0.098,
+        7.5
+      ],
+      "yaw": 70,
+      "scale": 0.65,
+      "tiltX": -1.5,
+      "tiltZ": -1.5
+    },
+    {
+      "mesh": "ice_floating_01_single_a",
+      "position": [
+        -5.5,
+        0.315,
+        13.0
+      ],
+      "yaw": 190,
+      "scale": 1.05,
+      "tiltX": 1.0,
+      "tiltZ": 0.5
+    },
+    {
+      "mesh": "ice_floating_01_single_b",
+      "position": [
+        17.0,
+        0.203,
+        22.0
+      ],
+      "yaw": 310,
+      "scale": 1.35,
+      "tiltX": 0.0,
+      "tiltZ": 1.0
+    },
+    {
+      "mesh": "ice_floating_01_single_a",
+      "position": [
+        -19.0,
+        0.362,
+        30.0
+      ],
+      "yaw": 15,
+      "scale": 1.45,
+      "tiltX": -1.0,
+      "tiltZ": 0.0
+    },
+    {
+      "mesh": "ice_floating_01_cluster_a",
+      "position": [
+        13.0,
+        0.12,
+        40.0
+      ],
+      "yaw": 110,
+      "scale": 1.2,
+      "tiltX": 0.0,
+      "tiltZ": 0.0
+    },
+    {
+      "mesh": "ice_floating_01_single_c",
+      "position": [
+        -24.0,
+        0.26,
+        52.0
+      ],
+      "yaw": 220,
+      "scale": 1.3,
+      "tiltX": 1.0,
+      "tiltZ": -1.0
+    },
+    {
+      "mesh": "ice_floating_01_single_b",
+      "position": [
+        26.0,
+        0.48,
+        64.0
+      ],
+      "yaw": 85,
+      "scale": 1.6,
+      "tiltX": -1.0,
+      "tiltZ": 0.5
+    },
+    {
+      "mesh": "ice_floating_01_cluster_b",
+      "position": [
+        -14.0,
+        0.062,
+        78.0
+      ],
+      "yaw": 280,
+      "scale": 1.25,
+      "tiltX": 0.0,
+      "tiltZ": 0.0
+    },
+    {
+      "mesh": "ice_floating_01_single_a",
+      "position": [
+        -34.0,
+        0.263,
+        96.0
+      ],
+      "yaw": 165,
+      "scale": 1.75,
+      "tiltX": 1.0,
+      "tiltZ": 0.5
+    },
+    {
+      "mesh": "ice_floating_01_single_c",
+      "position": [
+        38.0,
+        0.388,
+        110.0
+      ],
+      "yaw": 45,
+      "scale": 1.55,
+      "tiltX": 1.5,
+      "tiltZ": -1.0
+    },
+    {
+      "mesh": "ice_floating_01_cluster_c",
+      "position": [
+        -2.0,
+        0.135,
+        130.0
+      ],
+      "yaw": 200,
+      "scale": 1.35,
+      "tiltX": 0.0,
+      "tiltZ": 0.0
+    },
+    {
+      "mesh": "ice_floating_01_cluster_d",
+      "position": [
+        52.0,
+        0.217,
+        150.0
+      ],
+      "yaw": 330,
+      "scale": 1.45,
+      "tiltX": 0.0,
+      "tiltZ": 0.0
+    },
+    {
+      "mesh": "ice_floating_01_cluster_a",
+      "position": [
+        -58.0,
+        0.37,
+        178.0
+      ],
+      "yaw": 60,
+      "scale": 1.85,
+      "tiltX": 0.0,
+      "tiltZ": 0.0
+    },
+    {
+      "mesh": "ice_floating_01_cluster_b",
+      "position": [
+        24.0,
+        0.115,
+        205.0
+      ],
+      "yaw": 130,
+      "scale": 2.3,
+      "tiltX": 0.0,
+      "tiltZ": 0.0
+    },
+    {
+      "mesh": "ice_floating_01_cluster_c",
+      "position": [
+        -88.0,
+        0.525,
+        245.0
+      ],
+      "yaw": 240,
+      "scale": 2.1,
+      "tiltX": 0.0,
+      "tiltZ": 0.0
+    },
+    {
+      "mesh": "ice_floating_01_single_b",
+      "position": [
+        96.0,
+        0.26,
+        290.0
+      ],
+      "yaw": 20,
+      "scale": 2.6,
+      "tiltX": 1.0,
+      "tiltZ": 0.0
+    },
+    {
+      "mesh": "ice_floating_01_cluster_d",
+      "position": [
+        -38.0,
+        0.42,
+        340.0
+      ],
+      "yaw": 295,
+      "scale": 2.8,
+      "tiltX": 0.0,
+      "tiltZ": 0.0
+    },
+    {
+      "mesh": "ice_floating_01_cluster_a",
+      "position": [
+        140.0,
+        0.68,
+        415.0
+      ],
+      "yaw": 175,
+      "scale": 3.4,
+      "tiltX": 0.0,
+      "tiltZ": 0.0
+    },
+    {
+      "mesh": "ice_floating_01_cluster_c",
+      "position": [
+        -170.0,
+        0.42,
+        500.0
+      ],
+      "yaw": 90,
+      "scale": 4.2,
+      "tiltX": 0.0,
+      "tiltZ": 0.0
+    },
+    {
+      "mesh": "ice_floating_01_cluster_d",
+      "position": [
+        70.0,
+        1.0,
+        590.0
+      ],
+      "yaw": 210,
+      "scale": 5.0,
+      "tiltX": 0.0,
+      "tiltZ": 0.0
+    },
+    {
+      "mesh": "ice_floating_01_cluster_b",
+      "position": [
+        -300.0,
+        0.56,
+        640.0
+      ],
+      "yaw": 40,
+      "scale": 5.6,
+      "tiltX": 0.0,
+      "tiltZ": 0.0
+    }
+  ]
+}

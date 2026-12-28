@@ -1,0 +1,292 @@
+{
+  "placements": [
+    {
+      "mesh": "ice_floating_01_single_a",
+      "position": [
+        8.5,
+        0.691,
+        -7.0
+      ],
+      "yaw": 35,
+      "scale": 2.033,
+      "tiltX": 1.5,
+      "tiltZ": -1.0
+    },
+    {
+      "mesh": "ice_floating_01_single_c",
+      "position": [
+        -14.0,
+        0.61,
+        -3.0
+      ],
+      "yaw": 140,
+      "scale": 1.794,
+      "tiltX": -1.0,
+      "tiltZ": 2.0
+    },
+    {
+      "mesh": "ice_floating_01_single_b",
+      "position": [
+        10.5,
+        0.772,
+        3.0
+      ],
+      "yaw": 250,
+      "scale": 2.272,
+      "tiltX": 2.0,
+      "tiltZ": 1.0
+    },
+    {
+      "mesh": "ice_floating_01_single_c",
+      "position": [
+        -11.5,
+        0.529,
+        7.5
+      ],
+      "yaw": 70,
+      "scale": 1.556,
+      "tiltX": -1.5,
+      "tiltZ": -1.5
+    },
+    {
+      "mesh": "ice_floating_01_single_a",
+      "position": [
+        -17.0,
+        0.854,
+        13.0
+      ],
+      "yaw": 190,
+      "scale": 2.511,
+      "tiltX": 1.0,
+      "tiltZ": 0.5
+    },
+    {
+      "mesh": "ice_floating_01_single_b",
+      "position": [
+        17.0,
+        1.099,
+        22.0
+      ],
+      "yaw": 310,
+      "scale": 3.231,
+      "tiltX": 0.0,
+      "tiltZ": 1.0
+    },
+    {
+      "mesh": "ice_floating_01_single_a",
+      "position": [
+        -19.0,
+        1.179,
+        30.0
+      ],
+      "yaw": 15,
+      "scale": 3.468,
+      "tiltX": -1.0,
+      "tiltZ": 0.0
+    },
+    {
+      "mesh": "ice_floating_01_cluster_a",
+      "position": [
+        13.0,
+        0.976,
+        40.0
+      ],
+      "yaw": 110,
+      "scale": 2.871,
+      "tiltX": 0.0,
+      "tiltZ": 0.0
+    },
+    {
+      "mesh": "ice_floating_01_single_c",
+      "position": [
+        -24.0,
+        1.057,
+        52.0
+      ],
+      "yaw": 220,
+      "scale": 3.11,
+      "tiltX": 1.0,
+      "tiltZ": -1.0
+    },
+    {
+      "mesh": "ice_floating_01_single_b",
+      "position": [
+        26.0,
+        1.302,
+        64.0
+      ],
+      "yaw": 85,
+      "scale": 3.828,
+      "tiltX": -1.0,
+      "tiltZ": 0.5
+    },
+    {
+      "mesh": "ice_floating_01_cluster_b",
+      "position": [
+        -14.0,
+        1.017,
+        78.0
+      ],
+      "yaw": 280,
+      "scale": 2.99,
+      "tiltX": 0.0,
+      "tiltZ": 0.0
+    },
+    {
+      "mesh": "ice_floating_01_single_a",
+      "position": [
+        -34.0,
+        1.423,
+        96.0
+      ],
+      "yaw": 165,
+      "scale": 4.186,
+      "tiltX": 1.0,
+      "tiltZ": 0.5
+    },
+    {
+      "mesh": "ice_floating_01_single_c",
+      "position": [
+        38.0,
+        1.261,
+        110.0
+      ],
+      "yaw": 45,
+      "scale": 3.709,
+      "tiltX": 1.5,
+      "tiltZ": -1.0
+    },
+    {
+      "mesh": "ice_floating_01_cluster_c",
+      "position": [
+        -2.0,
+        1.099,
+        130.0
+      ],
+      "yaw": 200,
+      "scale": 3.231,
+      "tiltX": 0.0,
+      "tiltZ": 0.0
+    },
+    {
+      "mesh": "ice_floating_01_cluster_d",
+      "position": [
+        52.0,
+        1.179,
+        150.0
+      ],
+      "yaw": 330,
+      "scale": 3.468,
+      "tiltX": 0.0,
+      "tiltZ": 0.0
+    },
+    {
+      "mesh": "ice_floating_01_cluster_a",
+      "position": [
+        -58.0,
+        1.038,
+        178.0
+      ],
+      "yaw": 60,
+      "scale": 3.052,
+      "tiltX": 0.0,
+      "tiltZ": 0.0
+    },
+    {
+      "mesh": "ice_floating_01_cluster_b",
+      "position": [
+        24.0,
+        1.29,
+        205.0
+      ],
+      "yaw": 130,
+      "scale": 3.795,
+      "tiltX": 0.0,
+      "tiltZ": 0.0
+    },
+    {
+      "mesh": "ice_floating_01_cluster_c",
+      "position": [
+        -88.0,
+        1.178,
+        245.0
+      ],
+      "yaw": 240,
+      "scale": 3.465,
+      "tiltX": 0.0,
+      "tiltZ": 0.0
+    },
+    {
+      "mesh": "ice_floating_01_single_b",
+      "position": [
+        96.0,
+        1.459,
+        290.0
+      ],
+      "yaw": 20,
+      "scale": 4.29,
+      "tiltX": 1.0,
+      "tiltZ": 0.0
+    },
+    {
+      "mesh": "ice_floating_01_cluster_d",
+      "position": [
+        -38.0,
+        1.571,
+        340.0
+      ],
+      "yaw": 295,
+      "scale": 4.62,
+      "tiltX": 0.0,
+      "tiltZ": 0.0
+    },
+    {
+      "mesh": "ice_floating_01_cluster_a",
+      "position": [
+        140.0,
+        1.907,
+        415.0
+      ],
+      "yaw": 175,
+      "scale": 5.61,
+      "tiltX": 0.0,
+      "tiltZ": 0.0
+    },
+    {
+      "mesh": "ice_floating_01_cluster_c",
+      "position": [
+        -170.0,
+        2.356,
+        500.0
+      ],
+      "yaw": 90,
+      "scale": 6.93,
+      "tiltX": 0.0,
+      "tiltZ": 0.0
+    },
+    {
+      "mesh": "ice_floating_01_cluster_d",
+      "position": [
+        70.0,
+        2.805,
+        590.0
+      ],
+      "yaw": 210,
+      "scale": 8.25,
+      "tiltX": 0.0,
+      "tiltZ": 0.0
+    },
+    {
+      "mesh": "ice_floating_01_cluster_b",
+      "position": [
+        -300.0,
+        3.142,
+        640.0
+      ],
+      "yaw": 40,
+      "scale": 9.24,
+      "tiltX": 0.0,
+      "tiltZ": 0.0
+    }
+  ]
+}

@@ -1,0 +1,1142 @@
+{
+  "generatedBy": "TreeSpires extractor",
+  "prefabs": [
+    {
+      "name": "spire_single_b",
+      "source": "treespires_spire_01_single_b.prefab_5fec67b1240ba26ae6a6f936aeb2863a.bundle",
+      "meshes": [
+        {
+          "file": "spire_single_b_rock_a",
+          "material": "TreeSpires_RockA",
+          "sourceMesh": "spire_single_b",
+          "sourceMaterial": "thermalzone_spires_01_a",
+          "vertices": 2692,
+          "triangles": 4862,
+          "boundsMin": [
+            -1.9834,
+            -0.9712,
+            -2.3984
+          ],
+          "boundsMax": [
+            2.6348,
+            15.9453,
+            2.0391
+          ],
+          "bytes": 144520
+        },
+        {
+          "file": "spire_single_b_bio",
+          "material": "TreeSpires_Bio",
+          "sourceMesh": "spire_single_b",
+          "sourceMaterial": "treespires_bioluminescence_01_a",
+          "vertices": 4860,
+          "triangles": 7155,
+          "boundsMin": [
+            -2.3063,
+            0.9712,
+            -2.7631
+          ],
+          "boundsMax": [
+            2.2483,
+            14.5625,
+            2.4751
+          ],
+          "bytes": 241412
+        }
+      ]
+    },
+    {
+      "name": "spire_single_c",
+      "source": "treespires_spire_01_single_c.prefab_e03c7dacbf78bec614c953af71f13729.bundle",
+      "meshes": [
+        {
+          "file": "spire_single_c_rock_b",
+          "material": "TreeSpires_RockB",
+          "sourceMesh": "spire_single_c",
+          "sourceMaterial": "thermalzone_spires_01_b",
+          "vertices": 790,
+          "triangles": 1422,
+          "boundsMin": [
+            -1.4277,
+            -1.1025,
+            -1.5059
+          ],
+          "boundsMax": [
+            1.4551,
+            8.6953,
+            1.1211
+          ],
+          "bytes": 42376
+        },
+        {
+          "file": "spire_single_c_bio",
+          "material": "TreeSpires_Bio",
+          "sourceMesh": "spire_single_c",
+          "sourceMaterial": "treespires_bioluminescence_01_a",
+          "vertices": 2031,
+          "triangles": 3038,
+          "boundsMin": [
+            -1.7708,
+            1.2861,
+            -1.7342
+          ],
+          "boundsMax": [
+            1.7428,
+            8.6875,
+            1.3302
+          ],
+          "bytes": 101480
+        }
+      ]
+    },
+    {
+      "name": "spire_single_d",
+      "source": "treespires_spire_01_single_d.prefab_aac3b3793bc88592f369e2f2ca161d4d.bundle",
+      "meshes": [
+        {
+          "file": "spire_single_d_rock_a",
+          "material": "TreeSpires_RockA",
+          "sourceMesh": "spire_single_d",
+          "sourceMaterial": "thermalzone_spires_01_a",
+          "vertices": 674,
+          "triangles": 1218,
+          "boundsMin": [
+            -1.3525,
+            -0.9912,
+            -1.2969
+          ],
+          "boundsMax": [
+            1.3408,
+            8.8828,
+            1.2197
+          ],
+          "bytes": 36216
+        },
+        {
+          "file": "spire_single_d_bio",
+          "material": "TreeSpires_Bio",
+          "sourceMesh": "spire_single_d",
+          "sourceMaterial": "treespires_bioluminescence_01_a",
+          "vertices": 1620,
+          "triangles": 2385,
+          "boundsMin": [
+            -1.3213,
+            3.0469,
+            -1.4363
+          ],
+          "boundsMax": [
+            1.5693,
+            8.6484,
+            1.2043
+          ],
+          "bytes": 80492
+        }
+      ]
+    },
+    {
+      "name": "spire_single_e",
+      "source": "treespires_spire_01_single_e.prefab_32d393693bc16fb973135499443c97de.bundle",
+      "meshes": [
+        {
+          "file": "spire_single_e_rock_a",
+          "material": "TreeSpires_RockA",
+          "sourceMesh": "spire_single_e",
+          "sourceMaterial": "thermalzone_spires_01_a",
+          "vertices": 316,
+          "triangles": 538,
+          "boundsMin": [
+            -0.8105,
+            -0.9014,
+            -0.6128
+          ],
+          "boundsMax": [
+            0.7217,
+            5.0039,
+            0.7246
+          ],
+          "bytes": 16600
+        },
+        {
+          "file": "spire_single_e_bio",
+          "material": "TreeSpires_Bio",
+          "sourceMesh": "spire_single_e",
+          "sourceMaterial": "treespires_bioluminescence_01_a",
+          "vertices": 822,
+          "triangles": 1306,
+          "boundsMin": [
+            -0.9322,
+            1.667,
+            -0.8525
+          ],
+          "boundsMax": [
+            0.8462,
+            4.0742,
+            0.8125
+          ],
+          "bytes": 42008
+        }
+      ]
+    },
+    {
+      "name": "spire_cluster_a",
+      "source": "treespires_spire_01_cluster_a.prefab_435c7a881eb47a25471cccf37e8a8425.bundle",
+      "meshes": [
+        {
+          "file": "spire_cluster_a_rock_b",
+          "material": "TreeSpires_RockB",
+          "sourceMesh": "spire_cluster_a",
+          "sourceMaterial": "thermalzone_spires_01_b",
+          "vertices": 4235,
+          "triangles": 7712,
+          "boundsMin": [
+            -2.7598,
+            -1.0176,
+            -3.0391
+          ],
+          "boundsMax": [
+            5.2383,
+            19.7188,
+            3.3926
+          ],
+          "bytes": 228096
+        },
+        {
+          "file": "spire_cluster_a_rock_a",
+          "material": "TreeSpires_RockA",
+          "sourceMesh": "spire_cluster_a",
+          "sourceMaterial": "thermalzone_spires_01_a",
+          "vertices": 3596,
+          "triangles": 6344,
+          "boundsMin": [
+            -4.8945,
+            -1.085,
+            -3.6211
+          ],
+          "boundsMax": [
+            3.3613,
+            19.7656,
+            3.9629
+          ],
+          "bytes": 191232
+        },
+        {
+          "file": "spire_cluster_a_bio",
+          "material": "TreeSpires_Bio",
+          "sourceMesh": "spire_cluster_a",
+          "sourceMaterial": "treespires_bioluminescence_01_a",
+          "vertices": 11727,
+          "triangles": 17121,
+          "boundsMin": [
+            -4.9807,
+            0.8755,
+            -3.5495
+          ],
+          "boundsMax": [
+            5.3787,
+            19.7823,
+            3.8215
+          ],
+          "bytes": 580748
+        }
+      ]
+    },
+    {
+      "name": "spire_cluster_b",
+      "source": "treespires_spire_01_cluster_b.prefab_c219cb40a0b3e871a8b31b3041a8f1b1.bundle",
+      "meshes": [
+        {
+          "file": "spire_cluster_b_rock_a",
+          "material": "TreeSpires_RockA",
+          "sourceMesh": "spire_cluster_b",
+          "sourceMaterial": "thermalzone_spires_01_a",
+          "vertices": 4720,
+          "triangles": 8406,
+          "boundsMin": [
+            -3.1836,
+            -1.3027,
+            -3.1914
+          ],
+          "boundsMax": [
+            3.1543,
+            15.2578,
+            3.7227
+          ],
+          "bytes": 251944
+        },
+        {
+          "file": "spire_cluster_b_bio",
+          "material": "TreeSpires_Bio",
+          "sourceMesh": "spire_cluster_b",
+          "sourceMaterial": "treespires_bioluminescence_01_a",
+          "vertices": 8100,
+          "triangles": 11925,
+          "boundsMin": [
+            -3.7309,
+            0.8947,
+            -3.6653
+          ],
+          "boundsMax": [
+            3.6949,
+            14.4533,
+            4.0613
+          ],
+          "bytes": 402332
+        }
+      ]
+    },
+    {
+      "name": "tree_b",
+      "source": "treespires_tree_01_b.prefab_6aaac91a5bf31afa8b1c74aa5f975afb.bundle",
+      "meshes": [
+        {
+          "file": "tree_b_chimney",
+          "material": "TreeSpires_Chimney",
+          "sourceMesh": "tree_b",
+          "sourceMaterial": "treespires_chimney",
+          "vertices": 15697,
+          "triangles": 11823,
+          "boundsMin": [
+            -3.1124,
+            5.5554,
+            -3.9468
+          ],
+          "boundsMax": [
+            4.2731,
+            17.3836,
+            3.0564
+          ],
+          "bytes": 644212
+        },
+        {
+          "file": "tree_b_modelled",
+          "material": "TreeSpires_Modelled",
+          "sourceMesh": "tree_b",
+          "sourceMaterial": "treespire_modelled",
+          "vertices": 7703,
+          "triangles": 5032,
+          "boundsMin": [
+            -3.6477,
+            -2.6619,
+            -3.6013
+          ],
+          "boundsMax": [
+            3.9277,
+            15.1253,
+            3.0391
+          ],
+          "bytes": 306912
+        },
+        {
+          "file": "tree_b_plateau",
+          "material": "TreeSpires_Plateau",
+          "sourceMesh": "tree_b",
+          "sourceMaterial": "treespire_plateau",
+          "vertices": 2107,
+          "triangles": 1262,
+          "boundsMin": [
+            -2.1391,
+            -0.4649,
+            -2.0746
+          ],
+          "boundsMax": [
+            1.9132,
+            7.2671,
+            1.6831
+          ],
+          "bytes": 82600
+        },
+        {
+          "file": "tree_b_spires",
+          "material": "TreeSpires_Spires",
+          "sourceMesh": "tree_b",
+          "sourceMaterial": "treespire_spires",
+          "vertices": 7895,
+          "triangles": 4073,
+          "boundsMin": [
+            -1.8895,
+            4.8172,
+            -1.5146
+          ],
+          "boundsMax": [
+            1.0498,
+            6.2478,
+            1.2914
+          ],
+          "bytes": 301548
+        },
+        {
+          "file": "tree_b_trunk",
+          "material": "TreeSpires_Trunk",
+          "sourceMesh": "tree_b",
+          "sourceMaterial": "treespire_trunk",
+          "vertices": 8207,
+          "triangles": 6515,
+          "boundsMin": [
+            -3.9158,
+            -2.8679,
+            -3.7742
+          ],
+          "boundsMax": [
+            3.2895,
+            6.2474,
+            3.0352
+          ],
+          "bytes": 340836
+        },
+        {
+          "file": "tree_b_bio",
+          "material": "TreeSpires_Bio",
+          "sourceMesh": "tree_b",
+          "sourceMaterial": "treespires_bioluminescence_01_a",
+          "vertices": 17796,
+          "triangles": 26008,
+          "boundsMin": [
+            -3.5137,
+            6.8125,
+            -4.0078
+          ],
+          "boundsMax": [
+            4.707,
+            17.0781,
+            3.2402
+          ],
+          "bytes": 881600
+        }
+      ]
+    },
+    {
+      "name": "bio_funnel_crawler_a",
+      "source": "treespires_bio_funnel_crawler_01_a.prefab_a16ddd1b20fd87e2f6059c52c05aff7d.bundle",
+      "meshes": [
+        {
+          "file": "bio_funnel_crawler_a_bio",
+          "material": "TreeSpires_Bio",
+          "sourceMesh": "bio_funnel_crawler_a",
+          "sourceMaterial": "treespires_bioluminescence_01_a",
+          "vertices": 570,
+          "triangles": 906,
+          "boundsMin": [
+            -1.2627,
+            -2.0098,
+            -0.4702
+          ],
+          "boundsMax": [
+            1.1504,
+            1.2432,
+            0.8511
+          ],
+          "bytes": 29144
+        }
+      ]
+    },
+    {
+      "name": "bio_funnel_crawler_b",
+      "source": "treespires_bio_funnel_crawler_01_b.prefab_2a63dab8e80986a504c79035299bf1ec.bundle",
+      "meshes": [
+        {
+          "file": "bio_funnel_crawler_b_bio",
+          "material": "TreeSpires_Bio",
+          "sourceMesh": "bio_funnel_crawler_b",
+          "sourceMaterial": "treespires_bioluminescence_01_a",
+          "vertices": 411,
+          "triangles": 653,
+          "boundsMin": [
+            -0.8047,
+            -1.79,
+            -0.3926
+          ],
+          "boundsMax": [
+            0.7256,
+            0.5791,
+            0.9272
+          ],
+          "bytes": 21020
+        }
+      ]
+    },
+    {
+      "name": "bio_tentacle_crawler",
+      "source": "treespires_bio_tentical_crawler_twisted_01_a.prefab_d6c75999ec08e62f84140c4759a25cc6.bundle",
+      "meshes": [
+        {
+          "file": "bio_tentacle_crawler_bio",
+          "material": "TreeSpires_Bio",
+          "sourceMesh": "bio_tentacle_crawler",
+          "sourceMaterial": "treespires_bioluminescence_01_a",
+          "vertices": 1209,
+          "triangles": 1732,
+          "boundsMin": [
+            -1.1826,
+            -2.2656,
+            -0.5913
+          ],
+          "boundsMax": [
+            1.0615,
+            2.3301,
+            0.8521
+          ],
+          "bytes": 59504
+        }
+      ]
+    },
+    {
+      "name": "coral_a",
+      "source": "treespires_coral_01_a.prefab_94af5769fcd66f78d69da1de3e5597cb.bundle",
+      "meshes": [
+        {
+          "file": "coral_a_coral",
+          "material": "TreeSpires_Coral",
+          "sourceMesh": "coral_a",
+          "sourceMaterial": "treespires_coral_01",
+          "vertices": 527,
+          "triangles": 1005,
+          "boundsMin": [
+            -1.1348,
+            -0.2461,
+            -2.3086
+          ],
+          "boundsMax": [
+            1.3623,
+            0.5806,
+            1.8184
+          ],
+          "bytes": 28956
+        }
+      ]
+    },
+    {
+      "name": "cliff_lantern_a",
+      "source": "treespires_cliff_lanterns_01_a.prefab_514d74cf2166087b1d1795c7f45616cb.bundle",
+      "meshes": [
+        {
+          "file": "cliff_lantern_a_lantern",
+          "material": "TreeSpires_Lantern",
+          "sourceMesh": "cliff_lantern_a",
+          "sourceMaterial": "treespires_cliff_lanterns_01_a",
+          "vertices": 5512,
+          "triangles": 9156,
+          "boundsMin": [
+            -0.4561,
+            -0.3801,
+            -0.6045
+          ],
+          "boundsMax": [
+            1.9443,
+            3.375,
+            1.5723
+          ],
+          "bytes": 286288
+        }
+      ]
+    },
+    {
+      "name": "cliff_lantern_b",
+      "source": "treespires_cliff_lanterns_01_b.prefab_19e2b6c147d98cff3f7d890933ff3132.bundle",
+      "meshes": [
+        {
+          "file": "cliff_lantern_b_lantern",
+          "material": "TreeSpires_Lantern",
+          "sourceMesh": "cliff_lantern_b",
+          "sourceMaterial": "treespires_cliff_lanterns_01_a",
+          "vertices": 2982,
+          "triangles": 4948,
+          "boundsMin": [
+            -0.8857,
+            -0.3845,
+            -0.5127
+          ],
+          "boundsMax": [
+            1.2207,
+            2.7344,
+            1.9756
+          ],
+          "bytes": 154832
+        }
+      ]
+    },
+    {
+      "name": "eroded_rock_b",
+      "source": "treespires_eroded_rock_01_b.prefab_80cacee3590e9e752d5df9e97d9720dc.bundle",
+      "meshes": [
+        {
+          "file": "eroded_rock_b_rock",
+          "material": "TreeSpires_ErodedRock",
+          "sourceMesh": "eroded_rock_b",
+          "sourceMaterial": "treespires_eroded_rock_01_mat",
+          "vertices": 3509,
+          "triangles": 6288,
+          "boundsMin": [
+            -6.2341,
+            0.3924,
+            -9.2629
+          ],
+          "boundsMax": [
+            7.9027,
+            18.994,
+            11.6277
+          ],
+          "bytes": 187776
+        }
+      ]
+    },
+    {
+      "name": "eroded_rock_c",
+      "source": "treespires_eroded_rock_01_c.prefab_5bc968a11593db576acbb0c5ab5c4c18.bundle",
+      "meshes": [
+        {
+          "file": "eroded_rock_c_rock",
+          "material": "TreeSpires_ErodedRock",
+          "sourceMesh": "eroded_rock_c",
+          "sourceMaterial": "treespires_eroded_rock_01_mat",
+          "vertices": 3646,
+          "triangles": 6333,
+          "boundsMin": [
+            -7.0401,
+            -2.4586,
+            -7.7399
+          ],
+          "boundsMax": [
+            9.2842,
+            15.3539,
+            6.0453
+          ],
+          "bytes": 192700
+        }
+      ]
+    },
+    {
+      "name": "thermal_vent",
+      "source": "thermal_vent_01.prefab_a578f0a444ba9962aeb0c28eee50a54d.bundle",
+      "meshes": [
+        {
+          "file": "thermal_vent_vent",
+          "material": "TreeSpires_Vent",
+          "sourceMesh": "thermal_vent",
+          "sourceMaterial": "Thermal_Vent_01",
+          "vertices": 5112,
+          "triangles": 9224,
+          "boundsMin": [
+            -3.2564,
+            -3.0781,
+            -2.7363
+          ],
+          "boundsMax": [
+            5.3164,
+            10.9453,
+            3.1484
+          ],
+          "bytes": 274304
+        }
+      ]
+    }
+  ],
+  "materials": [
+    {
+      "name": "TreeSpires_RockA",
+      "sourceMaterial": "thermalzone_spires_01_a",
+      "shader": "Europa/Sea Flora",
+      "mainTex": "oceanridge_rock_cliff_04_diffuse",
+      "normalTex": "oceanridge_rock_cliff_04_normal",
+      "emissionTex": "",
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "emissionColor": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "normalStrength": 0.85
+    },
+    {
+      "name": "TreeSpires_RockB",
+      "sourceMaterial": "thermalzone_spires_01_b",
+      "shader": "Europa/Sea Flora",
+      "mainTex": "oceanridge_rock_cliff_04_diffuse",
+      "normalTex": "oceanridge_rock_cliff_04_normal",
+      "emissionTex": "",
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "emissionColor": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "normalStrength": 0.85
+    },
+    {
+      "name": "TreeSpires_Bio",
+      "sourceMaterial": "treespires_bioluminescence_01_a",
+      "shader": "Europa/Sea Flora",
+      "mainTex": "treespires_bioluminescence_01_diffuse",
+      "normalTex": "treespires_bioluminescence_01_normal",
+      "emissionTex": "treespires_bioluminescence_01_emissive",
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "emissionColor": [
+        12,
+        4,
+        18,
+        1
+      ],
+      "normalStrength": 0.75
+    },
+    {
+      "name": "TreeSpires_Chimney",
+      "sourceMaterial": "treespire_chimney",
+      "shader": "Europa/Sea Flora",
+      "mainTex": "treespires_chimney_diffuse",
+      "normalTex": "treespires_chimney_normal",
+      "emissionTex": "",
+      "color": [
+        0.95,
+        0.94,
+        0.94,
+        1
+      ],
+      "emissionColor": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "normalStrength": 0.7
+    },
+    {
+      "name": "TreeSpires_Modelled",
+      "sourceMaterial": "treespire_modelled",
+      "shader": "Europa/Sea Flora",
+      "mainTex": "treespire_modelled_diffuse",
+      "normalTex": "treespire_modelled_normal",
+      "emissionTex": "",
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "emissionColor": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "normalStrength": 0.7
+    },
+    {
+      "name": "TreeSpires_Plateau",
+      "sourceMaterial": "treespire_plateau",
+      "shader": "Europa/Sea Flora",
+      "mainTex": "treespire_plateau_diffuse",
+      "normalTex": "treespire_plateau_normal",
+      "emissionTex": "",
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "emissionColor": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "normalStrength": 0.7
+    },
+    {
+      "name": "TreeSpires_Spires",
+      "sourceMaterial": "treespire_spires",
+      "shader": "Europa/Sea Flora",
+      "mainTex": "treespire_spires_diffuse",
+      "normalTex": "treespire_spires_normal",
+      "emissionTex": "",
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "emissionColor": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "normalStrength": 0.7
+    },
+    {
+      "name": "TreeSpires_Trunk",
+      "sourceMaterial": "treespire_trunk",
+      "shader": "Europa/Sea Flora",
+      "mainTex": "treespire_trunk_diffuse",
+      "normalTex": "treespire_trunk_normal",
+      "emissionTex": "",
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "emissionColor": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "normalStrength": 0.7
+    },
+    {
+      "name": "TreeSpires_Coral",
+      "sourceMaterial": "treespires_coral_01",
+      "shader": "Europa/Sea Flora",
+      "mainTex": "treespires_coral_01_diffuse",
+      "normalTex": "treespires_coral_01_normal",
+      "emissionTex": "",
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "emissionColor": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "normalStrength": 0.75
+    },
+    {
+      "name": "TreeSpires_Lantern",
+      "sourceMaterial": "treespires_cliff_lanterns_01_a",
+      "shader": "Europa/Sea Flora",
+      "mainTex": "treespires_cliff_lanterns_01_a_diffuse",
+      "normalTex": "",
+      "emissionTex": "treespires_cliff_lanterns_01_a_emissive",
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "emissionColor": [
+        6,
+        6,
+        4.5,
+        1
+      ],
+      "normalStrength": 0.0
+    },
+    {
+      "name": "TreeSpires_ErodedRock",
+      "sourceMaterial": "treespires_eroded_rock_01_mat",
+      "shader": "Europa/Sea Flora",
+      "mainTex": "treespires_eroded_rock_01_a_diffuse",
+      "normalTex": "treespires_eroded_rock_01_a_normal",
+      "emissionTex": "",
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "emissionColor": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "normalStrength": 0.8
+    },
+    {
+      "name": "TreeSpires_Vent",
+      "sourceMaterial": "Thermal_Vent_01",
+      "shader": "Europa/Sea Flora",
+      "mainTex": "thermal_vent_01_diffuse",
+      "normalTex": "thermal_vent_01_normal",
+      "emissionTex": "",
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "emissionColor": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "normalStrength": 0.8
+    }
+  ],
+  "textures": [
+    {
+      "file": "oceanridge_rock_cliff_04_diffuse.png",
+      "source": "oceanridge_rock_cliff_04_diffuse",
+      "kind": "main",
+      "width": 1024,
+      "height": 1024,
+      "sourceFormat": 12,
+      "sRGB": true,
+      "normalDecoded": false,
+      "bytes": 1620918
+    },
+    {
+      "file": "oceanridge_rock_cliff_04_normal.png",
+      "source": "oceanridge_rock_cliff_04_normal",
+      "kind": "normal",
+      "width": 1024,
+      "height": 1024,
+      "sourceFormat": 12,
+      "sRGB": false,
+      "normalDecoded": true,
+      "bytes": 1807116
+    },
+    {
+      "file": "treespires_bioluminescence_01_diffuse.png",
+      "source": "treespires_bioluminescence_01_diffuse",
+      "kind": "main",
+      "width": 1024,
+      "height": 1024,
+      "sourceFormat": 10,
+      "sRGB": true,
+      "normalDecoded": false,
+      "bytes": 1123551
+    },
+    {
+      "file": "treespires_bioluminescence_01_normal.png",
+      "source": "treespires_bioluminescence_01_a_normal",
+      "kind": "normal",
+      "width": 1024,
+      "height": 1024,
+      "sourceFormat": 12,
+      "sRGB": false,
+      "normalDecoded": true,
+      "bytes": 877970
+    },
+    {
+      "file": "treespires_bioluminescence_01_emissive.png",
+      "source": "treespires_bioluminescence_01_glow",
+      "kind": "emission",
+      "width": 1024,
+      "height": 1024,
+      "sourceFormat": 12,
+      "sRGB": true,
+      "normalDecoded": false,
+      "bytes": 255560
+    },
+    {
+      "file": "treespires_chimney_diffuse.png",
+      "source": "treespires_chimney",
+      "kind": "main",
+      "width": 2048,
+      "height": 2048,
+      "sourceFormat": 12,
+      "sRGB": true,
+      "normalDecoded": false,
+      "bytes": 5690858
+    },
+    {
+      "file": "treespires_chimney_normal.png",
+      "source": "treespires_chimney_Normal",
+      "kind": "normal",
+      "width": 1024,
+      "height": 1024,
+      "sourceFormat": 12,
+      "sRGB": false,
+      "normalDecoded": true,
+      "bytes": 2258426
+    },
+    {
+      "file": "treespire_modelled_diffuse.png",
+      "source": "treespire_modelled",
+      "kind": "main",
+      "width": 2048,
+      "height": 2048,
+      "sourceFormat": 12,
+      "sRGB": true,
+      "normalDecoded": false,
+      "bytes": 5813340
+    },
+    {
+      "file": "treespire_modelled_normal.png",
+      "source": "treespire_modelled_Normal",
+      "kind": "normal",
+      "width": 1024,
+      "height": 1024,
+      "sourceFormat": 12,
+      "sRGB": false,
+      "normalDecoded": true,
+      "bytes": 2233513
+    },
+    {
+      "file": "treespire_plateau_diffuse.png",
+      "source": "treespire_plateau",
+      "kind": "main",
+      "width": 1024,
+      "height": 1024,
+      "sourceFormat": 12,
+      "sRGB": true,
+      "normalDecoded": false,
+      "bytes": 1787523
+    },
+    {
+      "file": "treespire_plateau_normal.png",
+      "source": "treespire_plateau_normal",
+      "kind": "normal",
+      "width": 512,
+      "height": 512,
+      "sourceFormat": 12,
+      "sRGB": false,
+      "normalDecoded": true,
+      "bytes": 594289
+    },
+    {
+      "file": "treespire_spires_diffuse.png",
+      "source": "treespire_spires",
+      "kind": "main",
+      "width": 1024,
+      "height": 1024,
+      "sourceFormat": 12,
+      "sRGB": true,
+      "normalDecoded": false,
+      "bytes": 1558564
+    },
+    {
+      "file": "treespire_spires_normal.png",
+      "source": "treespire_spires_normal",
+      "kind": "normal",
+      "width": 512,
+      "height": 512,
+      "sourceFormat": 12,
+      "sRGB": false,
+      "normalDecoded": true,
+      "bytes": 495619
+    },
+    {
+      "file": "treespire_trunk_diffuse.png",
+      "source": "treespire_trunk",
+      "kind": "main",
+      "width": 1024,
+      "height": 1024,
+      "sourceFormat": 12,
+      "sRGB": true,
+      "normalDecoded": false,
+      "bytes": 1582337
+    },
+    {
+      "file": "treespire_trunk_normal.png",
+      "source": "treespire_trunk_normal",
+      "kind": "normal",
+      "width": 512,
+      "height": 512,
+      "sourceFormat": 12,
+      "sRGB": false,
+      "normalDecoded": true,
+      "bytes": 563721
+    },
+    {
+      "file": "treespires_coral_01_diffuse.png",
+      "source": "treespires_coral_01_diffuse",
+      "kind": "main",
+      "width": 1024,
+      "height": 1024,
+      "sourceFormat": 12,
+      "sRGB": true,
+      "normalDecoded": false,
+      "bytes": 1383794
+    },
+    {
+      "file": "treespires_coral_01_normal.png",
+      "source": "treespires_coral_01_normal",
+      "kind": "normal",
+      "width": 512,
+      "height": 512,
+      "sourceFormat": 12,
+      "sRGB": false,
+      "normalDecoded": true,
+      "bytes": 533450
+    },
+    {
+      "file": "treespires_cliff_lanterns_01_a_diffuse.png",
+      "source": "treespires_cliff_lanterns_01_a_diffuse",
+      "kind": "main",
+      "width": 1024,
+      "height": 1024,
+      "sourceFormat": 12,
+      "sRGB": true,
+      "normalDecoded": false,
+      "bytes": 1125720
+    },
+    {
+      "file": "treespires_cliff_lanterns_01_a_emissive.png",
+      "source": "treespires_cliff_lanterns_01_a_emissive",
+      "kind": "emission",
+      "width": 512,
+      "height": 512,
+      "sourceFormat": 12,
+      "sRGB": true,
+      "normalDecoded": false,
+      "bytes": 26078
+    },
+    {
+      "file": "treespires_eroded_rock_01_a_diffuse.png",
+      "source": "treespires_eroded_rock_01_a_diffuse",
+      "kind": "main",
+      "width": 2048,
+      "height": 2048,
+      "sourceFormat": 12,
+      "sRGB": true,
+      "normalDecoded": false,
+      "bytes": 5363033
+    },
+    {
+      "file": "treespires_eroded_rock_01_a_normal.png",
+      "source": "treespires_eroded_rock_01_a_normal",
+      "kind": "normal",
+      "width": 1024,
+      "height": 1024,
+      "sourceFormat": 12,
+      "sRGB": false,
+      "normalDecoded": true,
+      "bytes": 2107172
+    },
+    {
+      "file": "thermal_vent_01_diffuse.png",
+      "source": "Thermal_Vent_01",
+      "kind": "main",
+      "width": 2048,
+      "height": 2048,
+      "sourceFormat": 12,
+      "sRGB": true,
+      "normalDecoded": false,
+      "bytes": 4395034
+    },
+    {
+      "file": "thermal_vent_01_normal.png",
+      "source": "Thermal_Vent_01_normals",
+      "kind": "normal",
+      "width": 1024,
+      "height": 1024,
+      "sourceFormat": 12,
+      "sRGB": false,
+      "normalDecoded": true,
+      "bytes": 2146611
+    }
+  ]
+}
