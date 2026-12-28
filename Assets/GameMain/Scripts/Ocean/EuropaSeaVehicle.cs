@@ -29,12 +29,12 @@ public sealed class EuropaSeaVehicle : MonoBehaviour
     float yaw;
     float bobPhase;
     float manualTimer;
-    Vector3 patrolHome;
+    float patrolHeight;
 
     void Awake()
     {
         yaw = transform.eulerAngles.y;
-        patrolHome = transform.position;
+        patrolHeight = transform.position.y;
         bobPhase = Random.value * Mathf.PI * 2f;
         WaterLevel = Shader.GetGlobalFloat("_OceanWaterLevel");
         IsUnderwater = transform.position.y < WaterLevel - minDepthBelowSurface;
@@ -53,24 +53,18 @@ public sealed class EuropaSeaVehicle : MonoBehaviour
         else
             manualTimer -= dt;
 
-        if (autoPatrol && manualTimer <= 0f)
-            Patrol(dt);
-        else
-            Manual(dt);
-
-        Vector3 position = transform.position;
-        float floor = Mathf.Min(patrolHome.y, WaterLevel) - 25f;
-        position.y = Mathf.Clamp(position.y, floor, WaterLevel + 0.4f);
+        Vector3 start = transform.position;
+        Vector3 target = autoPatrol && manualTimer <= 0f ? Patrol(dt) : Manual(dt);
+        target.y = Mathf.Min(target.y, WaterLevel + 0.4f);
+        Vector3 position = EuropaDiveMotion.Move(start, target - start, 1.55f);
         transform.SetPositionAndRotation(position, Quaternion.Euler(0f, yaw, 0f));
-
-        Vector3 forward = Quaternion.Euler(0f, yaw, 0f) * Vector3.forward;
-        ForwardSpeed = speed;
+        ForwardSpeed = dt > 0f ? Vector3.Dot(position - start, transform.forward) / dt : 0f;
         IsUnderwater = position.y < WaterLevel - minDepthBelowSurface;
     }
 
     float speed;
 
-    void Patrol(float dt)
+    Vector3 Patrol(float dt)
     {
         speed = Mathf.MoveTowards(speed, patrolSpeed, acceleration * dt);
         yaw += patrolTurnRate * dt * (patrolSpeed >= 0f ? 1f : -1f);
@@ -78,12 +72,12 @@ public sealed class EuropaSeaVehicle : MonoBehaviour
         Vector3 position = transform.position;
         Vector3 forward = Quaternion.Euler(0f, yaw, 0f) * Vector3.forward;
         position += forward * (speed * dt);
-        float targetY = patrolHome.y + Mathf.Sin(Time.time * 0.45f + bobPhase) * patrolBob;
+        float targetY = patrolHeight + Mathf.Sin(Time.time * 0.45f + bobPhase) * patrolBob;
         position.y = Mathf.MoveTowards(position.y, targetY, verticalSpeed * 0.5f * dt);
-        transform.position = position;
+        return position;
     }
 
-    void Manual(float dt)
+    Vector3 Manual(float dt)
     {
         float throttle = (Input.GetKey(KeyCode.UpArrow) ? 1f : 0f) - (Input.GetKey(KeyCode.DownArrow) ? 1f : 0f);
         float steer = (Input.GetKey(KeyCode.RightArrow) ? 1f : 0f) - (Input.GetKey(KeyCode.LeftArrow) ? 1f : 0f);
@@ -96,6 +90,8 @@ public sealed class EuropaSeaVehicle : MonoBehaviour
         Vector3 forward = Quaternion.Euler(0f, yaw, 0f) * Vector3.forward;
         position += forward * (speed * dt);
         position.y += lift * verticalSpeed * dt;
-        transform.position = position;
+        if (lift != 0f)
+            patrolHeight = Mathf.Min(position.y, WaterLevel - minDepthBelowSurface);
+        return position;
     }
 }

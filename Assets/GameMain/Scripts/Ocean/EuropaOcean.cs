@@ -74,6 +74,7 @@ public sealed class EuropaOcean : MonoBehaviour
     EuropaMarineSnow snow;
     EuropaSeaTerrain terrain;
     EuropaTreeSpires treeSpires;
+    EuropaShoals shoals;
     EuropaIceFloes iceFloes;
     CommandBuffer updateWaves;
     float time;
@@ -142,8 +143,8 @@ public sealed class EuropaOcean : MonoBehaviour
         updateWaves = new CommandBuffer { name = "Sea wave atlas" };
         snow = new EuropaMarineSnow();
         terrain = new EuropaSeaTerrain(waterLevel);
-        treeSpires = new EuropaTreeSpires(terrain.SampleHeight);
-        iceFloes = new EuropaIceFloes(waterLevel);
+        treeSpires = new EuropaTreeSpires(terrain);
+        shoals = new EuropaShoals(terrain, treeSpires);
 
         displacementRT = CreateMap("WaterDisplacement", RenderTextureFormat.ARGBFloat, false);
         normalsRT = CreateMap("WaterNormals", RenderTextureFormat.RGHalf, true);
@@ -153,6 +154,7 @@ public sealed class EuropaOcean : MonoBehaviour
         Clear(foamRT[0]);
         Clear(foamRT[1]);
         foamIndex = 0;
+        iceFloes = new EuropaIceFloes(waterLevel);
 
         mesh = EuropaOceanGrid.Build(meshResolution, meshSize);
         meshFilter = GetComponent<MeshFilter>();
@@ -332,8 +334,9 @@ public sealed class EuropaOcean : MonoBehaviour
         transform.position = new Vector3(Mathf.Round(centre.x / snap) * snap, waterLevel,
                                          Mathf.Round(centre.z / snap) * snap);
         terrain?.Draw(cam);
-        treeSpires?.Draw(cam);
-        iceFloes?.Draw(cam);
+        treeSpires.Draw(cam, time);
+        shoals.Draw(cam, time);
+        iceFloes.Draw(cam, time, displacementRT, patchLength);
         snow?.Draw(cam, waterLevel, time);
     }
 
@@ -346,6 +349,8 @@ public sealed class EuropaOcean : MonoBehaviour
         snow = null;
         iceFloes?.Dispose();
         iceFloes = null;
+        shoals?.Dispose();
+        shoals = null;
         treeSpires?.Dispose();
         treeSpires = null;
         terrain?.Dispose();

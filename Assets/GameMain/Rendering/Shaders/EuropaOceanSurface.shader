@@ -51,6 +51,7 @@ Shader "Europa/Subnautica Ocean Surface"
             TEXTURE2D(_FoamTexture);
             TEXTURE2D(_FoamMaskTexture);
             TEXTURE2D(_FoamAmountTexture);
+            TEXTURE2D(_FloeMirror);
 
             CBUFFER_START(UnityPerMaterial)
                 float4 _ReflectionColor;
@@ -129,6 +130,36 @@ Shader "Europa/Subnautica Ocean Surface"
                 return OceanWaterRay(radiance, origin, dir, lengthInWater);
             }
 
+            float3 IceReflection(float3 sky, float2 screenUV, float3 N, float metres)
+            {
+                if (metres > 230 || _FloeField.z == 0) return sky;
+                float3 slope = mul((float3x3)UNITY_MATRIX_V, float3(N.x,0,N.z));
+                float2 uv = screenUV + float2(slope.x,-slope.z) * float2(0.055,0.19);
+                float2 border = saturate(min(uv,1-uv) * 38);
+                float4 ice = SAMPLE_TEXTURE2D_LOD(_FloeMirror, s_linear_clamp_sampler, uv, 0) * border.x * border.y;
+                return sky * (1 - ice.a) + ice.rgb;
+            }
+
+            // Mips of the waterline silhouette give a narrow frothy rim and a
+            // broader, broken wash outside it, including on the far side of ice.
+            float ContactFoam(float3 p, float2 uv, float2 slope, float bubbles)
+            {
+                float2 field = FloeUV(p.xz);
+                float weight = FloeWeight(field);
+                if (_FloeField.z == 0 || weight == 0) return 0;
+                float2 rim = SAMPLE_TEXTURE2D_LOD(_FloeHeights, s_linear_clamp_sampler, field, 1.35).ba;
+                float2 foam = SAMPLE_TEXTURE2D_LOD(_FloeHeights, s_linear_clamp_sampler, field, 2.95).ba;
+                float nearIce = min(rim.x, rim.y);
+                float wash = min(foam.x, foam.y);
+                if (wash + nearIce < 0.005) return 0;
+                float2 drift = float2(-0.09,0.064) * _FloeField.w;
+                float froth = SAMPLE_TEXTURE2D_LOD(_FoamTexture, s_linear_repeat_sampler, uv * 3.7 + drift + slope * 0.12, 1).r;
+                float impact = saturate(0.31 + (p.y - _OceanWaterLevel) * 2.35 + length(slope) * 2.15);
+                float band = saturate(nearIce * 1.32 + wash * (0.28 + impact * 0.94));
+                float breakup = smoothstep(0.42,1.15,0.68 * froth + 0.47 * bubbles + 0.24 * impact);
+                return weight * band * (0.09 + 0.88 * breakup) * (0.54 + 0.46 * impact);
+            }
+
             float4 Frag(Varyings input, FRONT_FACE_TYPE face : FRONT_FACE_SEMANTIC) : SV_Target
             {
                 bool isFront = IS_FRONT_VFACE(face, true, false);
@@ -158,7 +189,7 @@ Shader "Europa/Subnautica Ocean Surface"
                 {
                     float3 T = refract(I, N, rcp(_WaterIOR));
                     float3 through = WaterBackground(input.positionRWS, T, screenUV) * _RefractionColor.rgb;
-                    float3 reflected = OceanSky(R) * _ReflectionColor.rgb;
+                    float3 reflected = IceReflection(OceanSky(R), screenUV, N, camDist) * _ReflectionColor.rgb;
                     float F = _Refraction0 + (1.0 - _Refraction0) * pow(1.0 - saturate(dot(N,V)), 5.0);
                     color = lerp(through, reflected, F);
                     float crest = saturate((positionAbs.y - _OceanWaterLevel) * 2.5);
@@ -205,6 +236,9 @@ Shader "Europa/Subnautica Ocean Surface"
                 subsurface = subsurface * subsurface * (3.0 - 2.0 * subsurface);
                 float subMask = SAMPLE_TEXTURE2D(_FoamMaskTexture, s_linear_repeat_sampler, uv * _SubSurfaceFoamScale).r;
                 color += foamLight * _SubSurfaceFoamColor.rgb * (subsurface * subMask * foamAtten * 0.15);
+                float contact = ContactFoam(positionAbs, uv, N.xz, subMask);
+                color = lerp(color, isFront ? float3(0.76,0.91,1.0) : float3(0.22,0.49,0.61),
+                             contact * (isFront ? 1.0 : 0.54));
 
                 // The fullscreen waterscape pass runs before transparents, so the ocean shader
                 // integrates the same water fog inline (matching the original pipeline order).

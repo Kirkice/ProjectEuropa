@@ -3,109 +3,18 @@
 Subnautica: Below Zero Tree Spires assets extracted from the original Unity 2019.4.36f1
 addressable bundles and wired into ProjectEuropa's Sea scene conventions.
 
-Files created (no shared files were edited, Unity was not run):
+## 1. Diving site
 
-- `Assets/GameMain/Rendering/Shaders/EuropaSeaFlora.shader` (+ `.meta`)
-- `Assets/GameMain/Scripts/Ocean/EuropaTreeSpires.cs` (+ `.meta`)
-- `Assets/GameMain/Resources/SubnauticaZero/TreeSpires/` (+ folder `.meta`)
-  - `TreeSpires_manifest.json` (+ `.meta`) — prefabs, meshes, materials, textures
-  - 28 `*.bytes` meshes (+ `TextScriptImporter` `.meta`)
-  - 23 `*.png` textures (+ `TextureImporter` `.meta`)
-  - 12 `*.mat` HDRP materials (+ `NativeFormatImporter` `.meta`)
-- `Docs/SubnauticaZero_Waterscape/TreeSpires_REPORT.md` (this file)
+Descend from the Sea camera to about 400 m. The basalt arch opens to the north (+Z);
+rock shelves support taller filter feeders, lamps cling to steep slopes and small colonies
+grow around outcrops. Dark plumes mark hot vents on the lower benches.
 
-## 1. Shader — `Europa/Sea Flora`
+## 2. Lighting and movement
 
-`Assets/GameMain/Rendering/Shaders/EuropaSeaFlora.shader` follows the `EuropaSeaBackdrop.shader`
-pattern: HDRP `DepthForwardOnly` (`ZWrite On`, `ColorMask 0`) + `ForwardOnly` (`ZTest Equal`,
-`ZWrite Off`), `Cull Back`, `#pragma target 4.5`, `Common.hlsl` + `ShaderVariables.hlsl`,
-`CBUFFER_START(UnityPerMaterial)`.
-
-Properties: `_MainTex`, `_NormalMap` (default `"bump"`), `_EmissionMap` (default `"black"`),
-`_Color`, `[HDR] _EmissionColor`, `_NormalStrength`.
-
-Output contract:
-
-- Raw albedo is `_MainTex.rgb * _Color.rgb`, clamped to `<= 1`. A mild micro-crevice term
-  (`lerp(1, 0.80 + 0.20 * saturate(n.z), _NormalStrength)`) uses the normal map without adding
-  directional lighting.
-- Emission is `_EmissionMap.rgb * _EmissionColor.rgb`, added unreservedly. With HDR
-  `_EmissionColor` components > 1 the forward output exceeds 1 on glowing pixels, so the
-  waterscape fog pass can preserve the excess above 1 as emission after `OceanLightHit` is
-  updated by the parent.
-- No shadow casting, no HDRP lighting/specular; the fog pass supplies irradiance, lamp light
-  and depth-derived geometric shading normal. The normal map therefore does not affect fog
-  lighting (only the small albedo contrast above).
-- Vertex colors are not consumed (the binary mesh format has no color stream, and the
-  optional vertex-color multiply was omitted).
-
-## 2. Script — `EuropaTreeSpires`
-
-`Assets/GameMain/Scripts/Ocean/EuropaTreeSpires.cs` (`UnityEngine`/`UnityEngine.Rendering` only,
-no editor APIs):
-
-- `public EuropaTreeSpires(Func<float, float, float> heightAt)`
-- `public void Draw(Camera cam)` — one `Graphics.RenderMesh` per entity mesh group with
-  `shadowCastingMode = Off`, `receiveShadows = false`, `lightProbeUsage = Off`,
-  `reflectionProbeUsage = Off`, per-instance `worldBounds` for culling.
-- `public void Dispose()` — destroys owned meshes and material instances.
-- Extra read-only counters: `EntityCount`, `InstanceCount`.
-
-Resource loading is through `Resources.Load` under `SubnauticaZero/TreeSpires/`:
-`TreeSpires_manifest` JSON, `*.mat` (instantiated, then manifest parameters and PNG textures are
-applied explicitly), `*.bytes` meshes, and PNG textures. Binary loader matches the assigned
-format: `int32 vertexCount, int32 indexCount, float32 pos[3n], normal[3n], uv[2n],
-int32 indices[m], float32 boundsMin[3], boundsMax[3]` (little-endian); bounds are applied to the
-mesh before `UploadMeshData(true)`.
-
-Scatter (computed once in the constructor, deterministic SplitMix64 PRNG seeded `0x7EE5B10E`,
-no `UnityEngine.Random`, no camera dependence):
-
-- Samples `heightAt(x, z)` and estimates slope/normal from `±2.5 m` central differences; site
-  scoring also samples a `±18 m` ring for ridge height (`h - ring`) plus depth and slope terms.
-- **Giant spires/trees**: 7 cluster sites in ring bands 70–112, 82–120, 120–168, 138–178,
-  175–238, 196–256, 225–272 m, scored for deeper ridges, minimum 58 m site separation. Each site
-  gets 3–4 entities (centrepieces: 3 `tree_b`, 2 `spire_cluster_a`, 2 `spire_cluster_b`; ringed by
-  singles/clusters 9–22 m from the site).
-  - Keep the spawn view open: no giant inside `|x| < 30 m, -75 < z < 145 m`; cluster sites use a
-    24 m margin on that corridor; minimum 22 m from `(0, -22)` at site selection, 18 m per entity.
-- **Bioluminescent corals/crawlers**: 2–3 per giant base at 3.5–11.5 m (`bio_funnel_crawler_a/b`,
-  `bio_tentacle_crawler`, `coral_a`), then up to 32 `cliff_lantern_a/b` on sampled slopes
-  `slope >= 0.10` with 7 m spacing; if the height field is too smooth, remaining lanterns anchor
-  to rock bases so at least 22 lanterns are placed. Total capped at 98.
-- **Eroded rocks**: 20 (`eroded_rock_b/c`, 20 m spacing, 14 m from giants, radius 44–276 m,
-  out of the view corridor).
-- **Thermal vents**: 3 optional `thermal_vent` entities on radius 85–235 m, 35 m apart.
-- **Clearances**: every placement rejects a 12 m circle around `(0, -22)` (actually uses
-  14–18 m). Small flora/rocks also reject within 9–15 m of the spawn camera `(0, -30)`.
-  Entities are seated on the terrain using each prefab's minimum Y: root Y =
-  `heightAt(x,z) - minY * scale - height * scale * sink` (sink 0.03 giants, 0.10–0.22 smaller
-  props). Rocks/corals/lanterns partially tilt toward the terrain normal
-  (`Quaternion.Slerp(identity, FromToRotation(up, normal), 0.25–0.7)`), giants stay upright.
-- Scales: giants 2.4–7.5 (visual heights ~30–77 m), lanterns 2.2–4.4, crawlers/corals 1.6–4.4,
-  rocks 0.9–2.1, vents 2.0–3.2.
-
-### Offline scatter check
-
-The C# scatter was mirrored in Python and evaluated against the real
-`Resources/SubnauticaZero/Terrain/SeaTerrainHeight.bytes` field (377×377, axis −640…640 m,
-heights −559…−135 m) passed to `heightAt`. C# uses single-precision floats while the mirror uses
-double precision, so borderline rejections may shift by a few entities in Unity (`[INFERENCE]`).
-
-| Group | Entities | Notes |
-| --- | ---: | --- |
-| Giant spires/trees | 23 | 3 `tree_b`, 6 `spire_cluster_a`, 3 `spire_cluster_b`, 3 `spire_single_b`, 2 `spire_single_c`, 4 `spire_single_d`, 2 `spire_single_e`; radii 91–275 m; visual heights 30–77 m |
-| Corals/crawlers around bases | 58 | 17 funnel_a, 12 funnel_b, 14 tentacle, 15 coral_a |
-| Cliff lanterns | 32 | 16 `cliff_lantern_a`, 16 `cliff_lantern_b`; slope ≥ 0.108 |
-| Eroded rocks | 20 | 13 `eroded_rock_b`, 7 `eroded_rock_c` |
-| Thermal vents | 3 | optional |
-| **Total** | **136** | 177 `Graphics.RenderMesh` calls per frame (one per mesh group) |
-
-Checks from the offline run: 0 placements within 12 m of `(0, -22)` (minimum 33.6 m); nearest
-entity to spawn camera `(0, 1.45, -30)` is 33.3 m to the right (~85° off the +Z view); nearest to
-submersible `(0, -4, -14)` is 35.7 m; no giant inside the central view corridor; maximum entity
-radius 278.5 m. Un-culled geometry load is 635,605 vertices / 917,237 triangles per frame
-(frustum culling via `worldBounds` reduces this).
+The local lamps, coral and vents cast light on nearby rock. Each material controls its
+own glow; the same water attenuation applies between the camera and all lit surfaces.
+Fish swim on circuits above the reef. Solid rocks, spires and chimneys block the camera
+and vehicle; small plants and fish are not barriers.
 
 ## 3. Extracted prefabs (LOD0, colliders/MonoBehaviours/LOD1-2 stripped)
 
@@ -209,46 +118,6 @@ bilinear/aniso 4, repeat wrap, max size 2048.
 | `thermal_vent_01_diffuse.png` | diffuse | 2048×2048 | `Thermal_Vent_01` | sRGB |
 | `thermal_vent_01_normal.png` | normal | 1024×1024 | `Thermal_Vent_01_normals` | linear |
 
-Material `.mat` files reference the shader GUID (`221df2bd37be14759c3fa1316b64e701`) and texture
-GUIDs from the generated `.meta` files. At runtime `EuropaTreeSpires` instantiates each material
-and re-applies colors, `_NormalStrength` and textures from `TreeSpires_manifest.json`, so tuning
-the manifest (and `.mat` for inspector parity) changes runtime appearance.
-
-## 5. Limitations and integration notes
-
-- LOD0 only; no LOD1/LOD2 fallback, no GPU instancing (one `Graphics.RenderMesh` per entity mesh
-  group, 177 calls for the offline placement). Un-culled load is ~636k vertices / ~917k triangles;
-  per-entity `worldBounds` allow frustum culling. If too heavy, reduce tree/cluster counts or
-  export LOD1 groups.
-- Emission intensities were chosen by hand: Subnautica's `_EmissionLM`/`_GlowStrength` values
-  (bio 3.0/2.0, lanterns 0.0/1.0) do not map to the strong depth extinction of Europa's waterscape
-  fog, so `TreeSpires_Bio` uses HDR (8, 3, 12) and `TreeSpires_Lantern` uses (4.0, 4.6, 3.4).
-  Tune `emissionColor` in `TreeSpires_manifest.json` and the `.mat` files after seeing the fog
-  pass once the parent preserves raw > 1 excess in `OceanLightHit`.
-- `TreeSpires_Coral` (`treespires_coral_01`) and `TreeSpires_Vent` (`Thermal_Vent_01`) have no
-  emissive/glow map in their source materials, so they render non-emissive; bioluminescence comes
-  from `TreeSpires_Bio` (crawlers, spire coral geometry, giant-tree bio geometry) and
-  `TreeSpires_Lantern` (cliff lanterns).
-- Normal maps are bound and lightly used for albedo micro-contrast; the waterscape fog pass shades
-  with its depth-derived normal, so tangent-space normal lighting/specular are not applied.
-- The source triple-layer triplanar materials are simplified to a single albedo/normal set;
-  `_SIGMap`, `_MainBumpMap` (UDM), `_SpecTex`, detail/parallax/infection/glow-scroll parameters are
-  not reproduced.
-- Prefab components not related to static opaque geometry were dropped: colliders, LODGroups and
-  LOD1/LOD2 meshes, `MonoBehaviour`s (thermal volumes, VFX spawners, lights, FMOD emitters, etc.),
-  and per-prefab root transform offsets. `thermal_vent_01` has no LODGroup in the bundle; its 4
-  visible mesh parts (main + 3 branches) were flattened into one group.
-- Vertex colors are not exported and not multiplied in the shader. Cameras/fog pass order: call
-  `EuropaTreeSpires.Draw(cam)` after terrain/backdrop each frame (or wherever the Sea camera draws
-  scene geometry) and `Dispose()` with the Sea systems.
-
-## 6. Suggested parent verification
-
-1. Unity import: shader compiles (`Europa/Sea Flora`), 12 materials resolve shader/texture GUIDs,
-   23 PNGs import as sRGB/linear per `.meta`, 28 `.bytes` load as `TextAsset`.
-2. Instantiate `EuropaTreeSpires` with `terrain.SampleHeight` (e.g. `new EuropaTreeSpires(terrain.SampleHeight)`)
-   and call `Draw(cam)`; verify `EntityCount` is ~136 and `InstanceCount` ~177.
-3. Confirm no entity sits within 12 m of `(0, -22)` and the spawn view (+Z from `(0, 1.45, -30)`)
-   remains framed by clusters left/right/distance.
-4. After updating `OceanLightHit` to preserve raw components > 1, check that bio/lantern glow
-   reads as HDR emission while rock surfaces stay lit by fog irradiance only.
+Tune color, normal strength and glow on the corresponding materials in
+`Assets/GameMain/Resources/SubnauticaZero/TreeSpires/`. The source mesh groups are LOD0;
+distant vegetation is culled rather than replaced by a second model.

@@ -499,7 +499,6 @@ Assets/GameMain/Rendering/Shaders/
 └─ SubnauticaWaterCommon.hlsl    统一雾积分（后处理与海面共用）
 
 Assets/GameMain/Resources/SubnauticaZero/Terrain/
-├─ SeaTerrainHeight.bytes          原版 Tree Spires 海床高度场（377×377 自适应网格，576m 高精度 + 外圈）
 ├─ treespires_ground_mud_01_a_*.png  原版泥地顶面/法线/SIG 贴图（2048/1024）
 ├─ treespires_ground_rock_01_a_*.png 原版岩面顶面/法线/SIG 贴图（2048/1024）
 └─ SeaTerrain.mat                 海床材质（Europa/Sea Floor）
@@ -516,14 +515,16 @@ Assets/GameMain/Resources/SubnauticaZero/IceFloes/
 
 Assets/GameMain/Scripts/Ocean/
 ├─ EuropaOcean.cs                运行时编排：资源加载、512² RT、海面网格、群系参数、全局 uniform
-├─ EuropaSeaTerrain.cs           真实海床高度场网格 + SampleHeight
-├─ EuropaTreeSpires.cs           Tree Spires 群系确定性散布（巨型树柱/珊瑚/发光体/岩石/热泉）
-├─ EuropaIceFloes.cs             原版浮冰网格与积雪着色
+├─ EuropaSeaTerrain.cs           分块海床、洞穴、岩拱与碰撞
+├─ EuropaTreeSpires.cs           深海岩架上的柱林、珊瑚、悬崖灯笼和喷口
+├─ EuropaVentPlumes.cs           热泉烟柱与矿物颗粒
+├─ EuropaShoals.cs               分层游动鱼群
+├─ EuropaIceFloes.cs             浮冰起伏、漂移、倒影与水线
 └─ EuropaSeaCamera.cs            测试相机（RMB 视角，WASD 移动，Q/E 升降，Shift 加速）
 Assets/GameMain/Rendering/Shaders/
-├─ EuropaSeaFloor.shader         双贴图混合海床（泥地/岩面）
-├─ EuropaSeaFlora.shader         植被/发光体/岩石（raw albedo + HDR emission>1）
-└─ EuropaIceFloe.shader          海冰 + 程序化积雪 + GGX 高光
+├─ EuropaSeaFloor.shader         世界坐标三平面泥岩混合
+├─ EuropaSeaFlora.shader         独立生物发光、表面光照与接触阴影
+└─ EuropaIceFloe.shader          透光海冰、湿润冰缘、风蚀积雪
 Assets/GameMain/Scripts/Rendering/EuropaWaterscapeFogPass.cs  HDRP CustomPass
  Assets/GameMain/Art/SubnauticaZero/Editor/SubnauticaWaterImport.cs  纹理导入设置（线性、无压缩、无 sRGB）
  Assets/GameMain/Prefabs/World/SeaOcean.prefab   海面 + 雾 CustomPassVolume
@@ -538,12 +539,12 @@ Assets/GameMain/Art/SubnauticaZero/PropulsionCannon/  推进/斥力冲击炮原�
 
 打开 `Assets/GameMain/Scenes/Sea.unity` 进入 Play。场景使用独立的海洋曝光与天空配置，不改动冰原和轨道场景。按住鼠标右键转向，WASD 平移，Q/E 下潜或上浮，Shift 加速。
 
-- 相机从 `(0, 1.45, -30)` 向下俯视海面，水面散布原版 `ice_floating_01_*` 浮冰，顶面叠加程序化积雪。下潜到水线附近，观察波峰、浮冰底面和全反射；在 88 米深处抬头可见折射亮窗。
-- 海底已替换为 Below Zero 原版 **Tree Spires** 区域（世界坐标 `(-88, -1400)` 附近，576m 高精度 + 外圈 1280m）的真实体素高度场，网格 142,129 顶点，中心海床深度约 `-453m`。沿起点下潜到 400 米，可看到真实海沟/峭壁、巨型树柱与发光珊瑚群。
-- 群系散布：16 个原版 Tree Spires prefab 导出为 LOD0 网格；运行时 274 个实体 / 315 次 RenderMesh（23 巨型树柱、前景与树基生物发光体/珊瑚/灯笼、岩石、3 个热泉），生物发光以 raw>1 输出并由雾通道保留。无碰撞。
+- 相机从 `(0, 1.45, -30)` 俯视海面。运行时靠近右前方的浮冰，可观察波浪带动的起伏与倾斜、水面倒影和冰缘泡沫。升高可看积雪风纹；下潜几米仰视可看蓝绿色冰底和透光变化。在 88 米深处抬头可见折射亮窗。
+- 沿起点下潜至约 400 米，前方是原创玄武岩海沟。向 +Z 游到主拱下方，左右有阶地和洞口。相机和潜航器遇岩壁会滑移，潜航器用 PageDown 下潜、PageUp 上浮。
+- 在岩架边缘可见柱林、珊瑚和发光灯笼。低处有热泉、矿物颗粒和随水流扩散的烟柱。鱼群分布在浅水、中层以及海床上方。
 - 从起点向右沿 +X 移动约 230 米，浅水从蓝色逐渐过渡到青色陆架。沿起点下潜，水体在 18–96 米过渡到中层，96–235 米过渡到深海。`SeaOcean` 上的 `biomeName`、`shelfBiome`、`twilightBiome`、`abyssBiome` 分别指定开阔浅海、陆架、中层、深海的水体预设。修改后重新启用组件。
 - 潜航器的 `NoseLight` 控制水下照明方向。`diveLightRange` 控制光束范围，`shaftStrength` 控制太阳光柱强度。焦散随波浪时间变化。
-- 反射与折射使用屏幕内的物体信息，屏幕外由天空或水体散射补足。光柱未采样场景阴影图；水下基地裁剪与推进冲击炮玩法未接入。原程序化远景 `EuropaSeaBackdrop` 已删除，统一由真实海床 + 远景海沟覆盖。
+- 水下折射使用屏幕内的物体信息，屏幕外由天空或水体散射补足。光柱未采样场景阴影图；水下基地裁剪与推进冲击炮玩法未接入。
 
 
 ## 10. 载具水下气泡/水流拖尾（Vehicle WaterTrail）

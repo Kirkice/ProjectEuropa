@@ -35,14 +35,16 @@ Shader "Europa/Sea Floor"
             float4 positionCS : SV_POSITION;
             float3 positionRWS : TEXCOORD0;
             float3 normalWS : TEXCOORD1;
+            float skyVisibility : TEXCOORD2;
         };
 
-        Varyings Vert(float3 positionOS : POSITION, float3 normalOS : NORMAL)
+        Varyings Vert(float3 positionOS : POSITION, float3 normalOS : NORMAL, float4 visibility : COLOR)
         {
             Varyings o;
             o.positionRWS = TransformObjectToWorld(positionOS);
             o.positionCS = TransformWorldToHClip(o.positionRWS);
             o.normalWS = TransformObjectToWorldNormal(normalOS);
+            o.skyVisibility = visibility.r;
             return o;
         }
 
@@ -100,7 +102,7 @@ Shader "Europa/Sea Floor"
                 float rough = clamp(1 - lerp(rock.gloss, mud.gloss, fill), 0.23, 0.94);
                 float cavity = lerp(rock.pigment.a, mud.pigment.a, fill);
                 float ao = lerp(0.43, 1.0, smoothstep(0.08,0.58,cavity));
-                return float4(OceanShadeSurface(color * _AlbedoBoost, 0, p, normal, rough, ao), 1);
+                return float4(OceanShadeSurface(color * _AlbedoBoost, 0, p, normal, rough, ao, i.skyVisibility), 1);
             }
             ENDHLSL
         }

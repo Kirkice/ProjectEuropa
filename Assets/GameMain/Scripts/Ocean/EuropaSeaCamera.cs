@@ -65,7 +65,7 @@ public sealed class EuropaSeaCamera : MonoBehaviour
         if (Input.GetKey(KeyCode.E)) move += Vector3.up;
         if (Input.GetKey(KeyCode.Q)) move -= Vector3.up;
         if (move.sqrMagnitude > 0f)
-            transform.position += move.normalized * (speed * Time.deltaTime);
+            transform.position = EuropaDiveMotion.Move(transform.position, move.normalized * (speed * Time.deltaTime), 0.62f);
 
         // Expose the water level for quick debugging in the inspector / status bar.
         if (view)

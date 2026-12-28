@@ -19,13 +19,13 @@ internal sealed class EuropaShoals : IDisposable
         public int count;
     }
 
-    readonly List<School> schools = new List<School>(224);
+    readonly List<School> schools = new List<School>(242);
     readonly Plane[] frustum = new Plane[6];
     readonly MaterialPropertyBlock properties = new MaterialPropertyBlock();
     readonly Material material;
     readonly Mesh fish;
 
-    public EuropaShoals(EuropaSeaTerrain terrain)
+    public EuropaShoals(EuropaSeaTerrain terrain, EuropaTreeSpires reef)
     {
         material = Resources.Load<Material>("Ocean/Shoals");
         if (!material)
@@ -47,11 +47,14 @@ internal sealed class EuropaShoals : IDisposable
                 floor = Mathf.Max(floor, p.y);
             }
             float y = Mathf.Max(terrain.WaterLevel - depth, floor + 7f);
+            var lane = new Bounds(new Vector3(x, y, z), new Vector3(2f * Radius, 5f, 2f * Radius));
+            y = reef.ClearAbove(lane);
             if (y > terrain.WaterLevel - 6f)
                 return;
+            lane.center = new Vector3(x, y, z);
             schools.Add(new School
             {
-                bounds = new Bounds(new Vector3(x, y, z), new Vector3(2f * Radius, 5f, 2f * Radius)),
+                bounds = lane,
                 style = new Vector4(Mathf.Cos(yaw), Mathf.Sin(yaw), warmth, Unit()),
                 phase = phase,
                 speed = Mathf.Lerp(0.265f, 0.405f, Unit()),
@@ -199,9 +202,16 @@ internal sealed class EuropaShoals : IDisposable
             {
                 float a = i * (2f * Mathf.PI / Sides);
                 float u = Mathf.Cos(a), v = Mathf.Sin(a);
+                float tilt = 0.012f * u + 0.009f * v;
                 Vertex(new Vector3(0.29f + u * 0.042f, 0.03f + v * 0.042f,
-                    side * (0.079f - 0.012f * u - 0.009f * v)), u, v, 2f);
-                Triangle(lens, lens + 1 + i, lens + 1 + (i + 1) % Sides);
+                    side * (0.079f - tilt)), u, v, 2f);
+                // Sink the dark rim beneath the cheek even on the curved side of the head.
+                Vertex(new Vector3(0.29f + u * 0.048f, 0.03f + v * 0.048f,
+                    side * (0.051f - tilt)), 1.15f * u, 1.15f * v, 2f);
+                int j = lens + 1 + 2 * i, k = lens + 1 + 2 * ((i + 1) % Sides);
+                Triangle(lens, j, k);
+                Triangle(j, j + 1, k);
+                Triangle(j + 1, k + 1, k);
             }
         }
         var mesh = new Mesh { name = "Europa • Crescentfin", hideFlags = HideFlags.HideAndDontSave };

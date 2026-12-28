@@ -89,44 +89,18 @@ normal `textureType: 1` (Normal map); `.bytes`/`.json` are `TextAsset` (`TextScr
 
 ## Shader — `EuropaIceFloe.shader` (`Europa/Ice Floe`)
 
-HDRP unlit-style opaque shader following `EuropaSeaBackdrop.shader`: `DepthForwardOnly`
-(`ColorMask 0`, `ZWrite On`) + `ForwardOnly` (`ZTest Equal`, `ZWrite Off`), `Cull Back`,
-properties `_MainTex`, `_BumpMap`, `_SpecTex`, `_SnowColor`, `_SnowTint`, `_SnowCoverage`,
-`_SnowScale`, `_IceTint`, `_BumpScale`, `_SunScale`, `_AmbientSky`, `_AmbientGround`.
+- The snow cap has relief in metres (`_SnowDepth`), with irregular coverage (`_SnowCoverage`),
+  drift size (`_SnowScale`), wind erosion and fine grains. The patterns stay attached as ice moves.
+- Exposed ice transmits blue-green light. Thicker ice looks darker from below. Submerged ice
+  receives underwater lighting; the wet margin just above a passing crest is glossy.
+- Ice reflections are most visible at grazing angles. The reflection includes ice and sky,
+  not vehicles. Near the camera, a ribbon of foam breaks against each waterline, and floes
+  shade the water column and shallow objects. The shadows soften with depth.
 
-- Snow cap: `smoothstep` over geometric normal `y` perturbed by two octaves of world-XZ value
-  noise; blends between `_SnowTint` and `_SnowColor`; snow flattens normal-map relief.
-- Ice: diffuse texture × `_IceTint`; normal map through a derivative tangent frame (mesh has no
-  exported tangents). Spec/roughness from `_SpecTex` (R → roughness, GB → dielectric F0 tint).
-- Lighting (pre-exposed linear RGB, clamped to 0..1.5 for Neutral tonemap):
-  sun direction `_OceanFogSunParams.xyz`, direct radiance `_OceanFogLightColor.rgb * _SunScale`
-  (GGX + Smith + Schlick, Lambert diffuse), hemisphere ambient `_AmbientSky`/`_AmbientGround`
-  plus a soft sky reflection on clear ice.
-- Above/below water: `GetAbsolutePositionWS(GetCurrentViewPosition()).y > _OceanWaterLevel`
-  (absolute camera position — `_WorldSpaceCameraPos` is camera-relative in HDRP, matching
-  `EuropaWaterscapeFog.shader`) selects prelit shading; otherwise outputs raw albedo clamped to
-  ≤1 so the waterscape fog pass (`OceanLightHit`) applies underwater lighting.
-- Globals used are declared at file scope: `_OceanWaterLevel`, `_OceanFogSunParams`,
-  `_OceanFogLightColor` (pushed by `EuropaOcean.PushFogGlobals()`).
+## Viewing in Sea
 
-## Runtime — `EuropaIceFloes.cs`
-
-`public EuropaIceFloes(float waterLevel)`, `public void Draw(Camera cam)`, `public void Dispose()`.
-Loads `Resources/SubnauticaZero/IceFloes/IceFloes_placements.json` via `JsonUtility`, loads each
-referenced mesh as a `TextAsset` and each texture via `Resources`, instantiates the material from
-`Resources/SubnauticaZero/IceFloes/EuropaIceFloe.mat` (fallback `Shader.Find("Europa/Ice Floe")`),
-and renders every placement each frame with `Graphics.RenderMesh` (`ShadowCastingMode.Off`,
-`receiveShadows = false`, `LightProbeUsage.Off`, `ReflectionProbeUsage.Off`). Instances are
-`Matrix4x4.TRS(position + waterLevel on Y, Euler(tiltX, yaw, tiltZ), uniform scale)`.
-
-## Placements
-
-24 deterministic floes in local Sea coordinates (water level 0), camera spawn (0, 1.45, -30)
-facing +Z; the 0..20 m corridor ahead (z ∈ [-30, -10], |x| < 15) is clear.
-
-- x range -300..140 (within -450..+450), z range -7..640 (within -10..+650).
-- 5 small singles near (-7..+13 m), 9 singles/clusters mid-near (22..130 m), 10 large clusters
-  and wide singles far (150..640 m), scale 0.65..5.6.
-- Root `y = yFactor * scale` with `yFactor` in 0.05..0.30 (inside the specified -0.4..0.6 range),
-  so the slab waterline sits inside each mesh body; yaw 15..330°, tilt ±1.5°.
-- Mesh selection: 4 singles (single_a/b/c) and 4 clusters (cluster_a/b/c/d).
+From the start `(0, 1.45, -30)`, approach the right-hand floe near `(8.5, -7)` in XZ.
+In Play mode, watch the ice drift, rise and tilt with the water. Rise above the cap to view
+the snow, or dive a few metres and look up through the ice. The 24 placements are anchors,
+not fixed poses. Each has a vertical offset in metres relative to sea level, allowing the
+three single meshes and four cluster meshes to sit at different drafts.

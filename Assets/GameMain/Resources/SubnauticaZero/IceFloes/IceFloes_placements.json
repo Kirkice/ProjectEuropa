@@ -4,7 +4,7 @@
       "mesh": "ice_floating_01_single_a",
       "position": [
         8.5,
-        0.691,
+        -0.23,
         -7.0
       ],
       "yaw": 35,
@@ -16,7 +16,7 @@
       "mesh": "ice_floating_01_single_c",
       "position": [
         -14.0,
-        0.61,
+        -0.24,
         -3.0
       ],
       "yaw": 140,
@@ -28,7 +28,7 @@
       "mesh": "ice_floating_01_single_b",
       "position": [
         10.5,
-        0.772,
+        0.29,
         3.0
       ],
       "yaw": 250,
@@ -40,7 +40,7 @@
       "mesh": "ice_floating_01_single_c",
       "position": [
         -11.5,
-        0.529,
+        -0.18,
         7.5
       ],
       "yaw": 70,
@@ -52,7 +52,7 @@
       "mesh": "ice_floating_01_single_a",
       "position": [
         -17.0,
-        0.854,
+        -0.32,
         13.0
       ],
       "yaw": 190,
@@ -64,7 +64,7 @@
       "mesh": "ice_floating_01_single_b",
       "position": [
         17.0,
-        1.099,
+        0.38,
         22.0
       ],
       "yaw": 310,
@@ -76,7 +76,7 @@
       "mesh": "ice_floating_01_single_a",
       "position": [
         -19.0,
-        1.179,
+        -0.4,
         30.0
       ],
       "yaw": 15,
@@ -88,7 +88,7 @@
       "mesh": "ice_floating_01_cluster_a",
       "position": [
         13.0,
-        0.976,
+        -2.25,
         40.0
       ],
       "yaw": 110,
@@ -100,7 +100,7 @@
       "mesh": "ice_floating_01_single_c",
       "position": [
         -24.0,
-        1.057,
+        -0.4,
         52.0
       ],
       "yaw": 220,
@@ -112,7 +112,7 @@
       "mesh": "ice_floating_01_single_b",
       "position": [
         26.0,
-        1.302,
+        0.5,
         64.0
       ],
       "yaw": 85,
@@ -124,7 +124,7 @@
       "mesh": "ice_floating_01_cluster_b",
       "position": [
         -14.0,
-        1.017,
+        -2.58,
         78.0
       ],
       "yaw": 280,
@@ -136,7 +136,7 @@
       "mesh": "ice_floating_01_single_a",
       "position": [
         -34.0,
-        1.423,
+        -0.52,
         96.0
       ],
       "yaw": 165,
@@ -148,7 +148,7 @@
       "mesh": "ice_floating_01_single_c",
       "position": [
         38.0,
-        1.261,
+        -0.46,
         110.0
       ],
       "yaw": 45,
@@ -160,7 +160,7 @@
       "mesh": "ice_floating_01_cluster_c",
       "position": [
         -2.0,
-        1.099,
+        -0.45,
         130.0
       ],
       "yaw": 200,
@@ -172,7 +172,7 @@
       "mesh": "ice_floating_01_cluster_d",
       "position": [
         52.0,
-        1.179,
+        -2.21,
         150.0
       ],
       "yaw": 330,
@@ -184,7 +184,7 @@
       "mesh": "ice_floating_01_cluster_a",
       "position": [
         -58.0,
-        1.038,
+        -2.44,
         178.0
       ],
       "yaw": 60,
@@ -196,7 +196,7 @@
       "mesh": "ice_floating_01_cluster_b",
       "position": [
         24.0,
-        1.29,
+        -3.25,
         205.0
       ],
       "yaw": 130,
@@ -208,7 +208,7 @@
       "mesh": "ice_floating_01_cluster_c",
       "position": [
         -88.0,
-        1.178,
+        -0.45,
         245.0
       ],
       "yaw": 240,
@@ -220,7 +220,7 @@
       "mesh": "ice_floating_01_single_b",
       "position": [
         96.0,
-        1.459,
+        0.56,
         290.0
       ],
       "yaw": 20,
@@ -232,7 +232,7 @@
       "mesh": "ice_floating_01_cluster_d",
       "position": [
         -38.0,
-        1.571,
+        -2.94,
         340.0
       ],
       "yaw": 295,
@@ -244,7 +244,7 @@
       "mesh": "ice_floating_01_cluster_a",
       "position": [
         140.0,
-        1.907,
+        -4.46,
         415.0
       ],
       "yaw": 175,
@@ -256,7 +256,7 @@
       "mesh": "ice_floating_01_cluster_c",
       "position": [
         -170.0,
-        2.356,
+        -0.95,
         500.0
       ],
       "yaw": 90,
@@ -268,7 +268,7 @@
       "mesh": "ice_floating_01_cluster_d",
       "position": [
         70.0,
-        2.805,
+        -5.32,
         590.0
       ],
       "yaw": 210,
@@ -280,7 +280,7 @@
       "mesh": "ice_floating_01_cluster_b",
       "position": [
         -300.0,
-        3.142,
+        -7.9,
         640.0
       ],
       "yaw": 40,
