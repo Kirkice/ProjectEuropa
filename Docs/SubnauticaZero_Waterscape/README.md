@@ -508,10 +508,11 @@ Assets/GameMain/Resources/SubnauticaZero/TreeSpires/
 ├─ *.bytes                        原版 LOD0 网格（129,066 顶点 / 168,390 三角）
 └─ *.png                          原版漫反射/法线/发光贴图（23 张）
 
+Assets/GameMain/Prefabs/World/IceFloes/    7 种浮冰预设
+Assets/GameMain/Art/Environment/Ice/Floes/ 原生 Mesh 资源
 Assets/GameMain/Resources/SubnauticaZero/IceFloes/
-├─ IceFloes_manifest.json / IceFloes_placements.json
-├─ *.bytes                        7 个原版浮冰 LOD0 网格
 └─ ice_floating_01_diffuse/normal/spec.png  原版冰面贴图
+SourceArt/IceFloes/              原始网格和布局存档，不参与运行时加载
 
 Assets/GameMain/Scripts/Ocean/
 ├─ EuropaOcean.cs                运行时编排：资源加载、512² RT、海面网格、群系参数、全局 uniform
@@ -519,7 +520,8 @@ Assets/GameMain/Scripts/Ocean/
 ├─ EuropaTreeSpires.cs           深海岩架上的柱林、珊瑚、悬崖灯笼和喷口
 ├─ EuropaVentPlumes.cs           热泉烟柱与矿物颗粒
 ├─ EuropaShoals.cs               分层游动鱼群
-├─ EuropaIceFloes.cs             浮冰起伏、漂移、倒影与水线
+├─ EuropaIceFloe.cs              单块浮冰的起伏、漂移和相位
+├─ EuropaIceFloes.cs             浮冰倒影与水线
 └─ EuropaSeaCamera.cs            测试相机（RMB 视角，WASD 移动，Q/E 升降，Shift 加速）
 Assets/GameMain/Rendering/Shaders/
 ├─ EuropaSeaFloor.shader         世界坐标三平面泥岩混合
@@ -539,6 +541,7 @@ Assets/GameMain/Art/SubnauticaZero/PropulsionCannon/  推进/斥力冲击炮原�
 
 打开 `Assets/GameMain/Scenes/Sea.unity` 进入 Play。场景使用独立的海洋曝光与天空配置，不改动冰原和轨道场景。按住鼠标右键转向，WASD 平移，Q/E 下潜或上浮，Shift 加速。
 
+- 在 `Sea` 场景的 `SeaIceFloes` 下移动、旋转或复制浮冰预设，使用等比缩放。Transform 是漂浮锚点，`Phase` 控制漂移相位。保存场景即可保留布局。
 - 相机从 `(0, 1.45, -30)` 俯视海面。运行时靠近右前方的浮冰，可观察波浪带动的起伏与倾斜、水面倒影和冰缘泡沫。升高可看积雪风纹；下潜几米仰视可看蓝绿色冰底和透光变化。在 88 米深处抬头可见折射亮窗。
 - 沿起点下潜至约 400 米，前方是原创玄武岩海沟。向 +Z 游到主拱下方，左右有阶地和洞口。相机和潜航器遇岩壁会滑移，潜航器用 PageDown 下潜、PageUp 上浮。
 - 在岩架边缘可见柱林、珊瑚和发光灯笼。低处有热泉、矿物颗粒和随水流扩散的烟柱。鱼群分布在浅水、中层以及海床上方。

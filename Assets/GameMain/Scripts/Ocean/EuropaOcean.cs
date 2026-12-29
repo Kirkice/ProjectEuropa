@@ -154,7 +154,7 @@ public sealed class EuropaOcean : MonoBehaviour
         Clear(foamRT[0]);
         Clear(foamRT[1]);
         foamIndex = 0;
-        iceFloes = new EuropaIceFloes(waterLevel);
+        iceFloes = new EuropaIceFloes(gameObject.scene, waterLevel);
 
         mesh = EuropaOceanGrid.Build(meshResolution, meshSize);
         meshFilter = GetComponent<MeshFilter>();

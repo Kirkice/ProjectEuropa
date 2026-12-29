@@ -31,8 +31,8 @@ Shader "Europa/Ice Floe"
             float _BumpScale, _SnowCoverage, _SnowScale, _SunScale, _SnowDepth;
             float4x4 _FloeModel;
             float4 _FloeSpan; // baseline radius, mobility, seed, uniform scale
-            float4 _FloeEye;  // eye, inverse wave patch size in metres
         CBUFFER_END
+        float4 _FloeEye;  // wave field origin, inverse wave patch size in metres
         float4x4 _FloeVP;
         TEXTURE2D(_FloeWaves);
         TEXTURE2D(_MainTex); SAMPLER(sampler_MainTex);
@@ -198,7 +198,7 @@ Shader "Europa/Ice Floe"
             float4 Frag(Varyings i) : SV_Target
             {
                 float waterline = i.p.y - _OceanWaterLevel - WaterHeight(i.p.xz);
-                return float4(ShadeIce(i, _FloeEye.xyz, waterline, false), 1);
+                return float4(ShadeIce(i, _WorldSpaceCameraPos.xyz, waterline, false), 1);
             }
             ENDHLSL
         }

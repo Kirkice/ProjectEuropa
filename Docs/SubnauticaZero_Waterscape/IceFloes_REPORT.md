@@ -6,21 +6,23 @@ extracted with UnityPy 1.25.4 by `C:/Users/KirkH/decomp/export_ice_floes.py`.
 ## Assigned outputs
 
 ```
-Assets/GameMain/Resources/SubnauticaZero/IceFloes/
+SourceArt/IceFloes/
 ├─ IceFloes_manifest.json             meshes, bounds, material/texture metadata
-├─ IceFloes_placements.json           24 curated Sea placements (consumed at runtime)
+├─ IceFloes_placements.json           original 24 Sea anchors (reference only)
 ├─ ice_floating_01_single_a.bytes     275 verts / 474 tris
 ├─ ice_floating_01_single_b.bytes     544 verts / 956 tris
 ├─ ice_floating_01_single_c.bytes     170 verts / 286 tris
 ├─ ice_floating_01_cluster_a.bytes    1978 verts / 3432 tris
 ├─ ice_floating_01_cluster_b.bytes    1533 verts / 2672 tris
 ├─ ice_floating_01_cluster_c.bytes    989 verts / 1716 tris
-├─ ice_floating_01_cluster_d.bytes    1159 verts / 2002 tris
+└─ ice_floating_01_cluster_d.bytes    1159 verts / 2002 tris
+Assets/GameMain/Prefabs/World/IceFloes/       7 editable prefabs
+Assets/GameMain/Art/Environment/Ice/Floes/    7 native meshes
+Assets/GameMain/Resources/SubnauticaZero/IceFloes/
 ├─ ice_floating_01_diffuse.png        2048×2048 RGB, sRGB
 ├─ ice_floating_01_normal.png         1024×1024 RGB, linear, Normal map (re-encoded)
 ├─ ice_floating_01_spec.png           1024×1024 RGB, linear
-├─ EuropaIceFloe.mat                  Resources material using Europa/Ice Floe
-└─ *.meta                             TextAsset / PNG / folder / material importers
+└─ EuropaIceFloe.mat                  shared material using Europa/Ice Floe
 Assets/GameMain/Rendering/Shaders/EuropaIceFloe.shader (+ .meta)
 Assets/GameMain/Scripts/Ocean/EuropaIceFloes.cs (+ .meta)
 Docs/SubnauticaZero_Waterscape/IceFloes_REPORT.md   (this file)
@@ -52,8 +54,8 @@ cluster_a 28 verts, cluster_b 37 verts, cluster_c 60 verts; singles use primitiv
 
 Binary format (`.bytes`, little-endian): `int32 vertexCount, int32 indexCount, float32 pos[3n],
 float32 normal[3n], float32 uv[2n], int32 indices[m], float32 boundsMin[3], float32 boundsMax[3]`.
-`EuropaIceFloes.cs` reads the file, rebuilds the `Mesh` (vertices/normals/uvs/triangles),
-calls `RecalculateBounds()` and `UploadMeshData(true)`.
+The prefabs reference native meshes with tangents and snow support in UV2.
+Edit the prefab instances under `SeaIceFloes` in `Sea.unity` to change the layout.
 
 ## Material and textures
 
@@ -85,7 +87,7 @@ pathID -7281464973306371072):
 
 Required Unity import settings (encoded in the `.png.meta` files): diffuse sRGB, mipmaps on,
 max size 2048, wrap repeat, trilinear/aniso 4; normal + spec linear (`sRGBTexture: 0`);
-normal `textureType: 1` (Normal map); `.bytes`/`.json` are `TextAsset` (`TextScriptImporter`).
+normal `textureType: 1` (Normal map).
 
 ## Shader — `EuropaIceFloe.shader` (`Europa/Ice Floe`)
 
