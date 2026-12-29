@@ -27,7 +27,14 @@ public sealed class EuropaWaterscapeFogPass : CustomPass
             return;
         var camera = ctx.hdCamera.camera;
         float depth = Shader.GetGlobalFloat("_OceanWaterLevel") - camera.transform.position.y;
-        bool visible = depth > 0f && depth < 95f && Shader.GetGlobalFloat("_OceanShaftStrength") > 0f;
+        // Above water, HDRP owns the air path and the refracting surface
+        // integrates the submerged path. Don't fog its source image twice.
+        if (depth <= 0f)
+        {
+            ctx.cmd.SetGlobalFloat(Active, 0f);
+            return;
+        }
+        bool visible = depth < 95f && Shader.GetGlobalFloat("_OceanShaftStrength") > 0f;
         ctx.cmd.SetGlobalFloat(Active, visible ? 1f : 0f);
         if (visible)
         {

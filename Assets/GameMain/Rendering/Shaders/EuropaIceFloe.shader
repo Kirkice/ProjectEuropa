@@ -25,6 +25,8 @@ Shader "Europa/Ice Floe"
         #include "Packages/com.unity.render-pipelines.core/ShaderLibrary/Packing.hlsl"
         #include "Packages/com.unity.render-pipelines.high-definition/Runtime/ShaderLibrary/ShaderVariables.hlsl"
         #include "SubnauticaWaterCommon.hlsl"
+        #include "Packages/com.unity.render-pipelines.high-definition/Runtime/Lighting/AtmosphericScattering/EuropaMist.hlsl"
+        #include "EuropaRiftWall.hlsl"
 
         CBUFFER_START(UnityPerMaterial)
             float4 _SnowColor, _SnowTint, _IceTint, _AmbientSky, _AmbientGround;
@@ -32,7 +34,6 @@ Shader "Europa/Ice Floe"
             float4x4 _FloeModel;
             float4 _FloeSpan; // baseline radius, mobility, seed, uniform scale
         CBUFFER_END
-        float4 _FloeEye;  // wave field origin, inverse wave patch size in metres
         float4x4 _FloeVP;
         TEXTURE2D(_FloeWaves);
         TEXTURE2D(_MainTex); SAMPLER(sampler_MainTex);
@@ -125,6 +126,8 @@ Shader "Europa/Ice Floe"
             float3 face = normalize(i.normal);
             float3 V = SafeNormalize(eye - i.p);
             float3 L = _OceanFogSunParams.xyz;
+            if (_FloeSpan.y == 0 && waterline > 0.3 && _SeaRiftSpan.z > 0)
+                return RiftWall(i.p, face, L);
             float3 diffuse = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, i.uv).rgb;
             float3 spec = SAMPLE_TEXTURE2D(_SpecTex, sampler_SpecTex, i.uv).rgb;
             float3 bump = UnpackNormal(SAMPLE_TEXTURE2D(_BumpMap, sampler_BumpMap, i.uv));
@@ -166,7 +169,8 @@ Shader "Europa/Ice Floe"
 
             float3 ambient = lerp(_AmbientGround.rgb, _AmbientSky.rgb, N.y * 0.5 + 0.5);
             float3 reflected = reflect(-V, N);
-            float3 env = lerp(float3(0.018,0.095,0.145), OceanSky(reflected), smoothstep(-0.14,0.19,reflected.y));
+            float3 sky = mirror ? _AmbientSky.rgb : SampleSkyTexture(reflected, rough * 6, 0).rgb * GetCurrentExposureMultiplier();
+            float3 env = lerp(float3(0.018,0.095,0.145), sky, smoothstep(-0.14,0.19,reflected.y));
             float3 f0 = 0.028 + float3(0.0, spec.g, spec.b) * 0.047;
             float3 F = f0 + (1 - f0) * edge;
             float3 color = albedo * (ambient * (0.84 + snow * 0.35) + sun * (INV_PI * nl));
@@ -200,7 +204,10 @@ Shader "Europa/Ice Floe"
             float4 Frag(Varyings i) : SV_Target
             {
                 float waterline = i.p.y - _OceanWaterLevel - WaterHeight(i.p.xz);
-                return float4(ShadeIce(i, _WorldSpaceCameraPos.xyz, waterline, false), 1);
+                float3 color = ShadeIce(i, _WorldSpaceCameraPos.xyz, waterline, false);
+                float3 specular = 0;
+                ApplyEuropaSurfaceMist(GetCameraRelativePositionWS(i.p), GetCurrentExposureMultiplier(), color, specular);
+                return float4(RiftMist(color, i.p), 1);
             }
             ENDHLSL
         }
@@ -255,7 +262,7 @@ Shader "Europa/Ice Floe"
                 float3 eye = _FloeEye.xyz;
                 eye.y = 2 * _OceanWaterLevel - eye.y;
                 float3 color = ShadeIce(i, eye, waterline, true);
-                float weight = 1 - smoothstep(125, 230, distance(i.p, eye));
+                float weight = _FloeSpan.y == 0 ? 1 : 1 - smoothstep(125, 230, distance(i.p, eye));
                 return float4(color * weight, weight);
             }
             ENDHLSL

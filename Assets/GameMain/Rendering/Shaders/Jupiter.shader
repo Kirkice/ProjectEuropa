@@ -16,19 +16,8 @@ Shader "Europa/Jupiter"
     SubShader
     {
         Tags { "RenderPipeline"="HDRenderPipeline" "Queue"="Transparent-100" "RenderType"="Transparent" }
-        Pass
-        {
-            Name "Jovian clouds"
-            Tags { "LightMode"="ForwardOnly" }
-            ZWrite Off
-            ZTest LEqual
-            Cull Back
-            Blend One OneMinusSrcAlpha
-
-            HLSLPROGRAM
+        HLSLINCLUDE
             #pragma target 4.5
-            #pragma vertex Vert
-            #pragma fragment Frag
             #include "Packages/com.unity.render-pipelines.core/ShaderLibrary/Common.hlsl"
             #include "Packages/com.unity.render-pipelines.high-definition/Runtime/ShaderLibrary/ShaderVariables.hlsl"
 
@@ -59,15 +48,13 @@ Shader "Europa/Jupiter"
 
             #include "JupiterClouds.hlsl"
 
-            float4 Frag(Varyings i) : SV_Target
+            float4 Clouds(Varyings i, float3 rayWS, float3 lightOS)
             {
                 float3 ray = normalize(i.rayOS);
                 float3 tangent = i.eyeOS - ray * dot(ray, i.eyeOS);
                 float r2 = dot(tangent, tangent);
                 float mu = sqrt(saturate(1.0 - r2));
                 float3 n = normalize(tangent - ray * mu);
-                float3 rayWS = TransformObjectToWorldDir(ray);
-                float3 lightOS = TransformWorldToObjectDir(_LightDirection.xyz);
                 float sun = dot(n, lightOS);
                 float relief;
                 float3 clouds = CloudDeck(n, lightOS, sun, _Time.y, relief);
@@ -93,6 +80,53 @@ Shader "Europa/Jupiter"
                 float visibility = lerp(1.0, smoothstep(-0.045, 0.43, rayWS.y), _SurfaceView);
                 float3 color = surface * disk + scatter;
                 return float4(color * visibility, disk * visibility);
+            }
+        ENDHLSL
+        Pass
+        {
+            Name "Jovian clouds"
+            Tags { "LightMode"="ForwardOnly" }
+            ZWrite Off
+            ZTest LEqual
+            Cull Back
+            Blend One OneMinusSrcAlpha
+            HLSLPROGRAM
+            #pragma vertex Vert
+            #pragma fragment Frag
+            float4 Frag(Varyings i) : SV_Target
+            {
+                return Clouds(i, TransformObjectToWorldDir(i.rayOS), TransformWorldToObjectDir(_LightDirection.xyz));
+            }
+            ENDHLSL
+        }
+        Pass
+        {
+            Name "IceMirror"
+            Tags { "LightMode"="IceMirror" }
+            Cull Front ZWrite Off ZTest LEqual
+            HLSLPROGRAM
+            #pragma vertex Mirror
+            #pragma fragment MirrorClouds
+            float4x4 _MirrorObjectToWorld, _MirrorWorldToObject, _FloeVP;
+            float4 _FloeEye;
+            float _OceanWaterLevel;
+            Varyings Mirror(float3 positionOS : POSITION)
+            {
+                Varyings o;
+                float3 p = mul(_MirrorObjectToWorld, float4(positionOS,1)).xyz;
+                p.y = 2 * _OceanWaterLevel - p.y;
+                o.positionCS = mul(_FloeVP, float4(p,1));
+                float3 eye = _FloeEye.xyz;
+                eye.y = 2 * _OceanWaterLevel - eye.y;
+                o.eyeOS = mul(_MirrorWorldToObject, float4(eye,1)).xyz / 0.48;
+                o.rayOS = positionOS / 0.48 - o.eyeOS;
+                return o;
+            }
+            float4 MirrorClouds(Varyings i) : SV_Target
+            {
+                float3 ray = normalize(mul((float3x3)_MirrorObjectToWorld, i.rayOS));
+                float3 light = normalize(mul((float3x3)_MirrorWorldToObject, _LightDirection.xyz));
+                return Clouds(i, ray, light);
             }
             ENDHLSL
         }

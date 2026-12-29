@@ -22,6 +22,7 @@ Shader "Europa/Ice Shell"
         _JupiterReflection("Cloud reflection", Range(0, 2)) = 1
         _JupiterFill("Jupiter bounce", Range(0, 2)) = 1
         [HideInInspector] _IceBounds("Ice world XZ bounds", Vector) = (-600,-600,600,600)
+        [HideInInspector] _RiftDaylight("Open ice wall", Float) = 0
         _CrystalSlope("Crystal slope", Range(0, 3)) = 1.55
         _Salts("Mineral deposits", Range(0, 2)) = 1
         _DeepIce("Dense ice", Color) = (0.14, 0.34, 0.46, 1)
@@ -45,13 +46,14 @@ Shader "Europa/Ice Shell"
             float _IceDepth, _Transmission, _SnowCover, _JupiterFill;
             float4 _JupiterSphere, _JupiterRotation;
             float4 _IceBounds;
-            float _JupiterReflection;
+            float _JupiterReflection, _RiftDaylight;
         CBUFFER_END
         TEXTURE2D(_Banks);
         SAMPLER(sampler_Banks);
 
         #include "Packages/com.unity.render-pipelines.high-definition/Runtime/Lighting/AtmosphericScattering/EuropaMist.hlsl"
         #include "IceSkirt.hlsl"
+        #include "EuropaRiftWall.hlsl"
 
         ENDHLSL
 
@@ -69,6 +71,53 @@ Shader "Europa/Ice Shell"
                 return TransformWorldToHClip(TransformObjectToWorld(positionOS));
             }
             void DepthFragment() {}
+            ENDHLSL
+        }
+
+        // Reduced shading for the ocean's mirrored camera, outside HDRP's light loop.
+        Pass
+        {
+            Name "IceMirror"
+            Tags { "LightMode"="IceMirror" }
+            Cull Front ZWrite On ZTest LEqual
+            HLSLPROGRAM
+            #pragma vertex Mirror
+            #pragma fragment MirrorIce
+            float4x4 _MirrorObjectToWorld, _FloeVP;
+            float4 _OceanFogSunParams;
+            float _OceanWaterLevel;
+            TEXTURE2D(_Strata);
+            SAMPLER(sampler_Strata);
+            struct MirrorVertex
+            {
+                float4 positionCS : SV_POSITION;
+                float3 world : TEXCOORD0;
+                float3 normal : TEXCOORD1;
+                float2 visibility : TEXCOORD2;
+            };
+            MirrorVertex Mirror(float3 p : POSITION, float3 n : NORMAL, float4 relief : COLOR)
+            {
+                MirrorVertex o;
+                float3 world = mul(_MirrorObjectToWorld, float4(p,1)).xyz;
+                o.world = world;
+                o.normal = normalize(mul((float3x3)_MirrorObjectToWorld, n));
+                o.visibility = relief.rg;
+                world.y = 2 * _OceanWaterLevel - world.y;
+                o.positionCS = mul(_FloeVP, float4(world,1));
+                return o;
+            }
+            float4 MirrorIce(MirrorVertex i) : SV_Target
+            {
+                clip(i.world.y - _OceanWaterLevel);
+                float3 n = normalize(i.normal);
+                float2 uv = float2(abs(n.x) > abs(n.z) ? i.world.z : i.world.x, i.world.y);
+                float grain = SAMPLE_TEXTURE2D(_Strata, sampler_Strata, uv * _DetailScale * 0.04).g;
+                float direct = saturate(dot(n, _OceanFogSunParams.xyz)) * i.visibility.x;
+                if (i.world.y < _SeaRiftSpan.y + 1.0 / _SeaRiftSpan.z)
+                    return float4(RiftWall(i.world, n, _OceanFogSunParams.xyz), 1);
+                float3 ice = lerp(_DeepIce.rgb, _Rime.rgb, saturate(n.y + 0.38 * grain));
+                return float4(ice * (0.12 + 0.23 * i.visibility.y + 0.7 * direct), 1);
+            }
             ENDHLSL
         }
 
@@ -346,11 +395,18 @@ Shader "Europa/Ice Shell"
                 ice += absorption * sun * scatter * (1.0 - hoar * 0.65) * _Transmission;
                 ice += exposed * float3(0.085, 0.155, 0.21) * (0.24 + 0.44 * hoar + 0.72 * detail.b);
                 ice += rind * frostTint * (0.018 + 0.06 * hoar);
-                ice *= i.relief.g * lerp(1.0.xxx, float3(0.04, 0.16, 0.32), depth);
+                // The original terrain bakes a sealed trench into vertex G/A.
+                // Only the open Sea cut receives skylight through the lower rim.
+                float openWall = _RiftDaylight * depth;
+                float cavity = lerp(i.relief.g, 1, openWall);
+                ice *= cavity * lerp(1.0.xxx, float3(0.04, 0.16, 0.32), depth - openWall);
                 // Preserve directional relief instead of lighting remote ice walls like flat snow.
                 float massif = smoothstep(5.0, 24.0, world.y) * distant;
                 float key = saturate(dot(face, L));
                 ice *= lerp(1.0.xxx, float3(.31, .40, .54) + .59 * key, massif);
+                float seam = saturate((world.y - _SeaRiftSpan.y) * _SeaRiftSpan.z);
+                if (_RiftDaylight > 0 && seam < 1)
+                    ice = lerp(RiftWall(world, face, L), ice, smoothstep(0, 1, seam));
                 // The arrival tracks stay behind when the rover leaves.
                 float2 roverXZ = mul(_ArrivalPose, float4(world, 1)).xz;
                 float2 trackUV = (roverXZ + float2(10, 32)) / float2(28, 40);
@@ -388,6 +444,8 @@ Shader "Europa/Ice Shell"
                 float edge = 1.0 - smoothstep(20, 44, min(margin.x, margin.y));
                 if (edge > 0)
                     ice = lerp(ice, IceSkirt(p, distanceToEye, horizon), edge);
+                if (_RiftDaylight > 0)
+                    ice = RiftMist(ice, world);
                 return float4(ice, 1);
             }
             ENDHLSL

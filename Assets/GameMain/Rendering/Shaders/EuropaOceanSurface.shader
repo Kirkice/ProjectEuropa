@@ -36,6 +36,8 @@ Shader "Europa/Subnautica Ocean Surface"
             #include "Packages/com.unity.render-pipelines.high-definition/Runtime/ShaderLibrary/ShaderVariables.hlsl"
             #include "Packages/com.unity.render-pipelines.core/ShaderLibrary/BSDF.hlsl"
             #include "SubnauticaWaterCommon.hlsl"
+            #include "Packages/com.unity.render-pipelines.high-definition/Runtime/Lighting/AtmosphericScattering/EuropaMist.hlsl"
+            #include "EuropaRiftWall.hlsl"
 
             TEXTURE2D(_WaterDisplacementMap);
             TEXTURE2D(_NormalsTex);
@@ -165,9 +167,9 @@ Shader "Europa/Subnautica Ocean Surface"
                 return _OceanFogLightColor.rgb * (spec * _SunReflectionAmount + scatter * 0.14);
             }
 
-            float3 IceReflection(float3 sky, float2 screenUV, float3 N, float metres)
+            float3 IceReflection(float3 sky, float2 screenUV, float3 N)
             {
-                if (metres > 230 || _FloeField.z == 0) return sky;
+                if (_FloeField.z == 0 || _FloeEye.y < _OceanWaterLevel - 1) return sky;
                 float3 slope = mul((float3x3)UNITY_MATRIX_V, float3(N.x,0,N.z));
                 float2 uv = screenUV + float2(slope.x,-slope.z) * float2(0.055,0.19);
                 float2 border = saturate(min(uv,1-uv) * 38);
@@ -248,13 +250,20 @@ Shader "Europa/Subnautica Ocean Surface"
                     float3 T = refract(I, N, rcp(_WaterIOR));
                     float3 through = WaterBackground(input.positionRWS, T, screenUV) * _RefractionColor.rgb;
                     float3 skyDir = normalize(float3(R.x, max(0.01, R.y), R.z));
-                    float3 environment = SampleSkyTexture(skyDir, sqrt(alpha) * 6, 0).rgb * GetCurrentExposureMultiplier();
-                    // The direct GGX lobe already accounts for the solar disk.
-                    float3 sky = lerp(OceanSky(skyDir, 0), environment, 0.42 * smoothstep(0, 0.38, skyDir.y));
-                    float3 reflected = IceReflection(sky, screenUV, N, camDist) * _ReflectionColor.rgb;
+                    // EuropaSky bakes without the solar disk; SurfaceLight supplies its GGX lobe.
+                    float3 sky = SampleSkyTexture(skyDir, sqrt(alpha) * 6, 0).rgb * GetCurrentExposureMultiplier();
+                    float3 reflected = IceReflection(sky, screenUV, N) * _ReflectionColor.rgb;
                     float F = F_Schlick(_Refraction0, saturate(dot(N,V)));
                     // A crest screens part of the sky from the lee face of a trough.
                     float shelter = smoothstep(0.01, 0.34, -input.wave.z) * saturate(1 - 1.8 * skyDir.y);
+                    // Scattering in the sunlit upper layer survives even when
+                    // a wave reflects deep space instead of a bright sky.
+                    float crestLight = smoothstep(-.24, .32, input.wave.z);
+                    float wrap = saturate(.46 + .54 * dot(N, L));
+                    float3 fill = float3(.024, .135, .185) * _OceanAir.x;
+                    fill *= (.36 + .64 * wrap + .54 * crestLight) * (1 - .44 * shelter);
+                    through += fill;
+                    reflected += fill * (.38 + .38 * skyDir.y);
                     color = lerp(through * (1 - 0.26 * shelter), reflected * (1 - 0.38 * shelter), F);
                     color += SurfaceLight(N, V, L, alpha, input.wave.z, macroN);
                 }
@@ -275,7 +284,8 @@ Shader "Europa/Subnautica Ocean Surface"
                         float depth = max(0.0, _OceanWaterLevel - cameraAbs.y);
                         float adaptation = 1.45 + 2.5 * smoothstep(0.0, 65.0, depth)
                                                   * (1.0 - smoothstep(95.0, 210.0, depth));
-                        color = lerp(OceanSky(T) * _RefractionColor.rgb * adaptation, reflected, F);
+                        float3 window = SampleSkyTexture(T, 0, 0).rgb * GetCurrentExposureMultiplier();
+                        color = lerp(window * _RefractionColor.rgb * adaptation, reflected, F);
                     }
                 }
                 float foamAtten = exp2(-horiz * 0.019);
@@ -296,7 +306,8 @@ Shader "Europa/Subnautica Ocean Surface"
                 float s = saturate((foamAmount - lo) / max(hi - lo, 1e-4));
                 s = s * s * (3.0 - 2.0 * s);
                 float whiteFoam = saturate(foamTex.r * s * foamAtten * (0.56 + 0.78 * crest));
-                float3 foamLight = OceanSky(float3(0, 1, 0)) + 0.32 + 0.58 * saturate(dot(macroN,L));
+                float3 ambient = SampleSkyTexture(float3(0, 1, 0), 6, 0).rgb * GetCurrentExposureMultiplier();
+                float3 foamLight = ambient + 0.32 + 0.58 * saturate(dot(macroN,L));
                 color = lerp(color, foamLight * (0.7 + 0.3 * foamTex.g), whiteFoam * 0.82);
 
                 // Subsurface foam layer from FoamBubbles sampled at a larger scale.
@@ -308,10 +319,15 @@ Shader "Europa/Subnautica Ocean Surface"
                 color = lerp(color, isFront ? float3(0.76,0.91,1.0) : float3(0.22,0.49,0.61),
                              contact * (isFront ? 1.0 : 0.54));
 
-                // The fullscreen waterscape pass runs before transparents, so the ocean shader
-                // integrates the same water fog inline (matching the original pipeline order).
-                color = isFront ? OceanAerial(color, I, camDist)
-                                : OceanWaterRay(color, cameraAbs, I, camDist) + OceanShafts(screenUV, camDist);
+                // Transparent water misses the opaque ice mist pass.
+                if (isFront)
+                {
+                    float3 specular = 0;
+                    ApplyEuropaSurfaceMist(input.positionRWS, GetCurrentExposureMultiplier(), color, specular);
+                    color = RiftMist(color, positionAbs);
+                }
+                else
+                    color = OceanWaterRay(color, cameraAbs, I, camDist) + OceanShafts(screenUV, camDist);
 
                 return float4(color, 1.0);
             }
