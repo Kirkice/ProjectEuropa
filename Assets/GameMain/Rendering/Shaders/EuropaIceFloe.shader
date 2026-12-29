@@ -56,8 +56,10 @@ Shader "Europa/Ice Floe"
 
         float3 Wave(float2 xz)
         {
-            float fade = saturate((200.0 - distance(xz, _FloeEye.xz)) / 192.0);
-            return SAMPLE_TEXTURE2D_LOD(_FloeWaves, s_linear_repeat_sampler, xz * _FloeEye.w, 0).xyz * (0.01 * fade);
+            float range = distance(xz, _FloeEye.xz);
+            float2 slope;
+            return OceanSwell(xz, range, slope)
+                 + OceanChop(TEXTURE2D_ARGS(_FloeWaves, s_linear_repeat_sampler), xz * _FloeEye.w, range);
         }
 
         float WaterHeight(float2 xz)

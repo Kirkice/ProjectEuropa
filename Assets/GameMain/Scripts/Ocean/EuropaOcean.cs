@@ -23,6 +23,10 @@ public sealed class EuropaOcean : MonoBehaviour
     [SerializeField] string twilightBiome = "thermalSpiresDeep";
     [SerializeField] string abyssBiome = "WorldEdge";
 
+    [Header("Surface wind")]
+    [SerializeField, Range(-180f, 180f)] float windHeading = 32f;
+    [SerializeField, Range(0f, 2f)] float swellStrength = 1f;
+
     [Header("Wave atlas")]
     [SerializeField] float sequenceLength = 5f;
     [SerializeField] float timeScale = 1f;
@@ -32,14 +36,14 @@ public sealed class EuropaOcean : MonoBehaviour
     [Header("Surface (serialized values from mb_813)")]
     [SerializeField] Color reflectionColor = new Color(0.7069f, 0.9559f, 1f, 1f);
     [SerializeField] Color refractionColor = Color.white;
-    [SerializeField] Color backLightTint = new Color(0.1142f, 1f, 0.0588f, 1f);
+    [SerializeField] Color backLightTint = new Color(0.14f, 0.82f, 0.92f, 1f);
     [SerializeField] Color subSurfaceFoamColor = new Color(0.1f, 0.2f, 0.1f, 1f);
     [SerializeField] float refractionIndex = 1.33f;
     [SerializeField] float sunReflectionGloss = 400f;
     [SerializeField] float sunReflectionAmount = 0.05f;
     [SerializeField] float waveHeightThicknessScale = 0.16f;
-    [SerializeField] float foamRate = 9f;
-    [SerializeField] float foamDecay = 5f;
+    [SerializeField, Min(0f)] float foamRate = 3.6f;
+    [SerializeField, Min(0f)] float foamDecay = 1.65f;
     [SerializeField] float foamScale = 6f;
     [SerializeField] float foamAmountMultiplier = 5f;
     [SerializeField] float subSurfaceFoamScale = 30f;
@@ -52,7 +56,8 @@ public sealed class EuropaOcean : MonoBehaviour
     [SerializeField] Color sunColor = new Color(0.78f, 0.9f, 1f, 1f);
     [SerializeField] float ambientIntensity = 1.5f;
     [SerializeField] Color ambientColor = new Color(0.08f, 0.12f, 0.18f, 1f);
-    [SerializeField] float shaftStrength = 0.35f;
+    [SerializeField, Range(0f, 2f)] float shaftStrength = 0.35f;
+    [SerializeField, Range(0f, 2f)] float causticStrength = 1f;
 
     const int MapSize = 512;
     const int AtlasTiles = 8;
@@ -70,7 +75,7 @@ public sealed class EuropaOcean : MonoBehaviour
     Texture2D displacementAtlas;
     Texture2D foamTexture;
     Texture2D foamMaskTexture;
-    Texture2D causticsAtlas;
+    RenderTexture shaftFlux;
     EuropaMarineSnow snow;
     EuropaSeaTerrain terrain;
     EuropaTreeSpires treeSpires;
@@ -126,7 +131,7 @@ public sealed class EuropaOcean : MonoBehaviour
         displacementAtlas = Resources.Load<Texture2D>("SubnauticaZero/Water/WaterDisplacementAtlas");
         foamTexture = Resources.Load<Texture2D>("SubnauticaZero/Water/WaterFoam");
         foamMaskTexture = Resources.Load<Texture2D>("SubnauticaZero/Water/FoamBubbles");
-        causticsAtlas = Resources.Load<Texture2D>("SubnauticaZero/Water/WaterCausticsAtlas");
+        var causticsAtlas = Resources.Load<Texture2D>("SubnauticaZero/Water/WaterCausticsAtlas");
         var biomesAsset = Resources.Load<TextAsset>("SubnauticaZero/Water/WaterBiomes");
 
         Material oceanSource = Resources.Load<Material>("SubnauticaZero/Water/OceanSurface");
@@ -171,9 +176,11 @@ public sealed class EuropaOcean : MonoBehaviour
 
         initialized = true;
         ApplyMaterialProperties();
+        shaftFlux = CreateMap("Shaft light distribution", RenderTextureFormat.RHalf, true);
+        updateMaterial.SetTexture("_WaveNormals", normalsRT);
+        Shader.SetGlobalTexture("_OceanShaftFlux", shaftFlux);
         Shader.SetGlobalTexture("_OceanCaustics", causticsAtlas);
-        PushFogGlobals();
-        UpdateTextures(0f, 0f);
+        time = 0f;
     }
 
     RenderTexture CreateMap(string name, RenderTextureFormat format, bool mipmaps)
@@ -256,6 +263,14 @@ public sealed class EuropaOcean : MonoBehaviour
         oceanMaterial.SetFloat("_SubSurfaceFoamScale", subSurfaceFoamScale);
     }
 
+    Vector4 PushWind(float t)
+    {
+        float heading = windHeading * Mathf.Deg2Rad;
+        var wind = new Vector4(Mathf.Sin(heading), Mathf.Cos(heading), t, swellStrength);
+        Shader.SetGlobalVector("_OceanWind", wind);
+        return wind;
+    }
+
     void UpdateTextures(float t, float dt)
     {
         if (!updateMaterial || !displacementRT || !displacementAtlas || !normalsRT || foamRT == null)
@@ -278,14 +293,24 @@ public sealed class EuropaOcean : MonoBehaviour
         updateMaterial.SetFloat("_Frac", frac);
         updateMaterial.SetFloat("_WaterPatchLength", patchLength);
         updateMaterial.SetFloat("_DisplacementTexel", 1f / MapSize);
-        updateMaterial.SetFloat("_FoamDecay", Mathf.Max(1f - dt * foamDecay, 0f));
-        updateMaterial.SetFloat("_FoamRate", foamRate * dt);
+        // Surface drift of 32 cm/s in atlas coordinates.
+        updateMaterial.SetVector("_FoamDrift", PushWind(t) * (dt * 32f / Mathf.Max(1f, patchLength)));
+        float decay = Mathf.Exp(-dt * foamDecay);
+        updateMaterial.SetFloat("_FoamDecay", decay);
+        updateMaterial.SetFloat("_FoamRate", foamRate * (foamDecay > 0f ? (1f - decay) / foamDecay : dt));
 
         updateMaterial.SetTexture("_FoamPrev", foamRT[foamIndex]);
         updateWaves.Clear();
         CoreUtils.DrawFullScreen(updateWaves, updateMaterial, displacementRT, null, 0);
         CoreUtils.DrawFullScreen(updateWaves, updateMaterial, normalsRT, null, 1);
         CoreUtils.DrawFullScreen(updateWaves, updateMaterial, foamRT[1 - foamIndex], null, 2);
+        // The refracted light grid is only used for volumetric shafts.
+        if (shaftStrength > 0f)
+        {
+            updateWaves.SetRenderTarget(shaftFlux);
+            updateWaves.ClearRenderTarget(false, true, Color.clear);
+            updateWaves.DrawProcedural(Matrix4x4.identity, updateMaterial, 3, MeshTopology.Triangles, 192 * 192 * 6);
+        }
         Graphics.ExecuteCommandBuffer(updateWaves);
         foamIndex = 1 - foamIndex;
         oceanMaterial.SetTexture("_FoamAmountTexture", foamRT[foamIndex]);
@@ -296,10 +321,13 @@ public sealed class EuropaOcean : MonoBehaviour
         Shader.SetGlobalFloat("_OceanWaterLevel", waterLevel);
         Shader.SetGlobalFloat("_OceanShaftStrength", shaftStrength);
         float frame = time * 25f;
-        int a = Mathf.FloorToInt(frame) & 63;
-        int b = (a + 1) & 63;
+        int index = Mathf.FloorToInt(frame);
+        int a = index & 63;
+        int b = (index + 1) & 63;
         Shader.SetGlobalVector("_OceanCausticTiles", new Vector4(a % 8, a / 8, b % 8, b / 8));
-        Shader.SetGlobalFloat("_OceanCausticBlend", frame - Mathf.Floor(frame));
+        Shader.SetGlobalFloat("_OceanCausticBlend", frame - index);
+        Shader.SetGlobalVector("_OceanOptics", new Vector4(100f / Mathf.Max(1f, patchLength),
+            1f / Mathf.Max(1f, refractionIndex), causticStrength, MapSize));
 
         Light sun = RenderSettings.sun;
         Vector3 sunDir = sun ? -sun.transform.forward : new Vector3(0.32f, 0.43f, 0.85f).normalized;
@@ -320,13 +348,12 @@ public sealed class EuropaOcean : MonoBehaviour
     void LateUpdate()
     {
         if (!initialized) return;
-        if (Application.isPlaying)
-        {
-            float dt = Mathf.Min(Time.deltaTime, 0.1f) * timeScale;
-            time += dt;
-            UpdateTextures(time, dt);
-        }
         PushFogGlobals();
+        // In edit mode ExecuteAlways ticks when the scene changes, including
+        // sun edits. Defer the first draw until shader imports have finished.
+        float dt = Application.isPlaying ? Mathf.Min(Time.deltaTime, 0.1f) * timeScale : 0f;
+        time += dt;
+        UpdateTextures(time, dt);
         Camera cam = targetCamera ? targetCamera : Camera.main;
         if (!cam) return;
         float snap = 4f * EuropaOceanGrid.Cell(meshResolution, meshSize);
@@ -362,6 +389,9 @@ public sealed class EuropaOcean : MonoBehaviour
         }
         if (displacementRT) { displacementRT.Release(); DestroyImmediate(displacementRT); displacementRT = null; }
         if (normalsRT) { normalsRT.Release(); DestroyImmediate(normalsRT); normalsRT = null; }
+        Shader.SetGlobalTexture("_OceanCaustics", null);
+        Shader.SetGlobalTexture("_OceanShaftFlux", null);
+        if (shaftFlux) { shaftFlux.Release(); DestroyImmediate(shaftFlux); shaftFlux = null; }
         if (foamRT != null)
         {
             for (int i = 0; i < foamRT.Length; i++)

@@ -10,11 +10,35 @@ using UnityEngine.Rendering.HighDefinition;
 public sealed class EuropaWaterscapeFogPass : CustomPass
 {
     [SerializeField] Material material;
+    static readonly int Shafts = Shader.PropertyToID("_OceanShafts");
+    static readonly int Active = Shader.PropertyToID("_OceanShaftsActive");
+    RTHandle shafts;
+
+    protected override void Cleanup()
+    {
+        shafts?.Release();
+        shafts = null;
+        Shader.SetGlobalFloat(Active, 0f);
+    }
 
     protected override void Execute(CustomPassContext ctx)
     {
         if (!material)
             return;
-        CoreUtils.DrawFullScreen(ctx.cmd, material, ctx.propertyBlock);
+        var camera = ctx.hdCamera.camera;
+        float depth = Shader.GetGlobalFloat("_OceanWaterLevel") - camera.transform.position.y;
+        bool visible = depth > 0f && depth < 95f && Shader.GetGlobalFloat("_OceanShaftStrength") > 0f;
+        ctx.cmd.SetGlobalFloat(Active, visible ? 1f : 0f);
+        if (visible)
+        {
+            shafts ??= RTHandles.Alloc(Vector2.one * 0.5f, slices: TextureXR.slices, dimension: TextureXR.dimension,
+                colorFormat: UnityEngine.Experimental.Rendering.GraphicsFormat.R16G16B16A16_SFloat,
+                filterMode: FilterMode.Bilinear, useDynamicScale: true, name: "Sea | ice shafts");
+            CoreUtils.SetRenderTarget(ctx.cmd, shafts);
+            CoreUtils.DrawFullScreen(ctx.cmd, material, ctx.propertyBlock, shaderPassId: 1);
+            ctx.cmd.SetGlobalTexture(Shafts, shafts.nameID);
+            SetRenderTargetAuto(ctx.cmd);
+        }
+        CoreUtils.DrawFullScreen(ctx.cmd, material, ctx.propertyBlock, shaderPassId: 0);
     }
 }

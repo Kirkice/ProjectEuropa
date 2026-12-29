@@ -542,11 +542,13 @@ Assets/GameMain/Art/SubnauticaZero/PropulsionCannon/  推进/斥力冲击炮原�
 打开 `Assets/GameMain/Scenes/Sea.unity` 进入 Play。场景使用独立的海洋曝光与天空配置，不改动冰原和轨道场景。按住鼠标右键转向，WASD 平移，Q/E 下潜或上浮，Shift 加速。
 
 - 在 `Sea` 场景的 `SeaIceFloes` 下移动、旋转或复制浮冰预设，使用等比缩放。Transform 是漂浮锚点，`Phase` 控制漂移相位。保存场景即可保留布局。
+- 在 `SeaOcean` 上调 `Wind Heading`（0° 朝 +Z，90° 朝 +X）可改变涌浪、细纹和泡沫的行进方向。`Swell Strength` 调整长浪起伏，设为 0 仍保留原有短浪。观察浮冰迎风侧的泡沫与背风侧较平静的水面；逆光时可看到浪尖透光。
+- 在 Game 视图按 Q/E 下潜和上浮。相机按海平面高度切换水下雾效与光柱，不叠加镜头水线、水膜或水滴。
 - 相机从 `(0, 1.45, -30)` 俯视海面。运行时靠近右前方的浮冰，可观察波浪带动的起伏与倾斜、水面倒影和冰缘泡沫。升高可看积雪风纹；下潜几米仰视可看蓝绿色冰底和透光变化。在 88 米深处抬头可见折射亮窗。
 - 沿起点下潜至约 400 米，前方是原创玄武岩海沟。向 +Z 游到主拱下方，左右有阶地和洞口。相机和潜航器遇岩壁会滑移，潜航器用 PageDown 下潜、PageUp 上浮。
 - 在岩架边缘可见柱林、珊瑚和发光灯笼。低处有热泉、矿物颗粒和随水流扩散的烟柱。鱼群分布在浅水、中层以及海床上方。
 - 从起点向右沿 +X 移动约 230 米，浅水从蓝色逐渐过渡到青色陆架。沿起点下潜，水体在 18–96 米过渡到中层，96–235 米过渡到深海。`SeaOcean` 上的 `biomeName`、`shelfBiome`、`twilightBiome`、`abyssBiome` 分别指定开阔浅海、陆架、中层、深海的水体预设。修改后重新启用组件。
-- 潜航器的 `NoseLight` 控制水下照明方向。`diveLightRange` 控制光束范围，`shaftStrength` 控制太阳光柱强度。焦散随波浪时间变化。
+- 潜航器的 `NoseLight` 控制水下照明方向，`Dive Light Range` 控制光束范围。`SeaOcean` 的 `Caustic Strength` 控制鱼群、地形等水下表面的焦散：`WaterCausticsAtlas` 按 25 帧/秒循环混合 64 帧，沿阳光方向每 6 米平铺，6 至 70 米深度逐渐淡出。`Shaft Strength` 单独控制浮冰间的实时光柱。两项均可设为 0。光柱在 42 米后淡出，95 米以下和水面上不执行光柱渲染。
 - 水下折射使用屏幕内的物体信息，屏幕外由天空或水体散射补足。光柱未采样场景阴影图；水下基地裁剪与推进冲击炮玩法未接入。
 
 
@@ -590,7 +592,8 @@ Assets/GameMain/Resources/SubnauticaZero/VehicleBubbles/
 Assets/GameMain/Rendering/Shaders/EuropaVehicleBubble.shader   HDRP ForwardOnly 透明粒子 Shader
 Assets/GameMain/Scripts/Ocean/EuropaVehicleWake.cs             运行时重建原版参数的双侧气泡锥 + 水花锥
 Assets/GameMain/Scripts/Ocean/EuropaSeaVehicle.cs               Sea 场景可移动测试潜航器
-Assets/GameMain/Prefabs/Vehicles/SeaSubmersible.prefab          潜航器 + EuropaSeaVehicle + EuropaVehicleWake
+Assets/GameMain/Prefabs/Vehicles/SeaSubmersible.prefab          A945 Odyssey 潜航器 + EuropaSeaVehicle + EuropaVehicleWake
+Assets/GameMain/Art/Vehicles/A945 卡通潜艇/Materials/           HDRP/Lit 材质和线性 Mask Map
 ```
 
 HDRP 移植说明：
@@ -599,12 +602,13 @@ HDRP 移植说明：
 - 用 `LoadCameraDepth` 实现原版 `FX_SOFTEDGES` / `FX_NEARCLIP` 的软交叠与近裁剪淡出（`_SoftDistance`, `_NearFade`）。
 - 气泡和水花使用与海面、背景相同的水体散射和衰减，出水时淡出。
 - 未移植 `WBOIT`（HDRP 无内置 WBOIT；使用预乘 Alpha 按距离排序）与 `FX_REFRACT` 屏幕折射（避免在透明队列破坏海面折射颜色金字塔）；视觉上保留原版的白色预乘气泡/水花、闪烁序列帧和雾衰减。
-- `EuropaVehicleWake` 在 `Awake()` 中动态创建三个 `ParticleSystem`（`WaterTrail_waterBlob` + `WaterTrail_bubblesLeft/Right`），参数取自上表：气泡 `15/s per side`、寿命 `2–4`、初速 `0.5–5`、尺寸 `0.05–0.2 × bubbleSizeScale`、锥角 12°、8×4 图集 2 循环；水花 `2/s`、寿命 4、初速 1–2、尺寸 2.8–3.5、锥角 5°、5×5 图集 4 循环；`simulationSpace=Local` 对应原版 `moveWithTransform=true`。
+- `EuropaVehicleWake` 在 `Awake()` 中动态创建三个 `ParticleSystem`（`WaterTrail_waterBlob` + `WaterTrail_bubblesUpper/Lower`），参数取自上表：每个推进器每秒发射 15 个气泡，寿命 `2–4`、初速 `0.5–5`、尺寸 `0.05–0.2 × bubbleSizeScale`、锥角 12°、8×4 图集 2 循环；水花 `2/s`、寿命 4、初速 1–2、尺寸 2.8–3.5、锥角 5°、5×5 图集 4 循环；`simulationSpace=Local` 对应原版 `moveWithTransform=true`。
 - 发射强度由载具速度和是否在水下驱动：`emit = saturate((|ForwardSpeed| - 0.1) / (2.2 - 0.1))`，离水或静止时停止发射并自然淡出，匹配“载具在水中游动时才有拖尾水泡”。
 
 Sea 场景测试：
 
-- `Sea Submersible` 初始位置 `(0, -4, -14)`，在相机前方水下。
+- `Sea Submersible` 初始位置 `(0, -4, -14)`，在相机前方水下。预设使用约 4.4 米长的 Odyssey 模型，`NoseLight` 位于艇首灯组，两个气泡发射器对应艇尾上下推进器。
+- 艇壳沿用水下环境的焦散图集和 `Caustic Strength`。透明舷窗与灯组不接收额外投影。
 - 自动巡航：默认开启 `autoPatrol`，以 `patrolSpeed=2.2`、`patrolTurnRate=18°/s` 在水下绕圈并上下浮动，进入 Play 即可看到尾部 8×4 气泡 + 5×5 水花。
 - 手动控制：方向键 `↑/↓` 前进/后退、`←/→` 转向、`PageUp/PageDown` 升降；松开 2.5 s 后自动恢复巡航。相机仍用右键视角 + `WASD/QE`。
 - `SeaSubmersible` 的 `EuropaVehicleWake` 可调 `wakeScale`, `bubbleSizeScale`, `bubbleEmission`, `waterBlobEmission`, `wakeOrigin`, `bubbleSeparation`（默认值对齐原版或为便于观察做了尺寸适配）。

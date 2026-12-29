@@ -18,11 +18,11 @@ public sealed class EuropaVehicleWake : MonoBehaviour
     [SerializeField] float waterBlobEmission = 2f;
     [SerializeField] float minSpeed = 0.1f;
     [SerializeField] float fullSpeed = 2.2f;
-    [SerializeField] Vector3 wakeOrigin = new Vector3(0f, 0.05f, -0.85f);
-    [SerializeField] float bubbleSeparation = 0.9f;
+    [SerializeField] Vector3 wakeOrigin = new Vector3(0f, 0f, -2.08f);
+    [SerializeField] float bubbleSeparation = 0.62f;
 
-    ParticleSystem bubbleLeft;
-    ParticleSystem bubbleRight;
+    ParticleSystem bubbleUpper;
+    ParticleSystem bubbleLower;
     ParticleSystem waterBlob;
 
     void Awake()
@@ -50,8 +50,8 @@ public sealed class EuropaVehicleWake : MonoBehaviour
         root.localScale = Vector3.one * wakeScale;
 
         waterBlob = CreateTrail("WaterTrail_waterBlob", root, Vector3.zero, blobMaterial, false);
-        bubbleLeft = CreateTrail("WaterTrail_bubblesLeft", root, new Vector3(-bubbleSeparation, 0f, 0f), bubbleMaterial, true);
-        bubbleRight = CreateTrail("WaterTrail_bubblesRight", root, new Vector3(bubbleSeparation, 0f, 0f), bubbleMaterial, true);
+        bubbleUpper = CreateTrail("WaterTrail_bubblesUpper", root, Vector3.up * bubbleSeparation, bubbleMaterial, true);
+        bubbleLower = CreateTrail("WaterTrail_bubblesLower", root, Vector3.down * bubbleSeparation, bubbleMaterial, true);
     }
 
     ParticleSystem CreateTrail(string name, Transform parent, Vector3 localPosition, Material material, bool bubbles)
@@ -105,7 +105,7 @@ public sealed class EuropaVehicleWake : MonoBehaviour
         shape.shapeType = ParticleSystemShapeType.Cone;
         shape.angle = bubbles ? 12f : 5f;
         shape.length = 5f;
-        shape.radius = 1f;
+        shape.radius = bubbles ? 0.23f : 0.5f;
         shape.radiusThickness = 1f;
 
         var color = ps.colorOverLifetime;
@@ -168,8 +168,8 @@ public sealed class EuropaVehicleWake : MonoBehaviour
             ? Mathf.Clamp01((speed - minSpeed) / Mathf.Max(fullSpeed - minSpeed, 0.01f))
             : 0f;
 
-        Drive(bubbleLeft, bubbleEmission, emit);
-        Drive(bubbleRight, bubbleEmission, emit);
+        Drive(bubbleUpper, bubbleEmission, emit);
+        Drive(bubbleLower, bubbleEmission, emit);
         Drive(waterBlob, waterBlobEmission, emit);
     }
 

@@ -3,7 +3,7 @@ using UnityEngine.Rendering;
 
 internal static class EuropaOceanGrid
 {
-    // Waves fade out by 200 m. Keep the last displaced cells inside the regular grid
+    // Swells fade out by 230 m. Keep the last displaced cells inside the regular grid
     // even when the mesh origin is snapped a few cells away from the camera.
     const float WaveDiameter = 480f;
 

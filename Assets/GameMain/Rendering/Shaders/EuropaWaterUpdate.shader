@@ -23,12 +23,16 @@ Shader "Hidden/Europa/Water Update"
     TEXTURE2D(_DisplacementAtlas);
     TEXTURE2D(_WaterDisplacementMap);
     TEXTURE2D(_FoamPrev);
+    TEXTURE2D(_WaveNormals);
+    float4 _OceanOptics;
+    float4 _OceanFogSunParams;
 
     CBUFFER_START(UnityPerMaterial)
         float4 _TileA;
         float4 _TileB;
         float _Frac;
         float _DisplacementTexel;
+        float4 _FoamDrift;
         float _FoamDecay;
         float _FoamRate;
         float _WaterPatchLength;
@@ -130,8 +134,53 @@ Shader "Hidden/Europa/Water Update"
                 dz = (dz - center.xz) / spacing;
                 float compression = 1.0 - ((1.0 + dx.x) * (1.0 + dz.y) - dx.y * dz.x);
                 float newFoam = smoothstep(0.38, 0.85, compression) * smoothstep(8.0, 36.0, center.y) * _FoamRate;
-                float prev = SAMPLE_TEXTURE2D_LOD(_FoamPrev, s_linear_repeat_sampler, uv, 0.0).r;
-                return float4(newFoam + prev * _FoamDecay, 0.0, 0.0, 1.0);
+                // Carry whitecaps downwind as the crest breaks; limit accumulation in persistent breakers.
+                float2 source = uv - _FoamDrift.xy * (1.0 + 0.45 * saturate(compression));
+                float prev = SAMPLE_TEXTURE2D_LOD(_FoamPrev, s_linear_repeat_sampler, source, 0).r;
+                return float4(saturate(newFoam + prev * _FoamDecay), 0.0, 0.0, 1.0);
+            }
+            ENDHLSL
+        }
+
+        // Refract a regular light grid onto a reference plane. Folded triangles
+        // contribute independently; inverse area gives irradiance, not height.
+        Pass
+        {
+            Name "FocusSunlight"
+            Blend One One
+            HLSLPROGRAM
+            #pragma target 4.5
+            #pragma vertex Focus
+            #pragma fragment Energy
+
+            Varyings Focus(Attributes input)
+            {
+                uint cell = input.vertexID / 6;
+                uint corner = input.vertexID % 6;
+                float2 offset = float2(corner == 1 || corner == 2 || corner == 4,
+                                       corner == 2 || corner == 4 || corner == 5);
+                float2 uv = (float2(cell % 192, cell / 192) + offset) / 128.0 - 0.25;
+                float2 slope = SAMPLE_TEXTURE2D_LOD(_WaveNormals, s_trilinear_repeat_sampler, uv, 2).rg;
+                float3 N = normalize(float3(slope.x, _WaterPatchLength * 2 * _DisplacementTexel, slope.y));
+                float3 incident = -_OceanFogSunParams.xyz;
+                float3 ray = refract(incident, N, _OceanOptics.y);
+                float3 flatRay = refract(incident, float3(0,1,0), _OceanOptics.y);
+                float2 delta = ray.xz / max(0.35, -ray.y) - flatRay.xz / max(0.35, -flatRay.y);
+                float2 target = uv + clamp(delta * (3.5 * _OceanOptics.x), -0.24, 0.24);
+                Varyings o;
+                o.positionCS = float4(target * 2 - 1, 0.5, 1);
+                #if UNITY_UV_STARTS_AT_TOP
+                    o.positionCS.y *= -1;
+                #endif
+                o.uv = uv;
+                return o;
+            }
+
+            float Energy(Varyings i) : SV_Target
+            {
+                float2 dx = ddx(i.uv) * _OceanOptics.w;
+                float2 dy = ddy(i.uv) * _OceanOptics.w;
+                return min(6.0, abs(dx.x * dy.y - dx.y * dy.x));
             }
             ENDHLSL
         }

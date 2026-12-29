@@ -47,7 +47,7 @@ public sealed class EuropaIceFloes : IDisposable
         const float step = 2f * FieldSize / Resolution;
         float cx = Mathf.Round(eye.x / step) * step;
         float cz = Mathf.Round(eye.z / step) * step;
-        Shader.SetGlobalVector("_FloeField", new Vector4(cx, cz, footprint ? 1f / FieldSize : 0, time));
+        Shader.SetGlobalVector("_FloeField", new Vector4(cx, cz, footprint ? 1f / FieldSize : 0, 0));
         Shader.SetGlobalTexture("_FloeWaves", waves);
         Shader.SetGlobalVector("_FloeEye", new Vector4(eye.x, eye.y, eye.z, 100f / Mathf.Max(1, patchLength)));
         capture.Clear();

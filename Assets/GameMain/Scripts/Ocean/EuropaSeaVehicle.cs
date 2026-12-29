@@ -11,6 +11,7 @@ public sealed class EuropaSeaVehicle : MonoBehaviour
     [SerializeField] float acceleration = 3f;
     [SerializeField] float turnSpeed = 65f;
     [SerializeField] float verticalSpeed = 2.5f;
+    [SerializeField, Min(0.1f)] float terrainClearance = 2.35f;
 
     [Header("Automatic patrol")]
     [SerializeField] bool autoPatrol = true;
@@ -56,7 +57,7 @@ public sealed class EuropaSeaVehicle : MonoBehaviour
         Vector3 start = transform.position;
         Vector3 target = autoPatrol && manualTimer <= 0f ? Patrol(dt) : Manual(dt);
         target.y = Mathf.Min(target.y, WaterLevel + 0.4f);
-        Vector3 position = EuropaDiveMotion.Move(start, target - start, 1.55f);
+        Vector3 position = EuropaDiveMotion.Move(start, target - start, terrainClearance);
         transform.SetPositionAndRotation(position, Quaternion.Euler(0f, yaw, 0f));
         ForwardSpeed = dt > 0f ? Vector3.Dot(position - start, transform.forward) / dt : 0f;
         IsUnderwater = position.y < WaterLevel - minDepthBelowSurface;

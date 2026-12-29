@@ -4,6 +4,7 @@ Shader "Europa/Subnautica Ocean Surface"
     {
         [NoScaleOffset] _WaterDisplacementMap("Wave displacement", 2D) = "black" {}
         [NoScaleOffset] _NormalsTex("Water normals", 2D) = "gray" {}
+        [NoScaleOffset] _Capillaries("Wind ripples", 2D) = "bump" {}
         [NoScaleOffset] _FoamTexture("WaterFoam (Subnautica)", 2D) = "white" {}
         [NoScaleOffset] _FoamMaskTexture("FoamBubbles mask (Subnautica)", 2D) = "black" {}
         [NoScaleOffset] _FoamAmountTexture("Runtime foam accumulation", 2D) = "black" {}
@@ -28,26 +29,17 @@ Shader "Europa/Subnautica Ocean Surface"
     {
         Tags { "RenderPipeline"="HDRenderPipeline" "Queue"="Transparent" "RenderType"="Transparent" }
 
-        Pass
-        {
-            Name "Subnautica ocean"
-            Tags { "LightMode"="ForwardOnly" }
-            Cull Off
-            ZWrite On
-            ZTest LEqual
-            Blend Off
-
-            HLSLPROGRAM
+        HLSLINCLUDE
             #pragma target 4.5
-            #pragma vertex Vert
-            #pragma fragment Frag
 
             #include "Packages/com.unity.render-pipelines.core/ShaderLibrary/Common.hlsl"
             #include "Packages/com.unity.render-pipelines.high-definition/Runtime/ShaderLibrary/ShaderVariables.hlsl"
+            #include "Packages/com.unity.render-pipelines.core/ShaderLibrary/BSDF.hlsl"
             #include "SubnauticaWaterCommon.hlsl"
 
             TEXTURE2D(_WaterDisplacementMap);
             TEXTURE2D(_NormalsTex);
+            TEXTURE2D(_Capillaries);
             TEXTURE2D(_FoamTexture);
             TEXTURE2D(_FoamMaskTexture);
             TEXTURE2D(_FoamAmountTexture);
@@ -80,24 +72,51 @@ Shader "Europa/Subnautica Ocean Surface"
                 float4 positionCS : SV_POSITION;
                 float3 positionRWS : TEXCOORD0;
                 float2 uv : TEXCOORD1;
+                float4 wave : TEXCOORD2; // swell slope, local crest height, wind exposure
             };
+
+            // Sample progressively wider footprints upwind. Only short chop and
+            // whitecaps lose energy in the lee; swells continue beneath the ice.
+            float WindExposure(float2 xz)
+            {
+                float2 field = FloeUV(xz);
+                float weight = FloeWeight(field);
+                if (_FloeField.z == 0 || weight == 0) return 1;
+                float2 d = _OceanWind.xy * _FloeField.z;
+                float nearIce = SAMPLE_TEXTURE2D_LOD(_FloeHeights, s_linear_clamp_sampler, field - d * 1.2, 3).b;
+                float midIce = SAMPLE_TEXTURE2D_LOD(_FloeHeights, s_linear_clamp_sampler, field - d * 3.6, 4.5).b;
+                float farIce = SAMPLE_TEXTURE2D_LOD(_FloeHeights, s_linear_clamp_sampler, field - d * 8, 5.6).b;
+                return 1 - weight * saturate(0.64 * nearIce + 0.47 * midIce + 0.32 * farIce);
+            }
+
+            float3 Displace(float3 positionOS, out float2 uv, out float4 wave)
+            {
+                float3 positionRWS = TransformObjectToWorld(positionOS);
+                float2 xz = GetAbsolutePositionWS(positionRWS).xz;
+                uv = xz * _OceanOptics.x;
+                float range = distance(GetCurrentViewPosition().xz, positionRWS.xz);
+                float3 disp = OceanChop(TEXTURE2D_ARGS(_WaterDisplacementMap, s_linear_repeat_sampler), uv, range);
+                float2 swellSlope;
+                float3 swell = OceanSwell(xz, range, swellSlope);
+                wave = float4(swellSlope, disp.y, WindExposure(xz));
+                return positionRWS + disp + swell;
+            }
+        ENDHLSL
+
+        Pass
+        {
+            Name "Subnautica ocean"
+            Tags { "LightMode"="ForwardOnly" }
+            Cull Off ZWrite On ZTest LEqual Blend Off
+            HLSLPROGRAM
+            #pragma vertex Vert
+            #pragma fragment Frag
 
             Varyings Vert(Attributes input)
             {
                 Varyings output;
-                float3 positionRWS = TransformObjectToWorld(input.positionOS);
-                float3 positionAbs = GetAbsolutePositionWS(positionRWS);
-                float3 cameraAbs = GetAbsolutePositionWS(GetCurrentViewPosition());
-
-                float2 uv = positionAbs.xz * 100.0 / max(_WaterPatchLength, 1.0);
-                // Original vertex shader fades waves out beyond 200 m from the camera.
-                float fade = saturate((200.0 - distance(cameraAbs.xz, positionAbs.xz)) / 192.0);
-                float3 disp = SAMPLE_TEXTURE2D_LOD(_WaterDisplacementMap, s_linear_repeat_sampler, uv, 0.0).xyz * 0.01;
-                positionRWS += disp * fade;
-
-                output.positionRWS = positionRWS;
-                output.positionCS = TransformWorldToHClip(positionRWS);
-                output.uv = uv;
+                output.positionRWS = Displace(input.positionOS, output.uv, output.wave);
+                output.positionCS = TransformWorldToHClip(output.positionRWS);
                 return output;
             }
 
@@ -130,6 +149,22 @@ Shader "Europa/Subnautica Ocean Surface"
                 return OceanWaterRay(radiance, origin, dir, lengthInWater);
             }
 
+            float3 SurfaceLight(float3 N, float3 V, float3 L, float roughness, float crest, float3 macroN)
+            {
+                float3 H = SafeNormalize(V + L);
+                float nl = saturate(dot(N, L));
+                float nv = max(0.01, saturate(dot(N, V)));
+                float dv = DV_SmithJointGGX(saturate(dot(N, H)), nl, nv, roughness);
+                float spec = F_Schlick(_Refraction0, saturate(dot(V, H))) * dv * nl;
+                // Shorter paths through the raised lip transmit more blue-green light.
+                float back = pow(saturate(dot(-V, L)), 3);
+                float thin = smoothstep(0.025, 0.38, crest);
+                float path = (1.0 - thin) * 2.8 / max(0.25, abs(dot(macroN, L)));
+                float3 transmission = exp(-float3(1.8, 0.55, 0.28) * path);
+                float3 scatter = transmission * _BackLightTint.rgb * (thin * back * _WaveHeightThicknessScale);
+                return _OceanFogLightColor.rgb * (spec * _SunReflectionAmount + scatter * 0.14);
+            }
+
             float3 IceReflection(float3 sky, float2 screenUV, float3 N, float metres)
             {
                 if (metres > 230 || _FloeField.z == 0) return sky;
@@ -142,7 +177,7 @@ Shader "Europa/Subnautica Ocean Surface"
 
             // Mips of the waterline silhouette give a narrow frothy rim and a
             // broader, broken wash outside it, including on the far side of ice.
-            float ContactFoam(float3 p, float2 uv, float2 slope, float bubbles)
+            float ContactFoam(float3 p, float2 uv, float2 slope, float bubbles, float exposure, float crest)
             {
                 float2 field = FloeUV(p.xz);
                 float weight = FloeWeight(field);
@@ -152,9 +187,11 @@ Shader "Europa/Subnautica Ocean Surface"
                 float nearIce = min(rim.x, rim.y);
                 float wash = min(foam.x, foam.y);
                 if (wash + nearIce < 0.005) return 0;
-                float2 drift = float2(-0.09,0.064) * _FloeField.w;
+                float2 drift = -_OceanWind.xy * (0.084 * _OceanWind.z);
                 float froth = SAMPLE_TEXTURE2D_LOD(_FoamTexture, s_linear_repeat_sampler, uv * 3.7 + drift + slope * 0.12, 1).r;
-                float impact = saturate(0.31 + (p.y - _OceanWaterLevel) * 2.35 + length(slope) * 2.15);
+                float2 downwind = field + _OceanWind.xy * (0.55 * _FloeField.z);
+                float facing = SAMPLE_TEXTURE2D_LOD(_FloeHeights, s_linear_clamp_sampler, downwind, 2.5).b;
+                float impact = saturate(0.12 + crest * 1.8 + length(slope) * 1.7 + facing * 0.52) * exposure;
                 float band = saturate(nearIce * 1.32 + wash * (0.28 + impact * 0.94));
                 float breakup = smoothstep(0.42,1.15,0.68 * froth + 0.47 * bubbles + 0.24 * impact);
                 return weight * band * (0.09 + 0.88 * breakup) * (0.54 + 0.46 * impact);
@@ -176,12 +213,33 @@ Shader "Europa/Subnautica Ocean Surface"
 
                 float fade = saturate((200.0 - horiz) / 192.0);
 
-                // Use pixel derivatives on both faces. A second, rotated octave breaks up
-                // the repeated 20 m pattern without blurring the boundary of Snell's window.
-                float2 slope = SAMPLE_TEXTURE2D(_NormalsTex, s_linear_repeat_sampler, uv).rg;
-                float2 detail = SAMPLE_TEXTURE2D(_NormalsTex, s_linear_repeat_sampler, float2(-uv.y, uv.x) * 2.73).rg;
-                slope += float2(detail.y, -detail.x) * 0.26;
-                float3 N = normalize(float3(slope.x * fade, _TexelLength2, slope.y * fade));
+                float exposure = input.wave.w;
+                float2 primary = SAMPLE_TEXTURE2D(_NormalsTex, s_trilinear_repeat_sampler, uv).rg;
+                float2 secondary = SAMPLE_TEXTURE2D(_NormalsTex, s_trilinear_repeat_sampler, CrossSeaUV(uv)).rg;
+                float2 slope = primary * 0.91 + CrossSeaToWorld(secondary) * (0.42 * 0.617);
+                slope = input.wave.xy + slope * (fade * lerp(0.64, 1, exposure) / _TexelLength2);
+                float3 macroN = normalize(float3(slope.x, 1, slope.y));
+                float2 flow = -_OceanWind.xy * _OceanWind.z;
+                // Wind streaks move downwind; small ripples fade in sheltered troughs.
+                float2 wind = _OceanWind.xy;
+                float2 side = float2(wind.y, -wind.x);
+                float2 metres = uv / _OceanOptics.x;
+                float2 st = float2(dot(metres, side), dot(metres, wind));
+                float2 gustUV = st * float2(0.061,0.021) - float2(0,0.048) * _OceanWind.z;
+                float gust = SAMPLE_TEXTURE2D(_Capillaries, s_trilinear_repeat_sampler, gustUV).g;
+                float fetch = exposure * smoothstep(0.10, 0.87, gust + 0.26 * input.wave.z);
+                float2 fineUV = st * float2(0.21,0.36) - float2(0.016,0.14) * _OceanWind.z;
+                float2 fine = SAMPLE_TEXTURE2D(_Capillaries, s_trilinear_repeat_sampler, fineUV + slope * 0.085).rg * 2 - 1;
+                float2 ripple = SAMPLE_TEXTURE2D(_Capillaries, s_trilinear_repeat_sampler, fineUV.yx * 2.71 + flow * 0.095).gr * 2 - 1;
+                float micro = fetch * (1 - smoothstep(6, 42, horiz));
+                float2 chop = fine * (0.105 * fetch * fade) + ripple * (0.052 * micro);
+                slope += side * chop.x + wind * chop.y;
+                float3 N = normalize(float3(slope.x, 1, slope.y));
+                // Broaden the GGX lobe when the pixel footprint loses wave detail.
+                float3 dx = ddx(N), dy = ddy(N);
+                float variance = min(0.035, 0.18 * (dot(dx,dx) + dot(dy,dy)));
+                float alpha = sqrt((0.48 + 0.86 * fetch) * 2.0 / (2.0 + _SunReflectionGloss)
+                                   + variance + 0.009 * (1 - fade));
                 float2 screenUV = input.positionCS.xy * _ScreenSize.zw;
                 float3 R = reflect(I, N);
                 float3 color;
@@ -189,13 +247,16 @@ Shader "Europa/Subnautica Ocean Surface"
                 {
                     float3 T = refract(I, N, rcp(_WaterIOR));
                     float3 through = WaterBackground(input.positionRWS, T, screenUV) * _RefractionColor.rgb;
-                    float3 reflected = IceReflection(OceanSky(R), screenUV, N, camDist) * _ReflectionColor.rgb;
-                    float F = _Refraction0 + (1.0 - _Refraction0) * pow(1.0 - saturate(dot(N,V)), 5.0);
-                    color = lerp(through, reflected, F);
-                    float crest = saturate((positionAbs.y - _OceanWaterLevel) * 2.5);
-                    color += _BackLightTint.rgb * _WaveHeightThicknessScale * crest * pow(saturate(dot(I,L)), 3.0);
-                    float spec = pow(saturate(dot(R,L)), _SunReflectionGloss) * _SunReflectionAmount;
-                    color += _OceanFogLightColor.rgb * spec;
+                    float3 skyDir = normalize(float3(R.x, max(0.01, R.y), R.z));
+                    float3 environment = SampleSkyTexture(skyDir, sqrt(alpha) * 6, 0).rgb * GetCurrentExposureMultiplier();
+                    // The direct GGX lobe already accounts for the solar disk.
+                    float3 sky = lerp(OceanSky(skyDir, 0), environment, 0.42 * smoothstep(0, 0.38, skyDir.y));
+                    float3 reflected = IceReflection(sky, screenUV, N, camDist) * _ReflectionColor.rgb;
+                    float F = F_Schlick(_Refraction0, saturate(dot(N,V)));
+                    // A crest screens part of the sky from the lee face of a trough.
+                    float shelter = smoothstep(0.01, 0.34, -input.wave.z) * saturate(1 - 1.8 * skyDir.y);
+                    color = lerp(through * (1 - 0.26 * shelter), reflected * (1 - 0.38 * shelter), F);
+                    color += SurfaceLight(N, V, L, alpha, input.wave.z, macroN);
                 }
                 else
                 {
@@ -217,32 +278,40 @@ Shader "Europa/Subnautica Ocean Surface"
                         color = lerp(OceanSky(T) * _RefractionColor.rgb * adaptation, reflected, F);
                     }
                 }
-                float foamAtten = exp2(-horiz * 0.0288539);
+                float foamAtten = exp2(-horiz * 0.019);
                 float foamAmount = saturate(SAMPLE_TEXTURE2D(_FoamAmountTexture, s_linear_repeat_sampler, uv).r);
-                foamAmount *= _FoamAmountMultiplier;
-                float2 fuv = uv * _FoamScale;
+                float crest = smoothstep(-0.06, 0.32, input.wave.z);
+                foamAmount *= _FoamAmountMultiplier * lerp(0.12, 1, exposure) * (0.38 + 0.82 * crest);
+                float2 fuv = uv * _FoamScale + flow * (32.0 * _FoamScale / max(_WaterPatchLength, 1.0));
+                // World-space breakup is independent of the repeating breaker atlas.
+                float2 washUV = positionAbs.xz * float2(0.071, 0.113) + flow * 0.018;
+                float breakup = SAMPLE_TEXTURE2D(_FoamTexture, s_linear_repeat_sampler, washUV).r;
+                foamAmount *= lerp(0.24, 1.08, smoothstep(0.12, 0.87, breakup));
+                fuv += 0.17 * macroN.xz + 0.08 * breakup + fine * 0.035;
                 float3 foamTex = SAMPLE_TEXTURE2D(_FoamTexture, s_linear_repeat_sampler, fuv).rgb;
                 float mask = SAMPLE_TEXTURE2D(_FoamMaskTexture, s_linear_repeat_sampler, fuv * 2.0).r;
-                float lo = max(mask - 0.025, 0.0);
-                float hi = min(mask + 0.025, 1.0);
+                float width = max(0.035, fwidth(mask) * 0.5);
+                float lo = max(mask - width, 0.0);
+                float hi = min(mask + width, 1.0);
                 float s = saturate((foamAmount - lo) / max(hi - lo, 1e-4));
                 s = s * s * (3.0 - 2.0 * s);
-                float whiteFoam = saturate(foamTex.r * s * foamAtten);
-                float3 foamLight = OceanSky(float3(0, 1, 0)) + 0.45;
-                color = lerp(color, foamLight * (0.7 + 0.3 * foamTex.g), saturate(whiteFoam * 0.5));
+                float whiteFoam = saturate(foamTex.r * s * foamAtten * (0.56 + 0.78 * crest));
+                float3 foamLight = OceanSky(float3(0, 1, 0)) + 0.32 + 0.58 * saturate(dot(macroN,L));
+                color = lerp(color, foamLight * (0.7 + 0.3 * foamTex.g), whiteFoam * 0.82);
 
                 // Subsurface foam layer from FoamBubbles sampled at a larger scale.
                 float subsurface = saturate(foamAmount * 10.0);
                 subsurface = subsurface * subsurface * (3.0 - 2.0 * subsurface);
                 float subMask = SAMPLE_TEXTURE2D(_FoamMaskTexture, s_linear_repeat_sampler, uv * _SubSurfaceFoamScale).r;
                 color += foamLight * _SubSurfaceFoamColor.rgb * (subsurface * subMask * foamAtten * 0.15);
-                float contact = ContactFoam(positionAbs, uv, N.xz, subMask);
+                float contact = ContactFoam(positionAbs, uv, N.xz, subMask, exposure, input.wave.z);
                 color = lerp(color, isFront ? float3(0.76,0.91,1.0) : float3(0.22,0.49,0.61),
                              contact * (isFront ? 1.0 : 0.54));
 
                 // The fullscreen waterscape pass runs before transparents, so the ocean shader
                 // integrates the same water fog inline (matching the original pipeline order).
-                color = isFront ? OceanAerial(color, I, camDist) : OceanWaterRay(color, cameraAbs, I, camDist);
+                color = isFront ? OceanAerial(color, I, camDist)
+                                : OceanWaterRay(color, cameraAbs, I, camDist) + OceanShafts(screenUV, camDist);
 
                 return float4(color, 1.0);
             }
