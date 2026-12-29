@@ -539,7 +539,7 @@ Assets/GameMain/Art/SubnauticaZero/PropulsionCannon/  推进/斥力冲击炮原�
 └─ x_RepulsionCannon_Beam.obj
 ```
 
-打开 `Assets/GameMain/Scenes/Sea.unity` 进入 Play。场景使用独立的海洋曝光与天空配置，不改动冰原和轨道场景。按住鼠标右键转向，WASD 平移，Q/E 下潜或上浮，Shift 加速。
+打开 `Assets/GameMain/Scenes/Sea.unity` 进入 Play。场景使用独立的海洋曝光与天空配置，不改动冰原和轨道场景。直接移动鼠标转向，按 `Esc` 释放光标，左键点击游戏画面恢复控制。
 
 - 在 `Sea` 场景的 `SeaIceFloes` 下移动、旋转或复制浮冰预设，使用等比缩放。Transform 是漂浮锚点，`Phase` 控制漂移相位。保存场景即可保留布局。
 - 在 `SeaOcean` 上调 `Wind Heading`（0° 朝 +Z，90° 朝 +X）可改变涌浪、细纹和泡沫的行进方向。`Swell Strength` 调整长浪起伏，设为 0 仍保留原有短浪。观察浮冰迎风侧的泡沫与背风侧较平静的水面；逆光时可看到浪尖透光。
@@ -548,7 +548,8 @@ Assets/GameMain/Art/SubnauticaZero/PropulsionCannon/  推进/斥力冲击炮原�
 - 沿起点下潜至约 400 米，前方是原创玄武岩海沟。向 +Z 游到主拱下方，左右有阶地和洞口。相机和潜航器遇岩壁会滑移，潜航器用 PageDown 下潜、PageUp 上浮。
 - 在岩架边缘可见柱林、珊瑚和发光灯笼。低处有热泉、矿物颗粒和随水流扩散的烟柱。鱼群分布在浅水、中层以及海床上方。
 - 从起点下潜约 5 米，向左前方游至 `(-14, -6, -14)` 可近看海带林、珊瑚和海星。右前方 `(24, -10, 10)` 是第二片礁台。两者之间是潜艇和鳐鱼经过的深水通道。
-- 沿通道下潜约 100 米可遇到灯笼鱼。海沟东南侧 `(28, -400, -43)` 附近有发光菌岩群。
+- 开场悬停几秒，可见 26 米长的座头鲸横穿西侧礁台。下潜到约 18 米，虎鲸会经过 `(9, -18, -30)` 附近。更大的鲸类在礁台外海巡游，94 米长的抹香鲸会经过 `(0, -152, -72)`。
+- 两条巨型灯笼鱼分别在 `(32, -111, -54)` 和 `(7, -291, -106)` 周围约 30 米半径内巡游。海沟东南侧 `(28, -400, -43)` 附近有发光菌岩群。
 - 层级中的 `SeaMarineLife` 包含两片礁台、浅水鱼群、开阔水域、水母和深水生物。独立预设在 `Assets/GameMain/Prefabs/World/Marine/`。鱼类的初始朝向即巡游起始方向，`EuropaReefSwimmer` 的 `Radius`、`Speed`、`Vertical Travel` 控制巡游半径、游速和起伏，`Drift` 让水母保持竖直。
 - `Europa/Sea Flora` 材质的 `Surface` 区分鳞片鱼、光滑鱼皮、叶片、珊瑚和岩石。`Roughness` 越低，高光越集中。鱼类和叶片沿用 `Motion` 的尺寸和轴向，珊瑚及岩石分别用 `Reef micro slopes` 和 `Sediment and cavities` 补充细节。近处水雾较淡，远景保留水体颜色与纵深。
 - 从起点向右沿 +X 移动约 230 米，浅水从蓝色逐渐过渡到青色陆架。沿起点下潜，水体在 18–96 米过渡到中层，96–235 米过渡到深海。`SeaOcean` 上的 `biomeName`、`shelfBiome`、`twilightBiome`、`abyssBiome` 分别指定开阔浅海、陆架、中层、深海的水体预设。修改后重新启用组件。
@@ -614,7 +615,7 @@ Sea 场景测试：
 - `Sea Submersible` 初始位置 `(0, -4, -26)`，朝向西侧礁台。预设使用约 4.4 米长的 Odyssey 模型，`NoseLight` 位于艇首灯组，两个气泡发射器对应艇尾上下推进器。
 - 艇壳沿用水下环境的焦散图集和 `Caustic Strength`。透明舷窗与灯组不接收额外投影。
 - 默认坐在 `DiveCabin` 驾驶舱内，仪表从左到右显示艇体深度（米）、航向（度）和纵向速度（米/秒）。`V` 切换艇内和艇外跟随视角，艇外按住左键横向拖动可环视艇身。松开推进键后减速悬停。
-- `W/S` 前进或倒车，`A/D` 转向，`Q/E` 下潜或上浮；也可用方向键与 `PageDown/PageUp`。按住鼠标右键控制航向和俯仰，`R` 回正俯仰，左 Shift 加速。
+- `W/S` 前进或倒车，`A/D` 转向，`Q/E` 下潜或上浮；也可用方向键与 `PageDown/PageUp`。直接移动鼠标控制航向和俯仰，`R` 回正俯仰，左 Shift 加速。
 - `Sea Camera` 的 `Pilot Fov` 控制驾驶位垂直视场角（默认 84°，范围 70°–100°），不会改变仪表大小或艇外镜头。
 - `SeaSubmersible` 的 `EuropaVehicleWake` 可调 `wakeScale`, `bubbleSizeScale`, `bubbleEmission`, `waterBlobEmission`, `wakeOrigin`, `bubbleSeparation`（默认值对齐原版或为便于观察做了尺寸适配）。
 

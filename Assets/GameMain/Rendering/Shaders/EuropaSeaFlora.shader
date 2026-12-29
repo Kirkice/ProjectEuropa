@@ -62,7 +62,13 @@ Shader "Europa/Sea Flora"
             if (_Motion.z == 0) return p;
             float span = _Motion.x;
             float3 anchor = GetAbsolutePositionWS(TransformObjectToWorld(float3(0,0,0)));
-            float clock = _OceanWind.z * _Motion.y + dot(anchor, float3(0.22, 1.65, 0.14));
+            // A leviathan's stroke follows its size, not the distance travelled
+            // through the world-space phase used to desynchronise small fry.
+            float lengthWS = abs(span) * length(TransformObjectToWorldDir(
+                _Motion.z == 2 ? float3(1,0,0) : float3(0,0,1), false));
+            float massive = _Motion.z == 1 ? 0 : smoothstep(2.0, 8.0, lengthWS);
+            float cadence = lerp(_Motion.y, min(_Motion.y, 5.0 * rsqrt(max(1.0, lengthWS))), massive);
+            float clock = _OceanWind.z * cadence + dot(anchor, float3(0.22, 1.65, 0.14)) * (1.0 - massive);
             if (_Motion.z == 1)
             {
                 float height = saturate((p.y - _Motion.w) / span);
@@ -76,7 +82,7 @@ Shader "Europa/Sea Flora"
             else
             {
                 float tail = saturate(0.5 - (p.z - _Motion.w) / span);
-                float stroke = abs(span) * 0.078 * tail * tail * sin(clock - 5.4 * tail);
+                float stroke = abs(span) * lerp(0.078, 0.051, massive) * tail * tail * sin(clock - 5.4 * tail);
                 if (_Motion.z == 3) p.x += stroke;
                 else p.y += stroke;
             }

@@ -32,15 +32,21 @@ public sealed class EuropaSeaVehicle : MonoBehaviour
 
     internal void ShowExterior(bool visible) => exterior.gameObject.SetActive(visible);
 
+    internal bool Orbiting => exterior.gameObject.activeSelf &&
+        Cursor.lockState == CursorLockMode.Locked && Input.GetMouseButton(0);
+
+    void OnEnable() => Cursor.lockState = CursorLockMode.Locked;
+
     static float Axis(KeyCode positive, KeyCode altPositive, KeyCode negative, KeyCode altNegative) =>
         (Input.GetKey(positive) || Input.GetKey(altPositive) ? 1 : 0) -
         (Input.GetKey(negative) || Input.GetKey(altNegative) ? 1 : 0);
 
     void Update()
     {
-        if (Input.GetMouseButtonDown(1)) Cursor.lockState = CursorLockMode.Locked;
-        if (Input.GetMouseButtonUp(1)) Cursor.lockState = CursorLockMode.None;
-        bool mouse = Input.GetMouseButton(1);
+        if (Input.GetKeyDown(KeyCode.Escape)) Cursor.lockState = CursorLockMode.None;
+        bool mouse = Cursor.lockState == CursorLockMode.Locked && !Orbiting;
+        if (Cursor.lockState != CursorLockMode.Locked && Input.GetMouseButtonDown(0))
+            Cursor.lockState = CursorLockMode.Locked;
         float throttle = Axis(KeyCode.W, KeyCode.UpArrow, KeyCode.S, KeyCode.DownArrow);
         float turn = Axis(KeyCode.D, KeyCode.RightArrow, KeyCode.A, KeyCode.LeftArrow);
         float lift = Axis(KeyCode.E, KeyCode.PageUp, KeyCode.Q, KeyCode.PageDown);

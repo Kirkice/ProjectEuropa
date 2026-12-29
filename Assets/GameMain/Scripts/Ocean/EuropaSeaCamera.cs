@@ -49,7 +49,7 @@ public sealed class EuropaSeaCamera : MonoBehaviour
         Transform hull = vehicle.transform;
         if (chase)
         {
-            if (Input.GetMouseButton(0))
+            if (vehicle.Orbiting)
                 orbit += Input.GetAxis("Mouse X") * 3f;
             Vector3 offset = Quaternion.AngleAxis(orbit, Vector3.up) * chaseOffset;
             Vector3 position = EuropaDiveMotion.Move(hull.position, hull.rotation * offset, .28f);
