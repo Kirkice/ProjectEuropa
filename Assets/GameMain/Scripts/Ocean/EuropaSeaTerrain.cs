@@ -19,7 +19,13 @@ public sealed class EuropaSeaTerrain : IDisposable
     readonly Material material;
     readonly GameObject collisionRoot;
     readonly List<Chunk> chunks = new List<Chunk>();
-    readonly int rockCount;
+    readonly int deepCount, rockCount;
+    readonly EuropaShelfGrowth growth;
+    readonly List<GameObject> sceneRoots = new();
+    readonly List<MeshRenderer> casters = new();
+    RenderTexture sunlight;
+    Vector3 lastSun;
+    float lastRefraction;
     readonly Plane[] planes = new Plane[6];
 
     public float WaterLevel { get; }
@@ -75,6 +81,9 @@ public sealed class EuropaSeaTerrain : IDisposable
         {
             var cover = new byte[bed.Length];
             BuildGalleries(cover);
+            growth = new EuropaShelfGrowth();
+            deepCount = chunks.Count;
+            BuildShelf();
             rockCount = chunks.Count;
             var grid = new Grid(Cells, Cells, false);
             for (int z = 0; z < axis.Length - 1; z += Cells)
@@ -110,6 +119,60 @@ public sealed class EuropaSeaTerrain : IDisposable
             Chunk chunk = rock.Bake(collisionRoot, "Basalt gallery");
             chunks.Add(chunk);
             BakeCover(chunk, cover);
+        }
+    }
+
+    void BuildShelf()
+    {
+        var bridge = EuropaSeabedRelief.ShelfBridge;
+        var arch = new Grid(bridge.Across, bridge.Around, true);
+        bridge.Sculpt(arch.position, arch.visibility, WaterLevel);
+        arch.CalculateWrappedNormals();
+        var span = arch.Bake(collisionRoot, "Tidal bridge");
+        chunks.Add(span);
+        const int cells = EuropaShelf.Cells, stride = EuropaShelf.Width + 1;
+        var points = new Vector3[stride * (EuropaShelf.Length + 1)];
+        for (int row = 0; row <= EuropaShelf.Length; row++)
+        for (int col = 0; col <= EuropaShelf.Width; col++)
+            points[row * stride + col] = EuropaShelf.Point(col, row) + Vector3.up * WaterLevel;
+
+        var grid = new Grid(cells, cells, false);
+        for (int row = 0; row < EuropaShelf.Length; row += cells)
+        for (int col = 0; col < EuropaShelf.Width; col += cells)
+        {
+            int v = 0;
+            for (int j = row; j <= row + cells; j++)
+            for (int i = col; i <= col + cells; i++, v++)
+            {
+                int k = j * stride + i;
+                Vector3 p = points[k];
+                Vector3 left = points[i == 0 ? k : k - 1], right = points[i == EuropaShelf.Width ? k : k + 1];
+                Vector3 back = points[j == 0 ? k : k - stride], front = points[j == EuropaShelf.Length ? k : k + stride];
+                Vector3 n = Vector3.Cross(front - back, right - left).normalized;
+                grid.position[v] = p;
+                grid.normal[v] = n;
+                float crease = Vector3.Dot(left + right + back + front - 4 * p, n);
+                float sky = Mathf.Clamp01(.82f + .17f * n.y - .42f * Mathf.Clamp01(crease));
+                if (p.y > WaterLevel - 64 && i >= 10 && i <= EuropaShelf.Width-10 && j <= EuropaShelf.Length-10)
+                {
+                    // Short and long horizons give recessed gullies a soft shadow.
+                    float Horizon(int step)
+                    {
+                        Vector3 d = points[k + step] - p;
+                        return Mathf.Max(0, Vector3.Dot(n, d.normalized));
+                    }
+                    float horizon = Mathf.Max(Horizon(3), Horizon(10)) + Mathf.Max(Horizon(-3), Horizon(-10))
+                        + Mathf.Max(Horizon(3*stride), Horizon(10*stride)) + Mathf.Max(Horizon(-3*stride), Horizon(-10*stride));
+                    sky *= Mathf.Max(.26f, 1 - .49f * horizon);
+                }
+                if (span.bounds.SqrDistance(p) < 400 && p.y < span.bounds.max.y &&
+                    span.collider.Raycast(new Ray(p, Vector3.up), out var roof, 22))
+                    sky *= Mathf.Lerp(.24f, .78f, roof.distance / 22);
+                float turf = p.y > WaterLevel - 55 && n.y > .25f ? EuropaShelf.Turf(p.x, p.z) : 0;
+                grid.visibility[v] = new Color32((byte)(255 * sky), (byte)(255 * turf), 0, 255);
+            }
+            chunks.Add(grid.Bake(collisionRoot, "Glacial shelf"));
+            if (row >= cells) growth.Plant(grid.position, grid.normal, grid.visibility, WaterLevel);
         }
     }
 
@@ -177,6 +240,13 @@ public sealed class EuropaSeaTerrain : IDisposable
 
     /// <summary>Highest upward-facing surface and geometric normal, in absolute world space.</summary>
     public bool TrySurface(float x, float z, out Vector3 position, out Vector3 normal)
+        => Sample(x, z, rockCount, out position, out normal);
+
+    // Deep colonies live below the overhang, not on the sunlit shelf above them.
+    internal bool TryDeepBed(float x, float z, out Vector3 position, out Vector3 normal)
+        => Sample(x, z, deepCount, out position, out normal);
+
+    bool Sample(float x, float z, int count, out Vector3 position, out Vector3 normal)
     {
         int n = axis.Length;
         if (x < axis[0] || x > axis[n - 1] || z < axis[0] || z > axis[n - 1])
@@ -202,7 +272,7 @@ public sealed class EuropaSeaTerrain : IDisposable
         // Direct shape queries work immediately, including before the first Draw
         // or physics step. Other Ignore Raycast objects can never enter this result.
         var ray = new Ray(new Vector3(x, WaterLevel, z), Vector3.down);
-        for (int k = 0; k < rockCount; k++)
+        for (int k = 0; k < count; k++)
         {
             Chunk rock = chunks[k];
             Vector3 min = rock.bounds.min, max = rock.bounds.max;
@@ -215,6 +285,74 @@ public sealed class EuropaSeaTerrain : IDisposable
             }
         }
         return true;
+    }
+
+    // Cache the highest opaque surface along the refracted sun ray. The
+    // shelf is fixed in world space; moving a camera never invalidates it.
+    internal void UpdateSunlight(UnityEngine.SceneManagement.Scene scene)
+    {
+        Vector3 sun = Shader.GetGlobalVector("_OceanFogSunParams");
+        float refraction = Shader.GetGlobalVector("_OceanOptics").y;
+        if (Application.isPlaying && sunlight && sunlight.IsCreated() &&
+            lastSun == sun && lastRefraction == refraction) return;
+
+        if (!sunlight)
+        {
+            sunlight = new RenderTexture(2048, 2048, 0, RenderTextureFormat.RHalf, RenderTextureReadWrite.Linear)
+            {
+                name = "Shelf | refracted sunlight", hideFlags = HideFlags.HideAndDontSave,
+                wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Point
+            };
+        }
+        if (!sunlight.IsCreated()) sunlight.Create();
+        lastSun = sun;
+        lastRefraction = refraction;
+        CaptureSunlight(scene);
+    }
+
+    void CaptureSunlight(UnityEngine.SceneManagement.Scene scene)
+    {
+        var cmd = CommandBufferPool.Get("Shelf | sun occlusion");
+        try
+        {
+            cmd.SetRenderTarget(sunlight);
+            cmd.ClearRenderTarget(false, true, Color.clear);
+            int pass = material.FindPass("ShelfSun");
+            int transformId = Shader.PropertyToID("_ShelfCaster");
+            int maskId = Shader.PropertyToID("_ShelfOpacity");
+            void Cast(Mesh mesh, Matrix4x4 matrix, int part, Texture mask)
+            {
+                cmd.SetGlobalMatrix(transformId, matrix);
+                cmd.SetGlobalTexture(maskId, mask ? mask : Texture2D.whiteTexture);
+                cmd.DrawMesh(mesh, Matrix4x4.identity, material, part, pass);
+            }
+
+            for (int i = deepCount; i < rockCount; i++)
+                Cast(chunks[i].full, Matrix4x4.identity, 0, null);
+
+            scene.GetRootGameObjects(sceneRoots);
+            foreach (var root in sceneRoots)
+            {
+                if (!root.activeInHierarchy) continue;
+                root.GetComponentsInChildren(false, casters);
+                foreach (var r in casters)
+                {
+                    var mat = r.sharedMaterial;
+                    if (!r.enabled || !mat || !(mat.HasProperty("_LeafCards") ||
+                        (mat.HasProperty("_Habitat") && mat.GetFloat("_Habitat") == 5))) continue;
+                    if (!r.TryGetComponent<MeshFilter>(out var filter) || !filter.sharedMesh) continue;
+                    var mask = mat.IsKeywordEnabled("_LEAF_CARDS") ? mat.GetTexture("_MaskMap") : null;
+                    for (int part = 0; part < filter.sharedMesh.subMeshCount; part++)
+                        Cast(filter.sharedMesh, r.localToWorldMatrix, part, mask);
+                }
+            }
+            sceneRoots.Clear();
+            casters.Clear();
+            growth.CastCanopy(Cast);
+            Graphics.ExecuteCommandBuffer(cmd);
+            Shader.SetGlobalTexture("_ShelfSunHeight", sunlight);
+        }
+        finally { CommandBufferPool.Release(cmd); }
     }
 
     public void Draw(Camera cam)
@@ -236,10 +374,17 @@ public sealed class EuropaSeaTerrain : IDisposable
             Mesh mesh = d2 < DetailRange * DetailRange ? chunk.full : chunk.distant;
             Graphics.RenderMesh(parameters, mesh, 0, Matrix4x4.identity);
         }
+        growth.Draw(cam, planes);
     }
 
     public void Dispose()
     {
+        if (sunlight)
+        {
+            Shader.SetGlobalTexture("_ShelfSunHeight", null);
+            sunlight.Release();
+            Release(sunlight);
+        }
         if (collisionRoot)
         {
             collisionRoot.SetActive(false);

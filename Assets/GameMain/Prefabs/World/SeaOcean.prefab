@@ -115,33 +115,31 @@ MonoBehaviour:
   shelfBiome: glacialBay
   twilightBiome: thermalSpiresDeep
   abyssBiome: WorldEdge
-  windHeading: 32
-  swellStrength: 0.35
+  kelpBiome: kelpForest
   sequenceLength: 5
   timeScale: 1
   patchLength: 2000
   maxDisplacement: {x: 100, y: 300, z: 100}
   reflectionColor: {r: 0.7069, g: 0.9559, b: 1, a: 1}
   refractionColor: {r: 1, g: 1, b: 1, a: 1}
-  backLightTint: {r: 0.14, g: 0.82, b: 0.92, a: 1}
+  backLightTint: {r: 0.11418679, g: 1, b: 0.05882353, a: 1}
   subSurfaceFoamColor: {r: 0.1, g: 0.2, b: 0.1, a: 1}
   refractionIndex: 1.33
   sunReflectionGloss: 400
-  sunReflectionAmount: 0.05
+  sunReflectionAmount: 1
   waveHeightThicknessScale: 0.16
-  foamRate: 3.6
-  foamDecay: 1.65
+  foamRate: 9
+  foamDecay: 5
   foamScale: 6
   foamAmountMultiplier: 5
   subSurfaceFoamScale: 30
   waterTransmission: 0.7
-  scatteringPhase: 0.24
+  scatteringPhase: -0.3
   sunAttenuation: 0.25
-  sunIntensity: 30
+  sunIntensity: 100
   sunColor: {r: 0.78, g: 0.9, b: 1, a: 1}
   ambientIntensity: 1.5
   ambientColor: {r: 0.08, g: 0.12, b: 0.18, a: 1}
-  shaftStrength: 0.35
   causticStrength: 1
 --- !u!114 &9000000000000006
 MonoBehaviour:

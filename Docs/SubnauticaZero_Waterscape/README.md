@@ -495,7 +495,7 @@ Assets/GameMain/Resources/SubnauticaZero/Water/
 Assets/GameMain/Rendering/Shaders/
 ├─ EuropaOceanSurface.shader     HDRP 透明队列海面（正反面、折射/反射、水下 Snell/TIR、泡沫、内联雾）
 ├─ EuropaWaterscapeFog.shader    HDRP CustomPass 全屏雾（BeforeTransparent）
-├─ EuropaWaterUpdate.shader      位移帧插值 → 法线 → 泡沫 ping-pong
+├─ EuropaWaterUpdate.shader      位移帧插值 → 法线 → 单张泡沫图混合
 └─ SubnauticaWaterCommon.hlsl    统一雾积分（后处理与海面共用）
 
 Assets/GameMain/Resources/SubnauticaZero/Terrain/
@@ -543,21 +543,23 @@ Assets/GameMain/Art/SubnauticaZero/PropulsionCannon/  推进/斥力冲击炮原�
 打开 `Assets/GameMain/Scenes/Sea.unity` 进入 Play。场景使用独立的海洋曝光与天空配置，不改动冰原和轨道场景。直接移动鼠标转向，按 `Esc` 释放光标，左键点击游戏画面恢复控制。
 
 - 在 `Sea` 场景的 `SeaIceFloes` 下移动、旋转或复制浮冰预设，使用等比缩放。Transform 是漂浮锚点，`Phase` 控制漂移相位。保存场景即可保留布局。
-- 七种浮冰与 `IceLand` 冰面直接共用 `M_Metallic_Ice_Lake_1`。修改材质会同时影响冰原、裂隙上层和浮冰。
-- 在 `SeaOcean` 上调 `Wind Heading`（0° 朝 +Z，90° 朝 +X）可改变涌浪、细纹和泡沫的行进方向。`Swell Strength` 调整长浪起伏，设为 0 仍保留原有短浪。观察浮冰迎风侧的泡沫与背风侧较平静的水面；逆光时可看到浪尖透光。
-- 在 Game 视图按 Q/E 下潜和上浮。相机按海平面高度切换水下雾效与光柱，不叠加镜头水线、水膜或水滴。
+- 七种浮冰使用独立的 `EuropaIceFloe` 材质，`Snow Coverage` 和 `Snow Depth` 分别调节积雪覆盖和厚度。冰原与裂隙上层仍使用 `M_Metallic_Ice_Lake_1`，不再影响浮冰。起点前方两侧可近看积雪和冰缘，中间留有航道。
+- `SeaOcean` 的海浪按 5 秒一轮播放，浮冰跟随同一组波浪。`Foam Rate` 和 `Foam Decay` 控制白沫产生和消散的速度。靠近浮冰可观察冰缘泡沫和倒影。
+- 在 Game 视图按 Q/E 下潜和上浮。仰视时，透过波面可见的天空随下潜逐渐收窄，亮度约在 47 米达到峰值。不叠加额外的水下光柱、镜头水线、水膜或水滴。
 - `SeaRift` 是固定冰裂隙，浮冰分布在两壁之间。沿冰壁下潜至冰底以下可进入开阔海域。
 - 进入场景时从潜艇前窗望向西侧珊瑚礁。上浮可看浮冰和海面倒影；下潜几米仰视可看蓝绿色冰底和透光变化。在 88 米深处抬头可见折射亮窗。
 - 沿起点下潜至约 400 米，前方是原创玄武岩海沟。向 +Z 游到主拱下方，左右有阶地和洞口。相机和潜航器遇岩壁会滑移，潜航器用 PageDown 下潜、PageUp 上浮。
 - 在岩架边缘可见柱林、珊瑚和发光灯笼。低处有热泉、矿物颗粒和随水流扩散的烟柱。鱼群分布在浅水、中层以及海床上方。
-- 从起点下潜约 5 米，向左前方游至 `(-14, -6, -14)` 可近看海带林、珊瑚和海星。右前方 `(24, -10, 10)` 是第二片礁台。两者之间是潜艇和鳐鱼经过的深水通道。
-- 开场悬停几秒，可见 26 米长的座头鲸横穿西侧礁台。下潜到约 18 米，虎鲸会经过 `(9, -18, -30)` 附近。更大的鲸类在礁台外海巡游，94 米长的抹香鲸会经过 `(0, -152, -72)`。
-- 两条巨型灯笼鱼分别在 `(32, -111, -54)` 和 `(7, -291, -106)` 周围约 30 米半径内巡游。海沟东南侧 `(28, -400, -43)` 附近有发光菌岩群。
-- 层级中的 `SeaMarineLife` 包含两片礁台、浅水鱼群、开阔水域、水母和深水生物。独立预设在 `Assets/GameMain/Prefabs/World/Marine/`。鱼类的初始朝向即巡游起始方向，`EuropaReefSwimmer` 的 `Radius`、`Speed`、`Vertical Travel` 控制巡游半径、游速和起伏，`Drift` 让水母保持竖直。
+- 起点前方是连续陆架。左前方 `(-11,-5,-12)` 是紫色矮草与珊瑚浅滩，沿沙沟向北到 `(5,-18,15)` 是潮汐岩桥。向东到 `(40,-18,4)` 可进入带状海藻林。沿陆架前缘向下可以到达反悬岩壁下的深海沟。
+- 鲸类在起点南侧的外海巡游，不再从潜艇窗前排队经过。座头鲸巡游中心为 `(-92,-43,-134)`，抹香鲸在 `(-31,-152,-202)` 附近。
+- 两条巨型灯笼鱼分别在 `(32, -111, -96)` 和 `(7, -291, -106)` 周围约 30 米半径内巡游。海沟东南侧 `(28, -400, -43)` 附近有发光菌岩群。
+- `SeaMarineLife/Shelf Habitats` 按栖息地分组；独立预设在 `Assets/GameMain/Prefabs/World/Marine/`。用 **Tools → Europa → Rebuild Shelf Habitats** 根据地形重建布点和接触阴影。重建会替换该组内的手动调整；需保留的手工布置请放在组外。鱼类的初始朝向即巡游起始方向，`EuropaReefSwimmer` 的 `Radius`、`Speed`、`Vertical Travel` 控制巡游半径、游速和起伏，`Drift` 让水母保持竖直。
 - `Europa/Sea Flora` 材质的 `Surface` 区分鳞片鱼、光滑鱼皮、叶片、珊瑚和岩石。`Roughness` 越低，高光越集中。鱼类和叶片沿用 `Motion` 的尺寸和轴向，珊瑚及岩石分别用 `Reef micro slopes` 和 `Sediment and cavities` 补充细节。近处水雾较淡，远景保留水体颜色与纵深。
-- 从起点向右沿 +X 移动约 230 米，浅水从蓝色逐渐过渡到青色陆架。沿起点下潜，水体在 18–96 米过渡到中层，96–235 米过渡到深海。`SeaOcean` 上的 `biomeName`、`shelfBiome`、`twilightBiome`、`abyssBiome` 分别指定开阔浅海、陆架、中层、深海的水体预设。修改后重新启用组件。
-- 潜航器的 `NoseLight` 控制水下照明方向，`Dive Light Range` 控制光束范围。`SeaOcean` 的 `Caustic Strength` 控制鱼群、地形等水下表面的焦散：`WaterCausticsAtlas` 按 25 帧/秒循环混合 64 帧，沿阳光方向每 6 米平铺，6 至 70 米深度逐渐淡出。`Shaft Strength` 单独控制浮冰间的实时光柱。两项均可设为 0。光柱在 42 米后淡出，95 米以下和水面上不执行光柱渲染。
-- 水下折射使用屏幕内的物体信息，屏幕外由天空或水体散射补足。光柱未采样场景阴影图；水下基地裁剪与推进冲击炮玩法未接入。
+- 浅海的沙脊、碎砾、裸岩和附着藻随坡度与海床起伏过渡。海草和珊瑚倾向于生长在有附着层的区域。石块顶部可见积沙，叶尖比叶根更透光。
+- `Resources/Ocean/Growth` 的卷叶海带、球茎藻和琥珀藻组成林冠，底层混种多孔草和两种遗迹草。浅滩的 `Coral*`、`Plant*` 与 `GlowLettuce` 预制体使用 `Art/Environment/Marine/Vegetation` 下的独立 FBX。修改植被颜色、发光或随流摆幅时，编辑该目录内对应的材质。
+- 沿 +X 向东约 45 米可进入海带林，`SeaOcean` 的 `kelpBiome` 指定这片水域的预设（默认 `kelpForest`）。向东离开海带林后，约 230 米处是青色陆架。沿起点下潜，水体在 18–96 米过渡到中层，96–235 米过渡到深海。`biomeName`、`shelfBiome`、`twilightBiome`、`abyssBiome` 分别指定开阔浅海、陆架、中层、深海的水体预设。修改后重新启用组件。
+- 潜航器的 `NoseLight` 控制水下照明方向，`Dive Light Range` 控制光束范围。`SeaOcean` 的 `Caustic Strength` 控制鱼群、地形和艇身的水下焦散。焦散按 25 帧/秒循环混合 64 帧，沿折射的阳光方向每 2 米平铺，6 至 70 米深度逐渐淡出。
+- 水下仰视时，透光窗口由 `Refraction Index` 决定，窗口外显示水体散射而非海底或潜艇的镜像。浮冰倒影只在拍摄倒影的水上相机中显示。水下基地裁剪与推进冲击炮玩法未接入。
 
 
 ## 10. 载具水下气泡/水流拖尾（Vehicle WaterTrail）

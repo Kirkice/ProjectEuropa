@@ -23,10 +23,7 @@ public sealed class EuropaOcean : MonoBehaviour
     [SerializeField] string shelfBiome = "glacialBay";
     [SerializeField] string twilightBiome = "thermalSpiresDeep";
     [SerializeField] string abyssBiome = "WorldEdge";
-
-    [Header("Surface wind")]
-    [SerializeField, Range(-180f, 180f)] float windHeading = 32f;
-    [SerializeField, Range(0f, 2f)] float swellStrength = 1f;
+    [SerializeField] string kelpBiome = "kelpForest";
 
     [Header("Wave atlas")]
     [SerializeField] float sequenceLength = 5f;
@@ -37,27 +34,26 @@ public sealed class EuropaOcean : MonoBehaviour
     [Header("Surface (serialized values from mb_813)")]
     [SerializeField] Color reflectionColor = new Color(0.7069f, 0.9559f, 1f, 1f);
     [SerializeField] Color refractionColor = Color.white;
-    [SerializeField] Color backLightTint = new Color(0.14f, 0.82f, 0.92f, 1f);
+    [SerializeField] Color backLightTint = new Color(0.11418679f, 1f, 0.05882353f, 1f);
     [SerializeField] Color subSurfaceFoamColor = new Color(0.1f, 0.2f, 0.1f, 1f);
     [SerializeField] float refractionIndex = 1.33f;
     [SerializeField] float sunReflectionGloss = 400f;
-    [SerializeField] float sunReflectionAmount = 0.05f;
+    [SerializeField] float sunReflectionAmount = 1f;
     [SerializeField] float waveHeightThicknessScale = 0.16f;
-    [SerializeField, Min(0f)] float foamRate = 3.6f;
-    [SerializeField, Min(0f)] float foamDecay = 1.65f;
+    [SerializeField, Min(0f)] float foamRate = 9f;
+    [SerializeField, Min(0f)] float foamDecay = 5f;
     [SerializeField] float foamScale = 6f;
     [SerializeField] float foamAmountMultiplier = 5f;
     [SerializeField] float subSurfaceFoamScale = 30f;
 
     [Header("Water illumination")]
     [SerializeField] float waterTransmission = 0.7f;
-    [SerializeField, Range(-0.8f, 0.8f)] float scatteringPhase = 0.24f;
+    [SerializeField, Range(-0.8f, 0.8f)] float scatteringPhase = -0.3f;
     [SerializeField] float sunAttenuation = 0.25f;
-    [SerializeField] float sunIntensity = 30f;
+    [SerializeField] float sunIntensity = 100f;
     [SerializeField] Color sunColor = new Color(0.78f, 0.9f, 1f, 1f);
     [SerializeField] float ambientIntensity = 1.5f;
     [SerializeField] Color ambientColor = new Color(0.08f, 0.12f, 0.18f, 1f);
-    [SerializeField, Range(0f, 2f)] float shaftStrength = 0.35f;
     [SerializeField, Range(0f, 2f)] float causticStrength = 1f;
 
     const int MapSize = 512;
@@ -65,8 +61,7 @@ public sealed class EuropaOcean : MonoBehaviour
 
     RenderTexture displacementRT;
     RenderTexture normalsRT;
-    RenderTexture[] foamRT;
-    int foamIndex;
+    RenderTexture foamRT;
     Material oceanMaterial;
     Material updateMaterial;
     MeshFilter meshFilter;
@@ -76,7 +71,7 @@ public sealed class EuropaOcean : MonoBehaviour
     Texture2D displacementAtlas;
     Texture2D foamTexture;
     Texture2D foamMaskTexture;
-    RenderTexture shaftFlux;
+    Texture2D causticsAtlas, sediment, crust, contacts;
     EuropaMarineSnow snow;
     EuropaSeaTerrain terrain;
     EuropaTreeSpires treeSpires;
@@ -117,12 +112,30 @@ public sealed class EuropaOcean : MonoBehaviour
     void OnEnable()
     {
         Initialize();
+#if UNITY_EDITOR
+        RenderPipelineManager.beginCameraRendering += DrawSceneSeabed;
+#endif
     }
 
     void OnDisable()
     {
+#if UNITY_EDITOR
+        RenderPipelineManager.beginCameraRendering -= DrawSceneSeabed;
+#endif
         Release();
     }
+
+#if UNITY_EDITOR
+    // Scene navigation repaints independently of ExecuteAlways.LateUpdate.
+    // Cull against each view without moving the wave grid or updating reflections.
+    void DrawSceneSeabed(ScriptableRenderContext context, Camera cam)
+    {
+        if (!initialized || cam.cameraType != CameraType.SceneView || cam == targetCamera)
+            return;
+        if (UnityEditor.SceneManagement.StageUtility.IsGameObjectRenderedByCamera(gameObject, cam))
+            DrawSeabed(cam);
+    }
+#endif
 
     void Initialize()
     {
@@ -132,7 +145,10 @@ public sealed class EuropaOcean : MonoBehaviour
         displacementAtlas = Resources.Load<Texture2D>("SubnauticaZero/Water/WaterDisplacementAtlas");
         foamTexture = Resources.Load<Texture2D>("SubnauticaZero/Water/WaterFoam");
         foamMaskTexture = Resources.Load<Texture2D>("SubnauticaZero/Water/FoamBubbles");
-        var causticsAtlas = Resources.Load<Texture2D>("SubnauticaZero/Water/WaterCausticsAtlas");
+        causticsAtlas = Resources.Load<Texture2D>("SubnauticaZero/Water/WaterCausticsAtlas");
+        sediment = Resources.Load<Texture2D>("SubnauticaZero/Terrain/ShelfSediment");
+        crust = Resources.Load<Texture2D>("SubnauticaZero/Terrain/ShelfCrust");
+        contacts = Resources.Load<Texture2D>("SubnauticaZero/Terrain/ShelfContact");
         var biomesAsset = Resources.Load<TextAsset>("SubnauticaZero/Water/WaterBiomes");
 
         Material oceanSource = Resources.Load<Material>("SubnauticaZero/Water/OceanSurface");
@@ -153,13 +169,9 @@ public sealed class EuropaOcean : MonoBehaviour
         shoals = new EuropaShoals(terrain, treeSpires);
 
         displacementRT = CreateMap("WaterDisplacement", RenderTextureFormat.ARGBFloat, false);
-        normalsRT = CreateMap("WaterNormals", RenderTextureFormat.RGHalf, true);
-        foamRT = new RenderTexture[2];
-        foamRT[0] = CreateMap("FoamAmount0", RenderTextureFormat.RHalf, false);
-        foamRT[1] = CreateMap("FoamAmount1", RenderTextureFormat.RHalf, false);
-        Clear(foamRT[0]);
-        Clear(foamRT[1]);
-        foamIndex = 0;
+        normalsRT = CreateMap("WaterNormals", RenderTextureFormat.RGFloat, true);
+        foamRT = CreateMap("FoamAmount", RenderTextureFormat.RHalf, false);
+        Clear(foamRT);
         iceFloes = new EuropaIceFloes(gameObject.scene, waterLevel);
         iceFloes.SetRift(riftSurface);
 
@@ -178,10 +190,10 @@ public sealed class EuropaOcean : MonoBehaviour
 
         initialized = true;
         ApplyMaterialProperties();
-        shaftFlux = CreateMap("Shaft light distribution", RenderTextureFormat.RHalf, true);
-        updateMaterial.SetTexture("_WaveNormals", normalsRT);
-        Shader.SetGlobalTexture("_OceanShaftFlux", shaftFlux);
         Shader.SetGlobalTexture("_OceanCaustics", causticsAtlas);
+        Shader.SetGlobalTexture("_ShelfSediment", sediment);
+        Shader.SetGlobalTexture("_ShelfCrust", crust);
+        Shader.SetGlobalTexture("_ShelfContact", contacts);
         time = 0f;
     }
 
@@ -212,12 +224,10 @@ public sealed class EuropaOcean : MonoBehaviour
 
     bool SetWaterColumn(BiomeEntry[] biomes)
     {
-        string[] names = { biomeName, shelfBiome, twilightBiome, abyssBiome };
-        var extinction = new Vector4[4];
-        var scattering = new Vector4[4];
-        var emission = new Vector4[4];
-        // Scale the catalogue to an open ocean rather than short-range cave visibility.
-        float[] densities = { 0.52f, 0.45f, 0.22f, 0.50f };
+        string[] names = { biomeName, shelfBiome, twilightBiome, abyssBiome, kelpBiome };
+        var extinction = new Vector4[names.Length];
+        var scattering = new Vector4[names.Length];
+        var emission = new Vector4[names.Length];
         for (int i = 0; i < names.Length; ++i)
         {
             var b = Array.Find(biomes, entry => string.Equals(entry.name, names[i], StringComparison.OrdinalIgnoreCase));
@@ -226,18 +236,18 @@ public sealed class EuropaOcean : MonoBehaviour
                 Debug.LogError($"[EuropaOcean] Unknown water biome '{names[i]}'.", this);
                 return false;
             }
-            float density = b.murkiness * densities[i] * 0.01f;
+            float density = b.murkiness * 0.01f;
             Vector3 absorb = new Vector3(b.absorption.x, b.absorption.y, b.absorption.z);
             Vector3 e = (absorb + Vector3.one * b.scattering) * density;
             extinction[i] = new Vector4(e.x, e.y, e.z, b.startDistance);
             Color s = b.scatteringColor.linear * (b.scattering * density);
             scattering[i] = new Vector4(s.r, s.g, s.b, b.sunlightScale * waterTransmission);
-            Color glow = b.emissive.linear * (0.01f * b.emissiveScale * densities[i]);
+            Color glow = b.emissive.linear * (0.01f * b.emissiveScale);
             emission[i] = new Vector4(glow.r, glow.g, glow.b, b.ambientScale);
         }
-        Shader.SetGlobalVectorArray("_OceanExtinction", extinction);
-        Shader.SetGlobalVectorArray("_OceanScattering", scattering);
-        Shader.SetGlobalVectorArray("_OceanEmission", emission);
+        Shader.SetGlobalVectorArray("_OceanBiomeExtinction", extinction);
+        Shader.SetGlobalVectorArray("_OceanBiomeScattering", scattering);
+        Shader.SetGlobalVectorArray("_OceanBiomeEmission", emission);
         return true;
     }
 
@@ -248,29 +258,19 @@ public sealed class EuropaOcean : MonoBehaviour
         oceanMaterial.SetTexture("_FoamTexture", foamTexture);
         oceanMaterial.SetTexture("_FoamMaskTexture", foamMaskTexture);
         oceanMaterial.SetTexture("_WaterDisplacementMap", displacementRT);
-        oceanMaterial.SetFloat("_WaterIOR", refractionIndex);
-        oceanMaterial.SetTexture("_FoamAmountTexture", foamRT != null ? foamRT[foamIndex] : null);
-        oceanMaterial.SetFloat("_WaterPatchLength", patchLength);
+        oceanMaterial.SetTexture("_FoamAmountTexture", foamRT);
         oceanMaterial.SetFloat("_TexelLength2", patchLength / MapSize * 2f);
         oceanMaterial.SetFloat("_Refraction0", Mathf.Pow((1f - refractionIndex) / (1f + refractionIndex), 2f));
         oceanMaterial.SetColor("_ReflectionColor", reflectionColor);
         oceanMaterial.SetColor("_RefractionColor", refractionColor);
-        oceanMaterial.SetColor("_BackLightTint", backLightTint);
-        oceanMaterial.SetColor("_SubSurfaceFoamColor", subSurfaceFoamColor);
+        oceanMaterial.SetColor("_BackLightTint", backLightTint * waterTransmission);
+        oceanMaterial.SetColor("_SubSurfaceFoamColor", subSurfaceFoamColor * subSurfaceFoamColor.a);
         oceanMaterial.SetFloat("_SunReflectionGloss", sunReflectionGloss);
         oceanMaterial.SetFloat("_SunReflectionAmount", sunReflectionAmount);
         oceanMaterial.SetFloat("_WaveHeightThicknessScale", waveHeightThicknessScale);
         oceanMaterial.SetFloat("_FoamScale", foamScale);
         oceanMaterial.SetFloat("_FoamAmountMultiplier", foamAmountMultiplier);
         oceanMaterial.SetFloat("_SubSurfaceFoamScale", subSurfaceFoamScale);
-    }
-
-    Vector4 PushWind(float t)
-    {
-        float heading = windHeading * Mathf.Deg2Rad;
-        var wind = new Vector4(Mathf.Sin(heading), Mathf.Cos(heading), t, swellStrength);
-        Shader.SetGlobalVector("_OceanWind", wind);
-        return wind;
     }
 
     void UpdateTextures(float t, float dt)
@@ -295,33 +295,21 @@ public sealed class EuropaOcean : MonoBehaviour
         updateMaterial.SetFloat("_Frac", frac);
         updateMaterial.SetFloat("_WaterPatchLength", patchLength);
         updateMaterial.SetFloat("_DisplacementTexel", 1f / MapSize);
-        // Surface drift of 32 cm/s in atlas coordinates.
-        updateMaterial.SetVector("_FoamDrift", PushWind(t) * (dt * 32f / Mathf.Max(1f, patchLength)));
-        float decay = Mathf.Exp(-dt * foamDecay);
-        updateMaterial.SetFloat("_FoamDecay", decay);
-        updateMaterial.SetFloat("_FoamRate", foamRate * (foamDecay > 0f ? (1f - decay) / foamDecay : dt));
+        updateMaterial.SetFloat("_FoamDecay", Mathf.Max(1f - dt * foamDecay, 0f));
+        updateMaterial.SetFloat("_FoamRate", foamRate * (dt * 120f));
 
-        updateMaterial.SetTexture("_FoamPrev", foamRT[foamIndex]);
         updateWaves.Clear();
         CoreUtils.DrawFullScreen(updateWaves, updateMaterial, displacementRT, null, 0);
         CoreUtils.DrawFullScreen(updateWaves, updateMaterial, normalsRT, null, 1);
-        CoreUtils.DrawFullScreen(updateWaves, updateMaterial, foamRT[1 - foamIndex], null, 2);
-        // The refracted light grid is only used for volumetric shafts.
-        if (shaftStrength > 0f)
-        {
-            updateWaves.SetRenderTarget(shaftFlux);
-            updateWaves.ClearRenderTarget(false, true, Color.clear);
-            updateWaves.DrawProcedural(Matrix4x4.identity, updateMaterial, 3, MeshTopology.Triangles, 192 * 192 * 6);
-        }
+        if (dt > 0f)
+            CoreUtils.DrawFullScreen(updateWaves, updateMaterial, foamRT, null, 2);
         Graphics.ExecuteCommandBuffer(updateWaves);
-        foamIndex = 1 - foamIndex;
-        oceanMaterial.SetTexture("_FoamAmountTexture", foamRT[foamIndex]);
     }
 
     void PushFogGlobals()
     {
         Shader.SetGlobalFloat("_OceanWaterLevel", waterLevel);
-        Shader.SetGlobalFloat("_OceanShaftStrength", shaftStrength);
+        Shader.SetGlobalFloat("_OceanTime", time);
         float frame = time * 25f;
         int index = Mathf.FloorToInt(frame);
         int a = index & 63;
@@ -329,12 +317,12 @@ public sealed class EuropaOcean : MonoBehaviour
         Shader.SetGlobalVector("_OceanCausticTiles", new Vector4(a % 8, a / 8, b % 8, b / 8));
         Shader.SetGlobalFloat("_OceanCausticBlend", frame - index);
         Shader.SetGlobalVector("_OceanOptics", new Vector4(100f / Mathf.Max(1f, patchLength),
-            1f / Mathf.Max(1f, refractionIndex), causticStrength, MapSize));
+            1f / Mathf.Max(1f, refractionIndex), causticStrength, sunIntensity * waterTransmission));
 
         Light sun = RenderSettings.sun;
         Vector3 sunDir = sun ? -sun.transform.forward : new Vector3(0.32f, 0.43f, 0.85f).normalized;
         Shader.SetGlobalVector("_OceanFogSunParams", new Vector4(sunDir.x, sunDir.y, sunDir.z, scatteringPhase));
-        Color direct = sunColor.linear * sunIntensity;
+        Color direct = sunColor.linear;
         Shader.SetGlobalVector("_OceanFogLightColor", new Vector4(direct.r, direct.g, direct.b, sunAttenuation));
         Shader.SetGlobalVector("_OceanFogAmbientColor", ambientColor.linear * ambientIntensity);
         if (diveLight && diveLight.gameObject.activeInHierarchy && diveLight.position.y < waterLevel)
@@ -350,11 +338,12 @@ public sealed class EuropaOcean : MonoBehaviour
     void LateUpdate()
     {
         if (!initialized) return;
-        PushFogGlobals();
         // In edit mode ExecuteAlways ticks when the scene changes, including
         // sun edits. Defer the first draw until shader imports have finished.
         float dt = Application.isPlaying ? Mathf.Min(Time.deltaTime, 0.1f) * timeScale : 0f;
         time += dt;
+        PushFogGlobals();
+        terrain.UpdateSunlight(gameObject.scene);
         UpdateTextures(time, dt);
         Camera cam = targetCamera ? targetCamera : Camera.main;
         if (!cam) return;
@@ -362,11 +351,16 @@ public sealed class EuropaOcean : MonoBehaviour
         Vector3 centre = followCamera ? cam.transform.position : Vector3.zero;
         transform.position = new Vector3(Mathf.Round(centre.x / snap) * snap, waterLevel,
                                          Mathf.Round(centre.z / snap) * snap);
-        terrain?.Draw(cam);
-        treeSpires.Draw(cam, time);
+        DrawSeabed(cam);
         shoals.Draw(cam, time);
         iceFloes.Draw(cam, time, displacementRT, patchLength);
         snow?.Draw(cam, waterLevel, time);
+    }
+
+    void DrawSeabed(Camera cam)
+    {
+        terrain.Draw(cam);
+        treeSpires.Draw(cam, time);
     }
 
     void Release()
@@ -392,18 +386,10 @@ public sealed class EuropaOcean : MonoBehaviour
         if (displacementRT) { displacementRT.Release(); DestroyImmediate(displacementRT); displacementRT = null; }
         if (normalsRT) { normalsRT.Release(); DestroyImmediate(normalsRT); normalsRT = null; }
         Shader.SetGlobalTexture("_OceanCaustics", null);
-        Shader.SetGlobalTexture("_OceanShaftFlux", null);
-        if (shaftFlux) { shaftFlux.Release(); DestroyImmediate(shaftFlux); shaftFlux = null; }
-        if (foamRT != null)
-        {
-            for (int i = 0; i < foamRT.Length; i++)
-            {
-                if (!foamRT[i]) continue;
-                foamRT[i].Release();
-                DestroyImmediate(foamRT[i]);
-            }
-            foamRT = null;
-        }
+        Shader.SetGlobalTexture("_ShelfSediment", null);
+        Shader.SetGlobalTexture("_ShelfCrust", null);
+        Shader.SetGlobalTexture("_ShelfContact", null);
+        if (foamRT) { foamRT.Release(); DestroyImmediate(foamRT); foamRT = null; }
         if (oceanMaterial) { DestroyImmediate(oceanMaterial); oceanMaterial = null; }
         if (updateMaterial) { DestroyImmediate(updateMaterial); updateMaterial = null; }
     }

@@ -133,7 +133,7 @@ public sealed class EuropaTreeSpires : IDisposable
     {
         // Fissures run diagonally across the lower benches. Reserve them before growing
         // the canopy; the cooler outer margin is colonised by smaller organisms.
-        Vector2[] fissures = { new(13, -5), new(-24, 33), new(61, -67), new(-92, 85), new(116, 135) };
+        Vector2[] fissures = { new(13, -5), new(-24, 33), new(61, -67), new(-92, -41) };
         foreach (var site in fissures)
         {
             for (int i = 0; i < 25; ++i)
@@ -145,17 +145,16 @@ public sealed class EuropaTreeSpires : IDisposable
 
         string[] pillars = { "tree_b", "spire_cluster_a", "spire_cluster_b", "spire_single_b", "spire_single_c", "spire_single_d", "spire_single_e" };
         var nurseries = new List<Vector2>();
-        // A pair of flanking groves plus exposed outcrops on the plateau. Edge relief,
-        // not arbitrary concentric radii, controls which sites carry large filter feeders.
-        Vector2[] groves = { new(-24,-9), new(32,9), new(-36,54), new(48,-55), new(-65,-78), new(43,96) };
-        for (int g = 0; g < 30; ++g)
+        // The vent valley and the plain to the south stay open between thickets.
+        Vector2[] groves = { new(-51,29), new(83,-67), new(-93,-95), new(155,-130), new(-177,14), new(-218,-165) };
+        for (int g = 0; g < groves.Length; ++g)
         {
-            Vector2 site = g < groves.Length ? groves[g] : new Vector2(Range(-245,245),Range(-235,245));
+            Vector2 site = groves[g];
             for (int j = 0; j < 14; ++j)
             {
                 Vector2 p = site + Offset(0, 6 + j);
                 if (Mathf.Abs(p.x) < 16 && p.y > -45 && p.y < 60) continue;
-                string species = g < groves.Length ? pillars[g % 3] : pillars[rng.Next(1, pillars.Length)];
+                string species = pillars[g % 3];
                 if (!Place(species, Habitat.Spire, p, Range(1.1f, 1.85f))) continue;
                 nurseries.Add(p);
                 for (int s = 0; s < 5; ++s)
@@ -169,26 +168,27 @@ public sealed class EuropaTreeSpires : IDisposable
         }
 
         // Talus below steep walls. Rocks are deliberately smaller than the columns.
-        for (int i = 0; i < 220; ++i)
+        for (int i = 0; i < 112; ++i)
         {
-            Vector2 p = i < 100 ? Offset(10, 92) : Offset(72, 281);
+            Vector2 p = i < 48 ? Offset(10, 92) : Offset(72, 281);
+            if (p.y > 57) continue;
             if (Place(i % 2 == 0 ? "eroded_rock_b" : "eroded_rock_c", Habitat.Rock, p, Range(0.12f,0.53f)))
                 nurseries.Add(p);
         }
-        foreach (var p in fissures) nurseries.Add(p);
-        nurseries.AddRange(new Vector2[] { new(-12,-20), new(11,-19), new(-16,8), new(8,28), new(0,52) });
+        foreach (var outlet in outlets) nurseries.Add(new Vector2(outlet.x, outlet.z));
         string[] undergrowth = { "bio_funnel_crawler_a", "bio_funnel_crawler_b", "bio_tentacle_crawler", "coral_a" };
         foreach (var parent in nurseries)
         {
-            int size = parent.sqrMagnitude < 8100 ? 16 : 5;
+            int size = parent.sqrMagnitude < 8100 ? 9 : 4;
+            string dominant = undergrowth[rng.Next(undergrowth.Length)];
             for (int s = 0; s < size; ++s)
             {
                 Vector2 p = parent + Offset(2, 12);
-                if (!terrain.TrySurface(p.x, p.y, out Vector3 hit, out Vector3 normal)) continue;
+                if (!terrain.TryDeepBed(p.x, p.y, out Vector3 hit, out Vector3 normal)) continue;
                 bool wall = normal.y < 0.77f;
                 float nutrient = Mathf.PerlinNoise(7 + p.x * 0.059f, 21 + p.y * 0.059f);
                 if (nutrient < 0.34f || terrain.WaterLevel - hit.y < 135f) continue;
-                string species = wall ? (s % 2 == 0 ? "cliff_lantern_a" : "cliff_lantern_b") : undergrowth[rng.Next(4)];
+                string species = wall ? (s % 2 == 0 ? "cliff_lantern_a" : "cliff_lantern_b") : dominant;
                 Place(species, wall ? Habitat.Lantern : Habitat.Polyp, p, Range(0.5f,1.45f) * (0.52f + nutrient), hit, normal);
             }
         }
@@ -196,7 +196,7 @@ public sealed class EuropaTreeSpires : IDisposable
 
     bool Place(string name, Habitat kind, Vector2 p, float scale)
     {
-        return terrain.TrySurface(p.x,p.y,out var hit,out var n) && Place(name,kind,p,scale,hit,n);
+        return terrain.TryDeepBed(p.x,p.y,out var hit,out var n) && Place(name,kind,p,scale,hit,n);
     }
 
     bool Place(string name, Habitat kind, Vector2 p, float scale, Vector3 hit, Vector3 n)
@@ -228,7 +228,7 @@ public sealed class EuropaTreeSpires : IDisposable
         for (int k = 0; k < 4; ++k)
         {
             Vector3 offset = rotation * (k < 2 ? Vector3.right : Vector3.forward) * ((k & 1) == 0 ? baseRadius : -baseRadius);
-            if (!terrain.TrySurface(p.x + offset.x,p.y + offset.z,out var ground,out _)) return false;
+            if (!terrain.TryDeepBed(p.x + offset.x,p.y + offset.z,out var ground,out _)) return false;
             if (Mathf.Abs(ground.y - hit.y - offset.y) > 0.3f + height * burial) return false;
         }
         occupied.Add(bounds);

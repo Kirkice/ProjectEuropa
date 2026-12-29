@@ -27,6 +27,7 @@ Shader "Europa/Sea Flora"
         #include "Packages/com.unity.render-pipelines.core/ShaderLibrary/Common.hlsl"
         #include "Packages/com.unity.render-pipelines.high-definition/Runtime/ShaderLibrary/ShaderVariables.hlsl"
         #include "SubnauticaWaterCommon.hlsl"
+        #include "EuropaShelfSurface.hlsl"
         CBUFFER_START(UnityPerMaterial)
             float4 _MainTex_ST, _Color, _EmissionColor;
             float _NormalStrength, _AlbedoBoost, _Roughness, _Cutoff;
@@ -68,7 +69,7 @@ Shader "Europa/Sea Flora"
                 _Motion.z == 2 ? float3(1,0,0) : float3(0,0,1), false));
             float massive = _Motion.z == 1 ? 0 : smoothstep(2.0, 8.0, lengthWS);
             float cadence = lerp(_Motion.y, min(_Motion.y, 5.0 * rsqrt(max(1.0, lengthWS))), massive);
-            float clock = _OceanWind.z * cadence + dot(anchor, float3(0.22, 1.65, 0.14)) * (1.0 - massive);
+            float clock = _OceanTime * cadence + dot(anchor, float3(0.22, 1.65, 0.14)) * (1.0 - massive);
             if (_Motion.z == 1)
             {
                 float height = saturate((p.y - _Motion.w) / span);
@@ -137,14 +138,26 @@ Shader "Europa/Sea Flora"
                 float3 emission = SAMPLE_TEXTURE2D(_EmissionMap, sampler_EmissionMap, i.uv).rgb * _EmissionColor.rgb;
                 float3 p = GetAbsolutePositionWS(i.positionRWS);
                 if (_Habitat == 0)
-                    return float4(OceanShadeSurface(albedo, emission, p, n, _Roughness, 1), 1);
+                {
+                    // Deep colonies: shade cavities, keep the actual light organs bright.
+                    float relief = saturate(dot(sampleColor.rgb, float3(.21,.72,.07)) * 3.1);
+                    float pores = SAMPLE_TEXTURE2D(_ShelfCrust, s_trilinear_repeat_sampler, (p.xz + p.y * float2(.65,-.36)) * .35).b;
+                    return float4(OceanShadeSurface(albedo * (.74 + .48 * pores), emission, p, n,
+                        saturate(_Roughness + .24 * (.5 - pores)), .63 + .37 * relief), 1);
+                }
 
                 float rough = _Roughness, ao = 1, transmission = 0, sheen = 0;
                 if (_Habitat <= 2)
                 {
                     // Rest space keeps scales attached through the tail stroke.
                     float3 body = i.rest / max(abs(_Motion.x), 0.001);
-                    sheen = 0.36;
+                    // Keep the back darker than the belly. Use pigment, not a
+                    // uniform clear coat, to separate matte skin and silver flanks.
+                    float flank = saturate(1 - abs(n.y));
+                    float pigment = saturate(dot(sampleColor.rgb, float3(.22,.68,.10)) * 2.1);
+                    albedo *= lerp(.76, 1.05, pigment) * (1 - .17 * saturate(n.y));
+                    sheen = .12 + .27 * flank * pigment;
+                    rough = clamp(rough + .13 - .18 * flank * pigment, .23, .72);
                     if (_Habitat == 1)
                     {
                         float2 grid = body.zy * float2(46, 58);
@@ -162,26 +175,50 @@ Shader "Europa/Sea Flora"
                 else if (_Habitat == 3)
                 {
                     float tip = saturate((i.rest.y - _Motion.w) / _Motion.x);
-                    albedo *= lerp(float3(0.43,0.65,0.52), float3(1.28,1.15,0.83), tip);
-                    transmission = 0.45 + 0.46 * tip;
-                    ao = lerp(0.53, 1.0, smoothstep(0, 0.43, tip));
-                    sheen = 0.12;
+                    // Fibres run with the leaf, so they follow the bend rather than
+                    // sliding in world space. Older blades darken towards the holdfast.
+                    float4 fibre = SAMPLE_TEXTURE2D(_ShelfCrust, s_trilinear_repeat_sampler, i.uv * float2(2.8,.27));
+                    float age = saturate(.45 + .32 * sin(p.x * .47 + p.z * .26) + .48 * (fibre.a - .5));
+                    float3 base = float3(.28,.48,.39);
+                    float3 leaf = lerp(float3(.78,1.18,.97), float3(1.64,1.16,.57), age);
+                    albedo *= lerp(base, leaf, smoothstep(.04,.79,tip)) * (.73 + fibre.a * .58);
+                    n = SafeNormalize(n + t * (.41 * (fibre.r - .5)) + b * (.13 * (fibre.g - .5)));
+                    float thin = smoothstep(.17,.86,tip);
+                    rough = .63 - .23 * thin + .21 * (.5 - fibre.b);
+                    transmission = .25 + .85 * thin;
+                    ao = lerp(.28,1,smoothstep(.04,.42,tip)) * ShelfContact(p);
+                    sheen = .07 + .09 * thin;
                 }
                 else
                 {
-                    // A second, metre-scale projection complements the baked
-                    // tangent normals even on models with very small atlas UVs.
                     bool stone = _Habitat == 5;
-                    float2 uv = p.xz + p.y * float2(0.61,-0.79);
-                    float2 slope = SAMPLE_TEXTURE2D(_Relief, s_trilinear_repeat_sampler, uv * (stone ? 0.82 : 3.8)).ag * 2 - 1;
-                    float4 sand = SAMPLE_TEXTURE2D(_Sediment, s_trilinear_repeat_sampler, uv * 0.65);
-                    float fill = stone ? smoothstep(0.54, 0.96, n.y + 0.6 * (sand.a - 0.5)) : 0;
-                    albedo = lerp(albedo, sand.rgb * _AlbedoBoost, 0.44 * fill);
-                    float3 gradient = float3(slope.x, dot(slope, float2(0.61,-0.79)), slope.y);
-                    n = SafeNormalize(n + (gradient - n * dot(n,gradient)) * (stone ? 0.62 : 0.28));
-                    ao = lerp(0.72, 1.0, smoothstep(0.04, 0.59, sand.a));
-                    rough = clamp(rough + 0.15 * fill + 0.18 * (0.5 - sand.a), 0.2, 0.96);
-                    transmission = stone ? 0 : 0.25;
+                    float2 uv = p.xz + p.y * float2(.54,-.84);
+                    float4 crust = SAMPLE_TEXTURE2D(_ShelfCrust, s_trilinear_repeat_sampler, uv * (stone ? .51 : 1.9));
+                    float2 micro = SAMPLE_TEXTURE2D(_Relief, s_trilinear_repeat_sampler, uv * (stone ? .82 : 3.8)).ag - .5;
+                    float4 silt = SAMPLE_TEXTURE2D(_Sediment, s_trilinear_repeat_sampler, p.xz / 8);
+                    float2 relief = micro * .52 + (crust.rg - .5) * (stone ? .83 : .49);
+                    if (stone)
+                    {
+                        float4 grain = SAMPLE_TEXTURE2D(_ShelfSediment, s_trilinear_repeat_sampler, p.xz * .25);
+                        float cap = smoothstep(.68,.97,n.y + .28 * (grain.b - crust.b));
+                        float moss = smoothstep(.46,.76,crust.b + .4 * (silt.a - .5) + n.y * .13);
+                        float luma = dot(albedo,float3(.24,.68,.08));
+                        float3 slate = lerp(luma * float3(.44,.55,.62), albedo, .17);
+                        float3 weathered = lerp(slate, ShelfFilm(crust,silt.a)*2.5, moss);
+                        albedo = lerp(weathered, ShelfSand(grain,silt.rgb)*2.5, cap);
+                        relief = lerp(relief, grain.rg - .5, cap);
+                        rough = .68 + .14 * cap - .21 * moss;
+                    }
+                    else
+                    {
+                        float tissue = smoothstep(.25,.75,crust.b + .24 * (silt.a - .5));
+                        albedo *= lerp(float3(.55,.63,.69), float3(1.14,1.02,.97), tissue);
+                        rough = clamp(.79 - .44 * tissue + .13 * (.5 - crust.a), .28, .86);
+                        transmission = .12 + .34 * tissue;
+                        emission *= lerp(.27,1,smoothstep(12,60,_OceanWaterLevel - p.y)) * (.45 + .89*tissue);
+                    }
+                    n = ShelfNormal(n, float3(relief.x,dot(relief,float2(.54,-.84)),relief.y));
+                    ao = ShelfContact(p) * lerp(.55,1,smoothstep(.06,.56,crust.b));
                 }
                 return float4(OceanShadeSurface(albedo, emission, p, n, rough, ao, 1, true, transmission, sheen), 1);
             }

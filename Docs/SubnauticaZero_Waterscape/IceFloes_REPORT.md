@@ -54,7 +54,12 @@ cluster_a 28 verts, cluster_b 37 verts, cluster_c 60 verts; singles use primitiv
 
 Binary format (`.bytes`, little-endian): `int32 vertexCount, int32 indexCount, float32 pos[3n],
 float32 normal[3n], float32 uv[2n], int32 indices[m], float32 boundsMin[3], float32 boundsMax[3]`.
-The prefabs reference native meshes with tangents and snow support in UV2.
+The table lists source meshes, not the denser in-game meshes. Use **Tools → Europa →
+Rebuild Ice Floe Meshes** to regenerate the seven native meshes from `SourceArt/IceFloes`.
+Singles have three rounds of smoothing and subdivision, clusters two. Near the camera
+this gives 18,304–61,184 triangles per single and 27,456–54,912 per cluster. Unity
+selects progressively lighter versions at a distance. UV seams share their positions,
+normals and snow support (UV2), while each texture island keeps its own tangents.
 Edit the prefab instances under `SeaIceFloes` in `Sea.unity` to change the layout.
 
 ## Material and textures
@@ -103,6 +108,6 @@ normal `textureType: 1` (Normal map).
 
 From the start `(0, 1.45, -30)`, approach the right-hand floe near `(8.5, -7)` in XZ.
 In Play mode, watch the ice drift, rise and tilt with the water. Rise above the cap to view
-the snow, or dive a few metres and look up through the ice. The 24 placements are anchors,
+the snow, or dive a few metres and look up through the ice. Scene placements are anchors,
 not fixed poses. Each has a vertical offset in metres relative to sea level, allowing the
 three single meshes and four cluster meshes to sit at different drafts.

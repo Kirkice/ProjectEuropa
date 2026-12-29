@@ -18,6 +18,6 @@ public sealed class EuropaHullCausticsPass : CustomPass
         if (optics.z <= 0f || bounds.min.y >= level || bounds.max.y <= level - 70f)
             return;
         // BeforePreRefraction: fog later reads the color pyramid, not the live color target.
-        ctx.cmd.DrawRenderer(hull, material, 0, 2);
+        ctx.cmd.DrawRenderer(hull, material, 0, 1);
     }
 }

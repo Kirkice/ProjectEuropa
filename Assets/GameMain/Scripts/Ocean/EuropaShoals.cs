@@ -19,7 +19,7 @@ internal sealed class EuropaShoals : IDisposable
         public int count;
     }
 
-    readonly List<School> schools = new List<School>(242);
+    readonly List<School> schools = new List<School>(96);
     readonly Plane[] frustum = new Plane[6];
     readonly MaterialPropertyBlock properties = new MaterialPropertyBlock();
     readonly Material material;
@@ -46,7 +46,9 @@ internal sealed class EuropaShoals : IDisposable
                     return;
                 floor = Mathf.Max(floor, p.y);
             }
-            float y = Mathf.Max(terrain.WaterLevel - depth, floor + 7f);
+            // A blocked deep-water route must not be lifted into the shallows.
+            float y = terrain.WaterLevel - depth;
+            if (floor + 6f > y) return;
             var lane = new Bounds(new Vector3(x, y, z), new Vector3(2f * Radius, 5f, 2f * Radius));
             y = reef.ClearAbove(lane);
             if (y > terrain.WaterLevel - 6f)
@@ -64,30 +66,19 @@ internal sealed class EuropaShoals : IDisposable
             });
         }
 
-        // Cross-currents on either side of the descent, then over the two ledges.
-        SchoolAt(-4.4f, -16.6f, 11.3f, 0.11f, 0f, 0.14f, 16);
-        SchoolAt(7f, -10f, 7.6f, -0.2f, Mathf.PI, 0.97f, 22);
-        SchoolAt(4.6f, -17f, 148.4f, -0.17f, 0f, 0.78f, 14);
-        SchoolAt(-7.5f, -13f, 152.3f, 0.25f, Mathf.PI, 0.04f, 21);
-        SchoolAt(-4.9f, -17.4f, 401.4f, -0.13f, 0f, 0.02f, 15);
-        SchoolAt(7.8f, -12f, 397.4f, 0.15f, Mathf.PI, 0.91f, 17);
-        SchoolAt(-22f, 4f, 420f, 0.9f, 1f, 0.9f, 23);
-        SchoolAt(27f, 5f, 420f, -0.75f, 4f, 0.28f, 20);
-
-        // Smaller migrating groups along the water column and around the outer reef.
-        for (int i = 0; i < 10; ++i)
-        {
-            float angle = i * 2.4f;
-            SchoolAt(19f * Mathf.Cos(angle), -30f + 19f * Mathf.Sin(angle),
-                34f + i * 37f, angle, Unit() * 6.28f, Unit(), random.Next(9, 18));
-        }
+        // One species per current, with unoccupied water between feeding sites.
+        SchoolAt(-36, 13, 7, .2f, 0, .22f, 12);
+        SchoolAt(49, 27, 16, -.8f, 2, .87f, 14);
+        SchoolAt(11, -53, 68, .6f, 1, .11f, 11);
+        SchoolAt(-18, -75, 215, .3f, 4, .59f, 9);
+        SchoolAt(-7, -42, 397, .25f, 3, .06f, 14);
         for (int z = -560; z <= 560; z += 80)
         for (int x = -560; x <= 560; x += 80)
         {
-            if (x == 0 && z == 0) continue;
-            float depth = Unit() < 0.55f ? 470f : Mathf.Lerp(9f, 335f, Unit());
-            SchoolAt(x + 48f * (Unit() - 0.5f), z + 48f * (Unit() - 0.5f), depth,
-                Unit() * 6.28f, Unit() * 6.28f, Unit(), random.Next(10, 24));
+            if (x * x + z * z < 130 * 130 || Unit() > .43f) continue;
+            float depth = Unit() < .45f ? 354f : Mathf.Lerp(10f, 265f, Unit());
+            SchoolAt(x + 56f * (Unit() - .5f), z + 56f * (Unit() - .5f), depth,
+                Unit() * 6.28f, Unit() * 6.28f, Unit(), random.Next(8, 17));
         }
         fish = BuildFish();
     }

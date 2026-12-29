@@ -34,7 +34,7 @@ Shader "Europa/Medusa"
             {
                 Varyings o;
                 float3 anchor = GetAbsolutePositionWS(TransformObjectToWorld(float3(0,0,0)));
-                float phase = _OceanWind.z * 2.65 + dot(anchor.xz, float2(0.36,0.47));
+                float phase = _OceanTime * 2.65 + dot(anchor.xz, float2(0.36,0.47));
                 float tail = saturate(0.5 - p.y / _Height);
                 o.pulse = pow(saturate(0.5 + 0.5 * sin(phase)), 3);
                 p.xz *= 1.0 - 0.14 * o.pulse;

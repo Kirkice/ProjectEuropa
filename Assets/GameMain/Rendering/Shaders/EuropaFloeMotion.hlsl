@@ -24,9 +24,7 @@ float Noise(float2 p)
 float3 Wave(float2 xz)
 {
     float range = distance(xz, _FloeEye.xz);
-    float2 slope;
-    return OceanSwell(xz, range, slope)
-         + OceanChop(TEXTURE2D_ARGS(_FloeWaves, s_linear_repeat_sampler), xz * _FloeEye.w, range);
+    return OceanDisplacement(TEXTURE2D_ARGS(_FloeWaves, s_linear_repeat_sampler), xz * _FloeEye.w, range);
 }
 
 float WaterHeight(float2 xz)

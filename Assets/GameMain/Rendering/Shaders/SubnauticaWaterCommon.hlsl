@@ -3,19 +3,16 @@
 
 // All lighting here and in the Sea custom pass is in camera pre-exposed linear RGB.
 float _OceanWaterLevel;
-float4 _OceanWind; // downwind XZ, ocean clock in seconds, swell amplitude
+float _OceanTime;
 float4 _OceanFogSunParams;    // direction to sun, anisotropy
 float4 _OceanFogLightColor;   // direct light, absorption on the incoming path
 float3 _OceanFogAmbientColor;
-float _OceanShaftStrength;
 float4 _OceanLamp;            // world origin, range (zero when off)
 float4 _OceanLampAxis;        // world direction, cosine of outer angle
-float4 _OceanOptics; // inverse patch metres, inverse IOR, focus strength, map resolution
+float4 _OceanOptics; // inverse patch metres, inverse IOR, caustic strength, transmitted sunlight
 TEXTURE2D(_OceanCaustics);
 float4 _OceanCausticTiles;
 float _OceanCausticBlend;
-TEXTURE2D_X(_OceanShafts);
-float _OceanShaftsActive;
 
 float3 UnderwaterSun()
 {
@@ -29,19 +26,41 @@ float2 SunEntry(float3 p, float depth)
     return p.xz + sun.xz * (depth / max(0.1, sun.y));
 }
 
-// Both opaque receivers and the transparent underside of the ocean terminate
-// the same camera ray. Suppress light leaking across a foreground silhouette.
-float3 OceanShafts(float2 uv, float metres)
+// Orthographic projection along the refracted sun onto a plane 16 m down.
+// Both the cached casters and the receivers use absolute world coordinates.
+TEXTURE2D(_ShelfSunHeight);
+float2 ShelfSunUV(float3 p)
 {
-    if (_OceanShaftsActive == 0) return 0;
-    float4 beam = SAMPLE_TEXTURE2D_X_LOD(_OceanShafts, s_linear_clamp_sampler, uv * _RTHandleScale.xy, 0);
-    float buildup = lerp(0.16, 1.0, smoothstep(0.0, 16.0, metres));
-    return beam.rgb * buildup * saturate((metres + 0.05) / max(beam.a, 0.05));
+    return (SunEntry(p, _OceanWaterLevel - 16 - p.y) - float2(0,16)) / 144 + .5;
+}
+
+float ShelfSunVisibility(float3 p, float depth)
+{
+    if (depth <= 0 || depth >= 55) return 1;
+    float2 uv = ShelfSunUV(p);
+    float2 edge = abs(uv - .5);
+    float weight = (1 - smoothstep(.43, .49, max(edge.x,edge.y))) * (1 - smoothstep(40,55,depth));
+    if (weight <= 0) return 1;
+
+    // Compare before filtering so a canopy edge cannot interpolate down to
+    // the sand. The soft bias covers the texel footprint on sloping rock.
+    uint width, height;
+    _ShelfSunHeight.GetDimensions(width, height);
+    float2 pixel = uv * float2(width, height) - .5;
+    float2 f = frac(pixel);
+    int2 tap = int2(floor(pixel));
+    float4 top = float4(LOAD_TEXTURE2D(_ShelfSunHeight,tap).r,
+                        LOAD_TEXTURE2D(_ShelfSunHeight,tap+int2(1,0)).r,
+                        LOAD_TEXTURE2D(_ShelfSunHeight,tap+int2(0,1)).r,
+                        LOAD_TEXTURE2D(_ShelfSunHeight,tap+1).r);
+    float4 blocked = smoothstep(.065, .24, top - (64 - depth));
+    float2 row = lerp(blocked.xz, blocked.yw, f.x);
+    return 1 - .82 * weight * lerp(row.x, row.y, f.y);
 }
 
 // Camera-local ice field in absolute XZ. The mip chain widens the penumbra
 // with depth. Project along the refracted sun ray, not the camera ray.
-float4 _FloeField; // centre XZ, inverse width (0 when inactive), unused
+float4 _FloeField; // centre XZ, inverse width (0 when inactive), mirror available
 TEXTURE2D(_FloeHeights); // 32 + top, 32 - bottom, above-wave coverage, below-wave coverage
 
 float2 FloeUV(float2 p)
@@ -55,47 +74,15 @@ float FloeWeight(float2 uv)
     return 1.0 - smoothstep(0.39, 0.49, max(edge.x, edge.y));
 }
 
-// A cross-sea train at a different wavelength and drift rate breaks the
-// displacement atlas's spatial and five-second temporal repetition.
-float2 CrossSeaUV(float2 uv)
+float WaveFade(float range)
 {
-    float2 p = uv * 0.617 - _OceanWind.xy * (0.021 * _OceanWind.z);
-    return float2(0.8*p.x - 0.6*p.y, 0.6*p.x + 0.8*p.y);
+    return saturate((200.0 - range) / 192.0);
 }
 
-float2 CrossSeaToWorld(float2 v)
+// The atlas stores centimetres. The water and floating ice must sample the same wave.
+float3 OceanDisplacement(TEXTURE2D_PARAM(waves, waveSampler), float2 uv, float range)
 {
-    return float2(0.8*v.x + 0.6*v.y, -0.6*v.x + 0.8*v.y);
-}
-
-float3 OceanChop(TEXTURE2D_PARAM(waves, waveSampler), float2 uv, float range)
-{
-    float3 primary = SAMPLE_TEXTURE2D_LOD(waves, waveSampler, uv, 0).xyz;
-    float3 crossSea = SAMPLE_TEXTURE2D_LOD(waves, waveSampler, CrossSeaUV(uv), 0).xyz;
-    crossSea.xz = CrossSeaToWorld(crossSea.xz);
-    return (primary * 0.91 + crossSea * 0.42) * (0.01 * saturate((200 - range) / 192));
-}
-
-// Deep-water dispersion: omega = sqrt(g * k). Long waves travel independently
-// of the short, tiled displacement sequence. Evaluate the same pose on ice.
-float3 OceanSwell(float2 xz, float distanceXZ, out float2 slope)
-{
-    float2 wind = _OceanWind.xy;
-    float2 side = float2(wind.y, -wind.x);
-    float3 along = float3(1, 0.8660254, 0.9396926);
-    float3 across = float3(0, 0.5, -0.3420201);
-    float3 k = TWO_PI / float3(96, 43, 13);
-    float3 angle = (dot(xz,wind) * along + dot(xz,side) * across) * k
-                 - sqrt(9.81 * k) * _OceanWind.z + float3(0.4, 2.7, 1.3);
-    float3 s, c;
-    sincos(angle, s, c);
-    // Fade before the grid's horizon strip and before shorter bands undersample.
-    float3 amplitude = _OceanWind.w * float3(0.34, 0.17, 0.075)
-                     * (1 - smoothstep(float3(150,110,36), float3(230,205,105), distanceXZ));
-    c *= amplitude;
-    slope = -wind * dot(c * k, along) - side * dot(c * k, across);
-    float2 drift = 0.48 * (wind * dot(c, along) + side * dot(c, across));
-    return float3(drift.x, dot(s, amplitude), drift.y);
+    return SAMPLE_TEXTURE2D_LOD(waves, waveSampler, uv, 0).xyz * (0.01 * WaveFade(range));
 }
 
 float IceSunlight(float3 p)
@@ -111,25 +98,44 @@ float IceSunlight(float3 p)
     return 1 - shadow * weight * (0.93 - 0.93 * smoothstep(20.0, 55.0, depth));
 }
 
-// Surface, coastal shelf, twilight and abyss. Pack each optical coefficient with its scale.
-float4 _OceanExtinction[4];
-float4 _OceanScattering[4];
-float4 _OceanEmission[4];
+// Surface, coastal shelf, twilight, abyss and the local kelp basin.
+float4 _OceanBiomeExtinction[5];
+float4 _OceanBiomeScattering[5];
+float4 _OceanBiomeEmission[5];
+
+float SunlitLayer(float depth)
+{
+    return 1 - smoothstep(36, 78, depth);
+}
+
+// The eastern beds grow at X 28..62, Z -24..55. Blend through the clear
+// water beyond their edges, not at an arbitrary distance from the camera.
+float KelpBasin(float3 p)
+{
+    float2 fade = 1 - smoothstep(float2(17,40), float2(36,65), abs(p.xz - float2(45,16)));
+    return fade.x * fade.y * SunlitLayer(_OceanWaterLevel - p.y);
+}
+
+#include "EuropaMarineAir.hlsl"
 
 float3 OceanSky(float3 dir, float sunDisk = 1.0)
 {
     float h = saturate(dir.y);
     float facing = saturate(dot(dir, _OceanFogSunParams.xyz));
-    float3 sky = lerp(float3(0.39,0.55,0.77), float3(0.055,0.14,0.36), sqrt(h));
-    float3 sun = _OceanFogLightColor.rgb * 0.033;
+    // Ease the horizon into the blue dome. A bare sqrt has infinite slope at
+    // zero elevation, which draws a line across the low marine haze.
+    float elevation = h * h * rsqrt(.01 + .99 * h * h * h);
+    float3 sky = lerp(float3(0.39,0.55,0.77), float3(0.055,0.14,0.36), elevation);
+    float3 sun = _OceanFogLightColor.rgb;
     return sky + sun * (0.16 * pow(facing, 5.0) + 0.52 * pow(facing, 38.0)
                       + sunDisk * 2.0 * pow(facing, 1600.0));
 }
 
 float3 OceanAerial(float3 color, float3 dir, float metres)
 {
-    float3 horizon = OceanSky(normalize(float3(dir.x, 0.001, dir.z)));
-    return lerp(horizon, color, exp(-0.0058 * metres));
+    // A distant wall must converge to the sky behind it on this exact ray,
+    // including the solar halo. Flattening dir.y exposes the wall silhouette.
+    return lerp(OceanSky(dir), color, OceanAirTransmission(metres, dir.y * metres));
 }
 
 struct OceanMedium
@@ -149,33 +155,38 @@ OceanMedium OceanWaterAt(float3 p)
     float4 w = float4((1.0 - shelf) * (1.0 - twilight), shelf * (1.0 - twilight),
                       twilight * (1.0 - abyss), abyss);
     OceanMedium m;
-    m.extinction = _OceanExtinction[0]*w.x + _OceanExtinction[1]*w.y + _OceanExtinction[2]*w.z + _OceanExtinction[3]*w.w;
-    m.scattering = _OceanScattering[0]*w.x + _OceanScattering[1]*w.y + _OceanScattering[2]*w.z + _OceanScattering[3]*w.w;
-    m.emission = _OceanEmission[0]*w.x + _OceanEmission[1]*w.y + _OceanEmission[2]*w.z + _OceanEmission[3]*w.w;
-    // Open water has no self-lit haze at depth. Local lights are integrated separately.
-    m.emission.rgb *= 1.0 - smoothstep(12.0, 115.0, depth);
+    m.extinction = _OceanBiomeExtinction[0]*w.x + _OceanBiomeExtinction[1]*w.y + _OceanBiomeExtinction[2]*w.z + _OceanBiomeExtinction[3]*w.w;
+    m.scattering = _OceanBiomeScattering[0]*w.x + _OceanBiomeScattering[1]*w.y + _OceanBiomeScattering[2]*w.z + _OceanBiomeScattering[3]*w.w;
+    m.emission = _OceanBiomeEmission[0]*w.x + _OceanBiomeEmission[1]*w.y + _OceanBiomeEmission[2]*w.z + _OceanBiomeEmission[3]*w.w;
+    float kelp = KelpBasin(p);
+    m.extinction = lerp(m.extinction, _OceanBiomeExtinction[4], kelp);
+    m.scattering = lerp(m.scattering, _OceanBiomeScattering[4], kelp);
+    m.emission = lerp(m.emission, _OceanBiomeEmission[4], kelp);
     return m;
 }
 
 float3 OceanSunLoss(float3 extinction)
 {
-    return (extinction * _OceanFogLightColor.w + float3(0.024,0.010,0.0045)) / max(UnderwaterSun().y, 0.25);
+    return extinction * (_OceanFogLightColor.w / max(_OceanFogSunParams.y, 0.0001));
 }
 
 float3 OceanDaylight(float depth, float3 extinction)
 {
-    return exp(-max(0.0, depth) * OceanSunLoss(extinction));
+    // Refraction shortens the path to the sun inside the water. Keep the
+    // calibrated low-light profile below the photic layer.
+    float3 submergedLoss = extinction * (_OceanFogLightColor.w / UnderwaterSun().y);
+    return exp(-max(0.0, depth) * lerp(OceanSunLoss(extinction), submergedLoss, SunlitLayer(depth)));
 }
 
 float3 OceanCaustic(float3 p, float depth)
 {
-    float3 sun = _OceanFogSunParams.xyz;
-    float2 projected = p.xz + sun.xz * (depth / max(sun.y, 0.25));
+    float2 projected = SunEntry(p, depth);
     // Keep bilinear taps inside the 256 px frame, including at the tile seam.
-    float2 uv = (frac(projected / 6.0) * 255.0 + 0.5) / 256.0;
+    float2 uv = (frac(projected / 2.0) * 255.0 + 0.5) / 256.0;
     float3 a = SAMPLE_TEXTURE2D_LOD(_OceanCaustics, s_linear_clamp_sampler, (uv + _OceanCausticTiles.xy) / 8.0, 0).rgb;
     float3 b = SAMPLE_TEXTURE2D_LOD(_OceanCaustics, s_linear_clamp_sampler, (uv + _OceanCausticTiles.zw) / 8.0, 0).rgb;
-    return lerp(a, b, _OceanCausticBlend) * (1.0 - smoothstep(6.0, 70.0, depth)) * (1.8 * _OceanOptics.z);
+    float strength = .1 + .82 * SunlitLayer(depth);
+    return lerp(a, b, _OceanCausticBlend) * (1.0 - smoothstep(6.0, 70.0, depth)) * (strength * _OceanOptics.z);
 }
 
 float OceanLampIntensity(float3 p)
@@ -252,13 +263,28 @@ float3 OceanShadeSurface(float3 albedo, float3 emission, float3 p, float3 normal
     float depth = max(0.0, _OceanWaterLevel - p.y);
     float3 sun = UnderwaterSun();
     float3 view = SafeNormalize(GetAbsolutePositionWS(GetCurrentViewPosition()) - p);
-    float3 sky = OceanDaylight(depth, OceanWaterAt(p).extinction.rgb) * IceSunlight(p);
+    OceanMedium water = OceanWaterAt(p);
+    float3 daylight = OceanDaylight(depth, water.extinction.rgb);
+    float photic = SunlitLayer(depth);
+    // The sky model stores sun radiance; these materials consume irradiance.
+    // Calibrate at the same exposure as the water pass. Only the direct term
+    // sees the hard ice shadow; diffuse skylight also enters from the sides.
+    // Account for the overhead canopy, strongest down near the roots.
+    float cover = KelpBasin(p) * smoothstep(6, 29, depth);
+    float energy = _OceanOptics.w * water.scattering.a * .045 * (1 - .51 * cover);
+    float3 directTint = _OceanFogLightColor.rgb * float3(1.79,1.27,.97);
+    float sunVisibility = ShelfSunVisibility(p, depth);
+    float3 sky = daylight * IceSunlight(p) * sunVisibility * lerp(1, energy * directTint, photic);
     float nl = saturate(dot(normal, sun));
-    float3 direct = sky * (0.27 + 0.73 * nl);
+    float3 direct = sky * lerp(.27 - .13 * photic, 1, nl);
     if (depth > 0 && depth < 70 && nl > 0 && _OceanOptics.z > 0)
         direct += sky * OceanCaustic(p, depth) * nl;
     float3 ambient = float3(0.033,0.067,0.19) * exp(-depth * 0.0014)
                    * (0.19 + 0.81 * saturate(normal.y * 0.62 + 0.38));
+    float hemisphere = .38 + .62 * saturate(.5 + .5 * normal.y);
+    float3 diffuseSky = float3(.078,.19,.24) * daylight * (photic * energy * hemisphere * water.emission.a);
+    diffuseSky *= lerp(float3(.46,.69,.86), 1, sunVisibility);
+    ambient += diffuseSky;
     // Broad reflection of the blue upper hemisphere on wet, grazing facets.
     float grazing = 1.0 - saturate(dot(normal, view));
     float reflectedSky = saturate(reflect(-view, normal).y * 0.8 + 0.34);
@@ -274,6 +300,9 @@ float3 OceanShadeSurface(float3 albedo, float3 emission, float3 p, float3 normal
         // Shallow seabed bounce retains pigment in the shade of a fin or leaf.
         float3 bounce = float3(0.092, 0.156, 0.135) * (1.0 - smoothstep(4, 42, depth));
         float3 diffuse = direct + sky * (scatter + 0.13 * (nl - 1.0) + bounce + 0.18 * nl);
+        // Thin fronds transmit the overhead field even when the solar disc
+        // is occluded. This must modulate pigment, not turn leaves emissive.
+        diffuse += (sky * scatter * .42 + diffuseSky * transmission * .54) * photic;
         float3 rim = (sky * 0.45 + ambient) * reflectedSky * grazing * grazing * sheen;
         float3 reflection = sky * MarineHighlight(normal, sun, view, roughness) + skylight + rim;
         float3 irradiance = (diffuse + ambient) * skyVisibility + local + lamp * saturate(dot(normal,L));
@@ -322,66 +351,105 @@ float3 OceanBeam(float3 start, float3 dir, float lengthInWater, float3 extinctio
     return OceanLampColor * (scatter * light * ds) * exp(-extinction * (begin + end) * 0.5);
 }
 
-// Integrate front to back. Bounded segments keep the near water visible on sky rays.
+// Integrate a homogeneous water interval with sunlight attenuated on both
+// paths. Factoring by the brighter endpoint keeps both exponentials bounded.
 float3 OceanWaterRay(float3 color, float3 start, float3 dir, float metres)
 {
     if (metres <= 0.0) return color;
-    float3 L = UnderwaterSun();
+    float height = GetAbsolutePositionWS(GetCurrentViewPosition()).y - _OceanWaterLevel;
+    // The denser aerial column starts above the waterline. Do not lose
+    // shallow-water scattering while the eye is still submerged.
+    float scale = lerp(1.0, 10.0, smoothstep(0, 2, height));
+    // Sample in optical metres. From the air, the denser water shortens
+    // both the clear interval and the distance at which we sample the column.
+    float clear = OceanWaterAt(start).extinction.w;
+    float photic = SunlitLayer(_OceanWaterLevel - start.y) * (1 - smoothstep(0, 1, scale - 1));
+    // A long ray used to skip the entire kelp bed and pick up the offshore
+    // colour. In shallow water sample the first illuminated stretch instead.
+    float reach = lerp((clear + 50.0) / scale, min(.5 * metres, 12), photic);
+    float3 samplePoint = start + dir * min(metres, reach);
+    OceanMedium m = OceanWaterAt(samplePoint);
+    // Begin shallow in-scattering inside the foreground, not behind the
+    // entire reef. Limit this change to submerged, sunlit camera rays.
+    float nearDistance = m.extinction.w * lerp(1, .025, photic) / scale;
+    float3 extinction = max(1e-6, m.extinction.rgb * scale);
+    float3 beam = 0;
+    [branch] if (_OceanLamp.w > 0)
+        beam = OceanBeam(start, dir, metres, extinction);
+    float lengthFog = metres - nearDistance;
+    // Ease in the first metres without a sharp clear-water boundary.
+    float transition = clamp(lengthFog, 0, 12);
+    float clearOffset = photic * transition * (1 - .5 * transition / 12.0);
+    nearDistance += clearOffset;
+    lengthFog -= clearOffset;
+    // Even in the clear interval, light from a submerged receiver loses
+    // colour along its path. Scattered light starts only beyond this interval.
+    float receiverDepth = max(0, _OceanWaterLevel - start.y - dir.y * metres);
+    float cast = 0.1 * min(metres, nearDistance) + 0.0002 * receiverDepth * receiverDepth;
+    color *= exp(-extinction * cast);
+    if (lengthFog <= 0) return color + beam;
+
     float g = _OceanFogSunParams.w;
-    float mu = dot(dir, L);
-    float phase = (1.0 - g*g) * pow(max(1.0 + g*g - 2.0*g*mu, 0.001), -1.5);
-    // The open upper hemisphere supplies diffuse light; the trench floor absorbs it.
-    float skyView = smoothstep(-0.68, 0.82, dir.y);
-    float verticalLight = 0.055 + 1.85 * skyView;
-    float3 trans = 1.0;
-    float3 sum = 0.0;
-    float from = 0.0;
-    float3 nearExtinction = 0.0;
-    [unroll] for (int i = 0; i < 3; ++i)
+    float mu = dot(dir, -_OceanFogSunParams.xyz);
+    float phase = (1.0 - g*g) / (4.0 * PI) * pow(max(0.001, 1.0 + g*g - 2.0*g*mu), -1.5);
+    float3 light = _OceanFogLightColor.rgb * _OceanOptics.w + _OceanFogAmbientColor;
+    // Skylight scattered into the view is not all shadowed by the ice above
+    // the eye. Filter the broad white scattering of the kelp profile towards
+    // turquoise and keep the warm light on nearby surfaces.
+    float kelp = KelpBasin(samplePoint) * photic;
+    float3 tint = lerp(float3(1,1.63,1.2), float3(.046,.87,.57), kelp);
+    // Less light penetrates the canopy along low rays. Keep overhead water
+    // luminous without filling every gap between stems with a bright veil.
+    tint *= lerp(1, .44 + .76 * smoothstep(-.35,.55,dir.y), kelp);
+    float3 scatter = m.scattering.rgb * lerp(1, tint, photic);
+    // Use the sun direction in water for the bright lobe below the surface.
+    // Test ice along the ray rather than darkening the entire field of view
+    // as the camera passes under a floe.
+    float visibility = IceSunlight(start);
+    [branch] if (photic > 0)
     {
-        float to = min(metres, i == 0 ? 32.0 : (i == 1 ? 112.0 : 560.0));
-        if (to > from)
-        {
-            float3 p = start + dir * ((from + to) * 0.5);
-            float depth = max(0.0, _OceanWaterLevel - p.y);
-            OceanMedium m = OceanWaterAt(p);
-            float3 E = max(m.extinction.rgb, 1e-6);
-            if (i == 0) nearExtinction = E;
-            float ds = to - from;
-            // Keep the local water clear without changing the optical depth
-            // beyond the first segment, including rays crossing the surface.
-            float nearDensity = lerp(0.12, 0.48, smoothstep(8.0, 32.0, to));
-            float opticalLength = ds * lerp(nearDensity, 1.0, smoothstep(0.0, max(m.extinction.w, 0.001), to));
-            float3 T = exp(-E * opticalLength);
-            // Weight the shadow towards the visible end of the ray. A shallow
-            // diver should see the shadow before the 32 m segment leaves it.
-            float visibility = IceSunlight(p);
-            if (i == 0 && _FloeField.z > 0 && start.y > _OceanWaterLevel - 32)
-                visibility = lerp(visibility, IceSunlight(start + dir * min(3.0, ds * 0.25)), 0.52);
-            float3 daylight = OceanDaylight(depth, E) * visibility;
-            float3 sun = _OceanFogLightColor.rgb * (phase * m.scattering.a * 0.055);
-            float3 ambient = _OceanFogAmbientColor * saturate(m.emission.a) * skyView;
-            // The remaining blue skylight decays even below the last biome transition.
-            float3 indirect = float3(0.005,0.015,0.090) * exp(-depth * float3(0.0020,0.0027,0.0014));
-            indirect *= verticalLight * saturate(m.emission.a);
-            float3 source = m.scattering.rgb * (sun + ambient) * daylight + m.emission.rgb + E * indirect;
-            sum += trans * (1.0 - T) * source / E;
-            trans *= T;
-            from = to;
-        }
+        float alignment = saturate(dot(dir, UnderwaterSun()));
+        float forward = alignment * alignment;
+        float shaft = IceSunlight(samplePoint);
+        visibility = lerp(visibility, .42 + shaft * (.61 + .72 * forward * forward), photic);
     }
-    [branch] if (_OceanLamp.w > 0.0)
-        sum += OceanBeam(start, dir, metres, nearExtinction);
-    return color * trans + sum;
+    float3 source = light * (phase * m.scattering.a * scale * visibility) * scatter;
+    float3 loss = OceanSunLoss(extinction);
+    float d0 = max(0, _OceanWaterLevel - start.y - dir.y * nearDistance);
+    float d1 = max(0, _OceanWaterLevel - start.y - dir.y * metres);
+    float3 opticalDepth = extinction * lengthFog;
+    float3 a = loss * d0;
+    float3 b = opticalDepth + loss * d1;
+    float3 delta = max(abs(b - a), 0.0001);
+    float3 integral = exp(-min(a, b)) * (1 - exp(-delta)) * lengthFog / delta;
+    float3 trans = exp(-opticalDepth);
+    float3 ambient = _OceanFogAmbientColor * float3(0.04, 0.10, 0.45) * m.emission.a;
+    ambient *= smoothstep(-0.85, 0.75, dir.y) * exp(-0.0014 * d0);
+    return trans * color + source * integral + (m.emission.rgb / extinction + ambient) * (1 - trans) + beam;
 }
 
 float3 EuropaOceanFog(float3 color, float3 dir, float distanceToHit, float3 eye)
 {
     float height = eye.y - _OceanWaterLevel;
-    float crossing = -height / (abs(dir.y) > 1e-6 ? dir.y : 1e-6);
-    float entry = height > 0.0 ? (dir.y < 0.0 ? min(crossing, distanceToHit) : distanceToHit) : 0.0;
-    float exitDist = height <= 0.0 && dir.y > 0.0 ? min(crossing, distanceToHit) : distanceToHit;
-    color = OceanWaterRay(color, eye + dir * entry, dir, exitDist - entry);
-    return entry > 0.0 ? OceanAerial(color, dir, entry) : color;
+    // Match the sky pass at exactly sea level. A ray looking up there
+    // travels entirely through air, not through two zero length segments.
+    if (height >= 0)
+    {
+        if (dir.y >= 0 || height + dir.y * distanceToHit >= 0)
+            return OceanAerial(color, dir, distanceToHit);
+        float entry = -height / dir.y;
+        color = OceanWaterRay(color, eye + dir * entry, dir, distanceToHit - entry);
+        return OceanAerial(color, dir, entry);
+    }
+
+    // A trough can expose the distant shore while the eye is slightly
+    // below the mean plane. Attenuate the far air segment before the water.
+    if (height + dir.y * distanceToHit > 0)
+    {
+        float exitDist = -height / dir.y;
+        color = OceanAerial(color, dir, distanceToHit - exitDist);
+        distanceToHit = exitDist;
+    }
+    return OceanWaterRay(color, eye, dir, distanceToHit);
 }
 #endif

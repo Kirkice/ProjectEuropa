@@ -98,6 +98,8 @@ internal static class EuropaSeabedRelief
         new Passage( 502, -410,  565, -432, 13, 22, -6)
     };
 
+    internal static readonly Passage ShelfBridge = new(5, 15, 6, 22, 7, 11, 0, shelf: true);
+
     internal readonly struct Passage
     {
         // Corresponding (x,y) knots on the soffit and the crown. The large
@@ -125,12 +127,14 @@ internal static class EuropaSeabedRelief
 
         readonly Vector2 start, forward, right;
         readonly float length, width, height, bow;
+        readonly bool shelf;
         readonly int steps, bevel, subdivisions;
         internal int Across => subdivisions * (Section.Length - 1);
         internal int Around => 2 * (steps + bevel);
 
-        internal Passage(float x, float z, float endX, float endZ, float width, float height, float bow)
+        internal Passage(float x, float z, float endX, float endZ, float width, float height, float bow, bool shelf = false)
         {
+            this.shelf = shelf;
             start = new Vector2(x, z);
             Vector2 axis = new Vector2(endX - x, endZ - z);
             length = axis.magnitude;
@@ -180,7 +184,8 @@ internal static class EuropaSeabedRelief
                 float swell = Noise(center.x * 0.051f, center.y * 0.051f);
                 float span = width * (1f + 0.19f * swell + 0.11f * chamber);
                 float clearance = height * (1f + 0.13f * swell + 0.07f * chamber);
-                float bed = Height(center.x, center.y);
+                float bed = shelf ? EuropaShelf.Top(center.x, center.y) : Height(center.x, center.y);
+                float erosion = shelf ? .33f : 1;
                 float daylight = 1f - Ramp(Mathf.Min(t, 1f - t) * length, 0f, width * 1.75f);
                 float inner = 0.19f + 0.43f * daylight;
                 float ambient = Mathf.Lerp(inner, 1f, shell);
@@ -202,14 +207,14 @@ internal static class EuropaSeabedRelief
                     float recess = Bedding(seam);
                     float flute = Noise(0.23f * p.x + 0.034f * y, 0.23f * p.y);
                     float grain = Noise(0.41f * p.x + 0.21f * p.y, 0.32f * y);
-                    p += right * (1.35f * fault + 0.75f * flute + 0.37f * grain + 1.7f * recess);
-                    p += forward * (0.83f * Noise(0.18f * y, 0.19f * p.x - 0.16f * p.y) + 0.48f * grain);
-                    y += 1.9f * fault + 0.44f * grain + 2.9f * recess + 0.07f * height * rib;
-                    // Bury both lower edges below even the deepest adjacent fault.
-                    if (col == 0 || col == Across) y = -550f;
+                    p += right * (erosion * (1.35f * fault + 0.75f * flute + 0.37f * grain + 1.7f * recess));
+                    p += forward * (erosion * (0.83f * Noise(0.18f * y, 0.19f * p.x - 0.16f * p.y) + 0.48f * grain));
+                    y += erosion * (1.9f * fault + 0.44f * grain + 2.9f * recess) + 0.07f * height * rib;
+                    if (col == 0 || col == Across) y = shelf ? -52f : -550f;
                     int i = row * columns + col;
                     points[i] = new Vector3(p.x, level + y, p.y);
-                    visibility[i] = new Color32((byte)(255f * ambient), 255, 255, 255);
+                    byte turf = shelf ? (byte)(255f * EuropaShelf.Turf(p.x, p.y)) : (byte)0;
+                    visibility[i] = new Color32((byte)(255f * ambient), turf, 0, 255);
                 }
             }
         }
