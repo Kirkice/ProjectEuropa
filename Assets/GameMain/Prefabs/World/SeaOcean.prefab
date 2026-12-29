@@ -13,6 +13,7 @@ GameObject:
   - component: {fileID: 9000000000000004}
   - component: {fileID: 9000000000000005}
   - component: {fileID: 9000000000000006}
+  - component: {fileID: 9201407585296317}
   m_Layer: 0
   m_Name: SeaOcean
   m_TagString: Untagged
@@ -175,3 +176,41 @@ MonoBehaviour:
         passFoldout: 1
         m_Version: 0
         material: {fileID: 2100000, guid: d1a2b3c4d5e6f708192a3b4c5d6e7f03, type: 2}
+--- !u!114 &9201407585296317
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 9000000000000001}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 26d6499a6bd256e47b859377446493a1, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Unity.RenderPipelines.HighDefinition.Runtime::UnityEngine.Rendering.HighDefinition.CustomPassVolume
+  m_IsGlobal: 1
+  fadeRadius: 0
+  priority: 0
+  customPasses:
+  - rid: 4251173329764031457
+  injectionPoint: 2
+  m_TargetCamera: {fileID: 0}
+  useTargetCamera: 0
+  references:
+    version: 2
+    RefIds:
+    - rid: 4251173329764031457
+      type: {class: EuropaUnderwaterPostPass, ns: , asm: Assembly-CSharp}
+      data:
+        m_Name: Underwater Post Processing
+        enabled: 1
+        targetColorBuffer: 0
+        targetDepthBuffer: 0
+        clearFlags: 0
+        passFoldout: 0
+        m_Version: 0
+        shader: {fileID: 4800000, guid: 1a54490fcaae4a7083d77095953ea465, type: 3}
+        grading: 1
+        glow: 0.2
+        vignette: 0.16
+        adaptation: 0.7
