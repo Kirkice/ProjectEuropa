@@ -23,6 +23,31 @@ Shader "Hidden/Europa/Waterscape Fog"
             #pragma vertex Vert
             #pragma fragment Frag
 
+            // Opposing slopes cancel on a plane. Reject distant layers at
+            // silhouettes so passing fish don't cast halos over the seabed.
+            float OcclusionSlope(int2 pixel, float centre, float radius)
+            {
+                int2 tap = clamp(pixel, int2(0,0), int2(_ScreenSize.xy) - 1);
+                float dz = centre - LinearEyeDepth(LoadCameraDepth(uint2(tap)), _ZBufferParams);
+                return dz * rsqrt(radius * radius + dz * dz) * (1.0 - smoothstep(0.09, 0.32, abs(dz)));
+            }
+
+            float ReefContact(int2 pixel, float depth)
+            {
+                float pitch = 2.0 * depth / (_ScreenSize.y * abs(UNITY_MATRIX_P._m11));
+                int r = int(clamp(0.085 / pitch, 2.0, 12.0));
+                int2 axes[4] = {int2(2,0), int2(0,2), int2(r,r), int2(r,-r)};
+                float sum = 0;
+                [unroll] for (int j=0; j<4; ++j)
+                {
+                    float radius = pitch * length(float2(axes[j]));
+                    float a = OcclusionSlope(pixel + axes[j], depth, radius);
+                    float b = OcclusionSlope(pixel - axes[j], depth, radius);
+                    sum += saturate(a + b - 0.095);
+                }
+                return 1.0 - 0.115 * sum;
+            }
+
             float4 Frag(Varyings input) : SV_Target
             {
                 UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
@@ -44,6 +69,17 @@ Shader "Hidden/Europa/Waterscape Fog"
                 }
                 float3 color = CustomPassLoadCameraColor(pixel, 0.0);
                 float metres = length(ray);
+                [branch] if (cameraAbs.y < _OceanWaterLevel && metres < 22.0)
+                {
+                    float contact = ReefContact(int2(pixel), LinearEyeDepth(rawDepth, _ZBufferParams));
+                    float nearWeight = 1.0 - smoothstep(12.0, 22.0, metres);
+                    color *= lerp(1.0, contact, nearWeight);
+                    // Add separation to the shallow receiver, not the fog or shafts.
+                    float shelf = 1.0 - smoothstep(14.0, 42.0, _OceanWaterLevel - cameraAbs.y);
+                    float luma = dot(color, float3(0.2126, 0.7152, 0.0722));
+                    float contrast = lerp(0.76, 1.22, smoothstep(0.008, 0.19, luma));
+                    color = lerp(color, max(0.0, color + 0.16 * (color - luma)) * contrast, shelf * nearWeight);
+                }
                 return float4(EuropaOceanFog(color, direction, metres, cameraAbs) + OceanShafts(uv, metres), 1.0);
             }
             ENDHLSL

@@ -52,13 +52,15 @@ internal sealed class EuropaShoals : IDisposable
             if (y > terrain.WaterLevel - 6f)
                 return;
             lane.center = new Vector3(x, y, z);
+            // Dense schools of small fry and more loosely spaced adult shoals.
+            float maturity = Unit();
             schools.Add(new School
             {
                 bounds = lane,
-                style = new Vector4(Mathf.Cos(yaw), Mathf.Sin(yaw), warmth, Unit()),
+                style = new Vector4(Mathf.Cos(yaw), Mathf.Sin(yaw), warmth, maturity),
                 phase = phase,
                 speed = Mathf.Lerp(0.265f, 0.405f, Unit()),
-                count = count
+                count = Mathf.RoundToInt(count * Mathf.Lerp(1.85f, 1.1f, maturity))
             });
         }
 

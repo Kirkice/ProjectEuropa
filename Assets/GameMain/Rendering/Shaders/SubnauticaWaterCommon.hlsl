@@ -35,7 +35,8 @@ float3 OceanShafts(float2 uv, float metres)
 {
     if (_OceanShaftsActive == 0) return 0;
     float4 beam = SAMPLE_TEXTURE2D_X_LOD(_OceanShafts, s_linear_clamp_sampler, uv * _RTHandleScale.xy, 0);
-    return beam.rgb * saturate((metres + 0.05) / max(beam.a, 0.05));
+    float buildup = lerp(0.16, 1.0, smoothstep(0.0, 16.0, metres));
+    return beam.rgb * buildup * saturate((metres + 0.05) / max(beam.a, 0.05));
 }
 
 // Camera-local ice field in absolute XZ. The mip chain widens the penumbra
@@ -228,9 +229,24 @@ float OceanHighlight(float3 n, float3 L, float3 V, float roughness)
     return (0.012 + 0.0015 * power) * pow(nh, power) * saturate(dot(n, L));
 }
 
+// Dielectric interface under water. Broaden very sharp lobes to the angular
+// footprint of the light and use correlated Smith visibility at grazing angles.
+float MarineHighlight(float3 N, float3 L, float3 V, float roughness)
+{
+    float3 H = SafeNormalize(L + V);
+    float nl = saturate(dot(N,L)), nv = saturate(dot(N,V));
+    float nh = saturate(dot(N,H));
+    float a2 = max(0.009, roughness * roughness * roughness * roughness);
+    float d = 1.0 - nh * nh * (1.0 - a2);
+    float visibility = nl * sqrt(nv*nv*(1.0-a2)+a2) + nv * sqrt(nl*nl*(1.0-a2)+a2);
+    float fresnel = 0.018 + 0.982 * pow(1.0 - saturate(dot(V,H)), 5.0);
+    return min(2.0, nl * fresnel * a2 / (2.0 * d*d * max(0.001, visibility)));
+}
+
 // Opaque passes supply material normals and shade once, before the color pyramid.
 // Emission escapes surface lighting, but travels through water just like reflected light.
-float3 OceanShadeSurface(float3 albedo, float3 emission, float3 p, float3 normal, float roughness, float ao, float skyVisibility = 1.0)
+float3 OceanShadeSurface(float3 albedo, float3 emission, float3 p, float3 normal, float roughness, float ao,
+                         float skyVisibility = 1.0, bool marine = false, float transmission = 0.0, float sheen = 0.0)
 {
     float depth = max(0.0, _OceanWaterLevel - p.y);
     float3 sun = UnderwaterSun();
@@ -250,6 +266,19 @@ float3 OceanShadeSurface(float3 albedo, float3 emission, float3 p, float3 normal
     float3 local = ReefIrradiance(p, normal, ao);
     float3 L = SafeNormalize(_OceanLamp.xyz - p);
     float3 lamp = 3.0 * OceanLampColor * OceanLampIntensity(p);
+    if (marine)
+    {
+        float back = saturate(dot(-normal, sun));
+        float scatter = transmission * back * (0.38 + 0.62 * saturate(dot(-view, sun)));
+        // Shallow seabed bounce retains pigment in the shade of a fin or leaf.
+        float3 bounce = float3(0.092, 0.156, 0.135) * (1.0 - smoothstep(4, 42, depth));
+        float3 diffuse = direct + sky * (scatter + 0.13 * (nl - 1.0) + bounce + 0.18 * nl);
+        float3 rim = (sky * 0.45 + ambient) * reflectedSky * grazing * grazing * sheen;
+        float3 reflection = sky * MarineHighlight(normal, sun, view, roughness) + skylight + rim;
+        float3 irradiance = (diffuse + ambient) * skyVisibility + local + lamp * saturate(dot(normal,L));
+        return emission + ao * (albedo * irradiance + reflection * skyVisibility
+                              + lamp * MarineHighlight(normal, L, view, roughness));
+    }
     float3 spec = ((sky + ambient) * OceanHighlight(normal, sun, view, roughness) + skylight) * skyVisibility
                 + lamp * OceanHighlight(normal, L, view, roughness);
     return emission + ao * (albedo * ((direct + ambient) * skyVisibility + local + lamp * saturate(dot(normal,L))) + spec);
@@ -318,8 +347,11 @@ float3 OceanWaterRay(float3 color, float3 start, float3 dir, float metres)
             float3 E = max(m.extinction.rgb, 1e-6);
             if (i == 0) nearExtinction = E;
             float ds = to - from;
-            // Gentle near-field contrast instead of a hard fog start plane.
-            float3 T = exp(-E * ds * lerp(0.48, 1.0, smoothstep(0.0, max(m.extinction.w, 0.001), to)));
+            // Keep the local water clear without changing the optical depth
+            // beyond the first segment, including rays crossing the surface.
+            float nearDensity = lerp(0.12, 0.48, smoothstep(8.0, 32.0, to));
+            float opticalLength = ds * lerp(nearDensity, 1.0, smoothstep(0.0, max(m.extinction.w, 0.001), to));
+            float3 T = exp(-E * opticalLength);
             // Weight the shadow towards the visible end of the ray. A shallow
             // diver should see the shadow before the 32 m segment leaves it.
             float visibility = IceSunlight(p);

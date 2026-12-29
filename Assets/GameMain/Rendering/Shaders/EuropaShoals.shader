@@ -13,7 +13,7 @@ Shader "Europa/Crescentfin Shoals"
 
         CBUFFER_START(UnityPerMaterial)
             float4 _ShoalCircuit; // absolute centre, wrapped swim phase
-            float4 _ShoalStyle;   // horizontal axis, palette, school seed
+            float4 _ShoalStyle;   // horizontal axis, palette, school maturity
         CBUFFER_END
 
         struct Varyings
@@ -69,7 +69,8 @@ Shader "Europa/Crescentfin Shoals"
             normal.y /= morph;
 
             float3 eye = GetAbsolutePositionWS(GetCurrentViewPosition());
-            float size = lerp(0.53, 0.85, lane.w) * (1.0 - smoothstep(68.0, 96.0, distance(eye, centre)));
+            float size = lerp(0.28, 0.83, _ShoalStyle.w) * lerp(0.78, 1.15, lane.w);
+            size *= 1.0 - smoothstep(68.0, 96.0, distance(eye, centre));
             float3 p = centre + size * (forward * vertex.x + up * vertex.y + side * vertex.z);
             Varyings o;
             o.positionCS = TransformWorldToHClip(GetCameraRelativePositionWS(p));
@@ -155,7 +156,8 @@ Shader "Europa/Crescentfin Shoals"
                     roughness = 0.11;
                 }
                 emission *= i.pigment.y;
-                return float4(OceanShadeSurface(albedo, emission, i.p, N, roughness, 1.0), 1.0);
+                float thin = i.uv.z > 0.5 && i.uv.z < 1.5 ? 0.68 : 0.0;
+                return float4(OceanShadeSurface(albedo, emission, i.p, N, roughness, 1.0, 1.0, true, thin, 0.38), 1.0);
             }
             ENDHLSL
         }
