@@ -10,7 +10,7 @@ public sealed class EuropaHullCausticsPass : CustomPass
 
     protected override void Execute(CustomPassContext ctx)
     {
-        if (!hull || !hull.enabled || !material || !Shader.GetGlobalTexture("_OceanCaustics"))
+        if (!hull || !hull.enabled || !hull.gameObject.activeInHierarchy || !material || !Shader.GetGlobalTexture("_OceanCaustics"))
             return;
         Vector4 optics = Shader.GetGlobalVector("_OceanOptics");
         float level = Shader.GetGlobalFloat("_OceanWaterLevel");

@@ -1,79 +1,68 @@
 using UnityEngine;
 using UnityEngine.Rendering.HighDefinition;
 
-/// <summary>
-/// Minimal free-fly camera for the Sea test scene. RMB look, WASD move, Q/E down/up, Shift boost.
-/// Also enables HDRP refractive color pyramid so the ocean shader can sample SampleCameraColor().
-/// </summary>
-[RequireComponent(typeof(Camera))]
+/// <summary>Sample the completed pilot pose before the ocean centres its grid on the camera.</summary>
+[DefaultExecutionOrder(-50)]
+[RequireComponent(typeof(Camera), typeof(HDAdditionalCameraData))]
 public sealed class EuropaSeaCamera : MonoBehaviour
 {
-    [SerializeField] float moveSpeed = 8f;
-    [SerializeField] float boost = 4f;
-    [SerializeField] float lookSensitivity = 2.2f;
-    [SerializeField] float startYaw = 0f;
-    [SerializeField] float startPitch = -8f;
-
-    float yaw;
-    float pitch;
+    [SerializeField] EuropaSeaVehicle vehicle;
+    [SerializeField] EuropaDiveCabin cabinPrefab;
+    [SerializeField, Range(70f, 100f)] float pilotFov = 84f;
+    [SerializeField] Vector3 eye = new(0, .24f, .62f);
+    [SerializeField] Vector3 chaseOffset = new(2.6f, 1.75f, -5.6f);
+    EuropaDiveCabin cabin;
     Camera view;
-    static readonly int OceanLevel = Shader.PropertyToID("_OceanWaterLevel");
+    bool chase;
+    float orbit;
 
     void Awake()
     {
         view = GetComponent<Camera>();
-        yaw = startYaw;
-        pitch = startPitch;
-        transform.rotation = Quaternion.Euler(pitch, yaw, 0f);
-
-        // The ocean shader samples the HDRP color pyramid for screen-space refraction.
-        var data = GetComponent<HDAdditionalCameraData>();
-        if (data)
-        {
-            data.customRenderingSettings = true;
-            data.renderingPathCustomFrameSettings.SetEnabled(FrameSettingsField.Refraction, true);
-        }
-    }
-
-    void OnEnable()
-    {
-        if (!view)
-            view = GetComponent<Camera>();
         view.depthTextureMode |= DepthTextureMode.Depth;
+        var data = GetComponent<HDAdditionalCameraData>();
+        data.customRenderingSettings = true;
+        data.renderingPathCustomFrameSettings.SetEnabled(FrameSettingsField.Refraction, true);
+        cabin = Instantiate(cabinPrefab, transform, false);
     }
 
-    void Update()
+    void OnEnable() => SetView(false);
+
+    void OnDisable()
     {
-        if (Input.GetMouseButtonDown(1))
-            Cursor.lockState = CursorLockMode.Locked;
-        if (Input.GetMouseButtonUp(1))
-            Cursor.lockState = CursorLockMode.None;
+        if (vehicle) vehicle.ShowExterior(true);
+        if (cabin) cabin.gameObject.SetActive(false);
+    }
 
-        if (Input.GetMouseButton(1))
+    void SetView(bool external)
+    {
+        chase = external;
+        orbit = 0;
+        vehicle.ShowExterior(chase);
+        cabin.gameObject.SetActive(!chase);
+        view.fieldOfView = chase ? 60 : pilotFov;
+    }
+
+    void LateUpdate()
+    {
+        if (Input.GetKeyDown(KeyCode.V)) SetView(!chase);
+        Transform hull = vehicle.transform;
+        if (chase)
         {
-            yaw += Input.GetAxis("Mouse X") * lookSensitivity;
-            pitch = Mathf.Clamp(pitch - Input.GetAxis("Mouse Y") * lookSensitivity, -89f, 89f);
-            transform.rotation = Quaternion.Euler(pitch, yaw, 0f);
+            if (Input.GetMouseButton(0))
+                orbit += Input.GetAxis("Mouse X") * 3f;
+            Vector3 offset = Quaternion.AngleAxis(orbit, Vector3.up) * chaseOffset;
+            Vector3 position = EuropaDiveMotion.Move(hull.position, hull.rotation * offset, .28f);
+            transform.SetPositionAndRotation(position, Quaternion.LookRotation(hull.position - position, hull.up));
         }
-
-        float speed = moveSpeed * (Input.GetKey(KeyCode.LeftShift) ? boost : 1f);
-        Vector3 move = Vector3.zero;
-        if (Input.GetKey(KeyCode.W)) move += transform.forward;
-        if (Input.GetKey(KeyCode.S)) move -= transform.forward;
-        if (Input.GetKey(KeyCode.D)) move += transform.right;
-        if (Input.GetKey(KeyCode.A)) move -= transform.right;
-        if (Input.GetKey(KeyCode.E)) move += Vector3.up;
-        if (Input.GetKey(KeyCode.Q)) move -= Vector3.up;
-        if (move.sqrMagnitude > 0f)
-            transform.position = EuropaDiveMotion.Move(transform.position, move.normalized * (speed * Time.deltaTime), 0.62f);
-
-        // Expose the water level for quick debugging in the inspector / status bar.
-        if (view)
+        else
         {
-            float level = Shader.GetGlobalFloat(OceanLevel);
-            view.backgroundColor = transform.position.y < level
-                ? new Color(0.02f, 0.09f, 0.11f)
-                : new Color(0.03f, 0.06f, 0.12f);
+            // On surfacing the horizon sits just below centre. At depth the
+            // slightly lowered sightline keeps the reef ahead of the controls.
+            Vector3 position = hull.TransformPoint(eye);
+            float submerged = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(0, 3, vehicle.WaterLevel - position.y));
+            transform.SetPositionAndRotation(position, hull.rotation * Quaternion.Euler(Mathf.Lerp(-5, 8, submerged), 0, 0));
+            cabin.Tick(vehicle);
         }
     }
 }

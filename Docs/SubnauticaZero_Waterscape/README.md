@@ -522,7 +522,7 @@ Assets/GameMain/Scripts/Ocean/
 ├─ EuropaShoals.cs               分层游动鱼群
 ├─ EuropaIceFloe.cs              单块浮冰的起伏、漂移和相位
 ├─ EuropaIceFloes.cs             浮冰倒影与水线
-└─ EuropaSeaCamera.cs            测试相机（RMB 视角，WASD 移动，Q/E 升降，Shift 加速）
+└─ EuropaSeaCamera.cs            驾驶舱及艇外跟随视角
 Assets/GameMain/Rendering/Shaders/
 ├─ EuropaSeaFloor.shader         世界坐标三平面泥岩混合
 ├─ EuropaSeaFlora.shader         独立生物发光、表面光照与接触阴影
@@ -530,7 +530,7 @@ Assets/GameMain/Rendering/Shaders/
 Assets/GameMain/Scripts/Rendering/EuropaWaterscapeFogPass.cs  HDRP CustomPass
  Assets/GameMain/Art/SubnauticaZero/Editor/SubnauticaWaterImport.cs  纹理导入设置（线性、无压缩、无 sRGB）
  Assets/GameMain/Prefabs/World/SeaOcean.prefab   海面 + 雾 CustomPassVolume
- Assets/GameMain/Prefabs/Systems/SeaCamera.prefab  测试相机
+ Assets/GameMain/Prefabs/Systems/SeaCamera.prefab  潜艇驾驶相机
 
 Assets/GameMain/Art/SubnauticaZero/PropulsionCannon/  推进/斥力冲击炮原版贴图与光束网格
 ├─ Propulsion_Cannon.png / _normal / _spec / _illum / _mask
@@ -544,7 +544,7 @@ Assets/GameMain/Art/SubnauticaZero/PropulsionCannon/  推进/斥力冲击炮原�
 - 在 `Sea` 场景的 `SeaIceFloes` 下移动、旋转或复制浮冰预设，使用等比缩放。Transform 是漂浮锚点，`Phase` 控制漂移相位。保存场景即可保留布局。
 - 在 `SeaOcean` 上调 `Wind Heading`（0° 朝 +Z，90° 朝 +X）可改变涌浪、细纹和泡沫的行进方向。`Swell Strength` 调整长浪起伏，设为 0 仍保留原有短浪。观察浮冰迎风侧的泡沫与背风侧较平静的水面；逆光时可看到浪尖透光。
 - 在 Game 视图按 Q/E 下潜和上浮。相机按海平面高度切换水下雾效与光柱，不叠加镜头水线、水膜或水滴。
-- 相机从 `(0, 1.45, -30)` 俯视海面。运行时靠近右前方的浮冰，可观察波浪带动的起伏与倾斜、水面倒影和冰缘泡沫。升高可看积雪风纹；下潜几米仰视可看蓝绿色冰底和透光变化。在 88 米深处抬头可见折射亮窗。
+- 进入场景时从潜艇前窗望向西侧珊瑚礁。上浮可看浮冰和海面倒影；下潜几米仰视可看蓝绿色冰底和透光变化。在 88 米深处抬头可见折射亮窗。
 - 沿起点下潜至约 400 米，前方是原创玄武岩海沟。向 +Z 游到主拱下方，左右有阶地和洞口。相机和潜航器遇岩壁会滑移，潜航器用 PageDown 下潜、PageUp 上浮。
 - 在岩架边缘可见柱林、珊瑚和发光灯笼。低处有热泉、矿物颗粒和随水流扩散的烟柱。鱼群分布在浅水、中层以及海床上方。
 - 从起点下潜约 5 米，向左前方游至 `(-14, -6, -14)` 可近看海带林、珊瑚和海星。右前方 `(24, -10, 10)` 是第二片礁台。两者之间是潜艇和鳐鱼经过的深水通道。
@@ -611,10 +611,11 @@ HDRP 移植说明：
 
 Sea 场景测试：
 
-- `Sea Submersible` 初始位置 `(0, -4, -14)`，在相机前方水下。预设使用约 4.4 米长的 Odyssey 模型，`NoseLight` 位于艇首灯组，两个气泡发射器对应艇尾上下推进器。
+- `Sea Submersible` 初始位置 `(0, -4, -26)`，朝向西侧礁台。预设使用约 4.4 米长的 Odyssey 模型，`NoseLight` 位于艇首灯组，两个气泡发射器对应艇尾上下推进器。
 - 艇壳沿用水下环境的焦散图集和 `Caustic Strength`。透明舷窗与灯组不接收额外投影。
-- 自动巡航：默认开启 `autoPatrol`，以 `patrolSpeed=2.2`、`patrolTurnRate=18°/s` 在水下绕圈并上下浮动，进入 Play 即可看到尾部 8×4 气泡 + 5×5 水花。
-- 手动控制：方向键 `↑/↓` 前进/后退、`←/→` 转向、`PageUp/PageDown` 升降；松开 2.5 s 后自动恢复巡航。相机仍用右键视角 + `WASD/QE`。
+- 默认坐在 `DiveCabin` 驾驶舱内，仪表从左到右显示艇体深度（米）、航向（度）和纵向速度（米/秒）。`V` 切换艇内和艇外跟随视角，艇外按住左键横向拖动可环视艇身。松开推进键后减速悬停。
+- `W/S` 前进或倒车，`A/D` 转向，`Q/E` 下潜或上浮；也可用方向键与 `PageDown/PageUp`。按住鼠标右键控制航向和俯仰，`R` 回正俯仰，左 Shift 加速。
+- `Sea Camera` 的 `Pilot Fov` 控制驾驶位垂直视场角（默认 84°，范围 70°–100°），不会改变仪表大小或艇外镜头。
 - `SeaSubmersible` 的 `EuropaVehicleWake` 可调 `wakeScale`, `bubbleSizeScale`, `bubbleEmission`, `waterBlobEmission`, `wakeOrigin`, `bubbleSeparation`（默认值对齐原版或为便于观察做了尺寸适配）。
 
 如需手动恢复数据贴图的导入设置，可使用 `Tools/Europa/Reimport Subnautica Water Textures`。

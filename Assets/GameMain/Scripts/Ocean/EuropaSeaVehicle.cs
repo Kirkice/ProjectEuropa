@@ -1,98 +1,78 @@
 using UnityEngine;
 
-/// <summary>
-/// Lightweight controllable test submersible for the Sea scene.
-/// Arrow keys drive/steer, PageUp/PageDown change depth; without input it patrols slowly underwater.
-/// </summary>
+/// <summary>One pilot pose drives both the window view and the external hull.</summary>
 public sealed class EuropaSeaVehicle : MonoBehaviour
 {
-    [Header("Handling")]
+    [SerializeField] Transform exterior;
     [SerializeField] float maxSpeed = 4.5f;
     [SerializeField] float acceleration = 3f;
     [SerializeField] float turnSpeed = 65f;
     [SerializeField] float verticalSpeed = 2.5f;
+    [SerializeField] float lookSensitivity = 2.2f;
+    [SerializeField] float boost = 2f;
     [SerializeField, Min(0.1f)] float terrainClearance = 2.35f;
-
-    [Header("Automatic patrol")]
-    [SerializeField] bool autoPatrol = true;
-    [SerializeField] float patrolSpeed = 2.2f;
-    [SerializeField] float patrolTurnRate = 18f;
-    [SerializeField] float patrolBob = 0.6f;
-    [SerializeField] float manualHoldTime = 2.5f;
     [SerializeField] float minDepthBelowSurface = 0.4f;
 
-    /// <summary>Signed speed along the vehicle's local forward axis.</summary>
     public float ForwardSpeed { get; private set; }
-    /// <summary>True while the vehicle is below the ocean surface.</summary>
     public bool IsUnderwater { get; private set; }
     public float WaterLevel { get; private set; }
+    internal float Steering { get; private set; }
+    internal float Thrust { get; private set; }
 
-    float yaw;
-    float bobPhase;
-    float manualTimer;
-    float patrolHeight;
+    float yaw, pitch, speed, liftSpeed;
+    static readonly int OceanLevel = Shader.PropertyToID("_OceanWaterLevel");
 
     void Awake()
     {
         yaw = transform.eulerAngles.y;
-        patrolHeight = transform.position.y;
-        bobPhase = Random.value * Mathf.PI * 2f;
-        WaterLevel = Shader.GetGlobalFloat("_OceanWaterLevel");
+        pitch = Mathf.DeltaAngle(0, transform.eulerAngles.x);
+        WaterLevel = Shader.GetGlobalFloat(OceanLevel);
         IsUnderwater = transform.position.y < WaterLevel - minDepthBelowSurface;
     }
 
+    internal void ShowExterior(bool visible) => exterior.gameObject.SetActive(visible);
+
+    static float Axis(KeyCode positive, KeyCode altPositive, KeyCode negative, KeyCode altNegative) =>
+        (Input.GetKey(positive) || Input.GetKey(altPositive) ? 1 : 0) -
+        (Input.GetKey(negative) || Input.GetKey(altNegative) ? 1 : 0);
+
     void Update()
     {
+        if (Input.GetMouseButtonDown(1)) Cursor.lockState = CursorLockMode.Locked;
+        if (Input.GetMouseButtonUp(1)) Cursor.lockState = CursorLockMode.None;
+        bool mouse = Input.GetMouseButton(1);
+        float throttle = Axis(KeyCode.W, KeyCode.UpArrow, KeyCode.S, KeyCode.DownArrow);
+        float turn = Axis(KeyCode.D, KeyCode.RightArrow, KeyCode.A, KeyCode.LeftArrow);
+        float lift = Axis(KeyCode.E, KeyCode.PageUp, KeyCode.Q, KeyCode.PageDown);
         float dt = Time.deltaTime;
-        WaterLevel = Shader.GetGlobalFloat("_OceanWaterLevel");
-
-        bool manual = Input.GetKey(KeyCode.UpArrow) || Input.GetKey(KeyCode.DownArrow) ||
-                      Input.GetKey(KeyCode.LeftArrow) || Input.GetKey(KeyCode.RightArrow) ||
-                      Input.GetKey(KeyCode.PageUp) || Input.GetKey(KeyCode.PageDown);
-        if (manual)
-            manualTimer = manualHoldTime;
-        else
-            manualTimer -= dt;
-
+        if (dt <= 0) return;
+        float delta = turn * turnSpeed * dt;
+        if (mouse)
+        {
+            delta += Input.GetAxis("Mouse X") * lookSensitivity;
+            pitch = Mathf.Clamp(pitch - Input.GetAxis("Mouse Y") * lookSensitivity, -75, 75);
+        }
+        if (Input.GetKey(KeyCode.R)) pitch = Mathf.MoveTowards(pitch, 0, turnSpeed * dt);
+        yaw = Mathf.Repeat(yaw + delta, 360);
+        Steering = Mathf.MoveTowards(Steering, Mathf.Clamp(delta / (turnSpeed * dt), -1, 1), 5f * dt);
+        Thrust = Mathf.MoveTowards(Thrust, throttle, 4f * dt);
+        float power = Input.GetKey(KeyCode.LeftShift) ? boost : 1f;
+        speed = Mathf.MoveTowards(speed, throttle * maxSpeed * power, acceleration * power * dt);
+        liftSpeed = Mathf.MoveTowards(liftSpeed, lift * verticalSpeed * power, verticalSpeed * 4f * dt);
+        Quaternion rotation = Quaternion.Euler(pitch, yaw, 0);
         Vector3 start = transform.position;
-        Vector3 target = autoPatrol && manualTimer <= 0f ? Patrol(dt) : Manual(dt);
-        target.y = Mathf.Min(target.y, WaterLevel + 0.4f);
-        Vector3 position = EuropaDiveMotion.Move(start, target - start, terrainClearance);
-        transform.SetPositionAndRotation(position, Quaternion.Euler(0f, yaw, 0f));
-        ForwardSpeed = dt > 0f ? Vector3.Dot(position - start, transform.forward) / dt : 0f;
+        Vector3 forward = rotation * Vector3.forward;
+        Vector3 move = (forward * speed + Vector3.up * liftSpeed) * dt;
+        WaterLevel = Shader.GetGlobalFloat(OceanLevel);
+        move.y = Mathf.Min(move.y, WaterLevel + 0.4f - start.y);
+        Vector3 position = EuropaDiveMotion.Move(start, move, terrainClearance);
+        transform.SetPositionAndRotation(position, rotation);
+        ForwardSpeed = Vector3.Dot(position - start, forward) / dt;
         IsUnderwater = position.y < WaterLevel - minDepthBelowSurface;
     }
 
-    float speed;
-
-    Vector3 Patrol(float dt)
+    void OnDisable()
     {
-        speed = Mathf.MoveTowards(speed, patrolSpeed, acceleration * dt);
-        yaw += patrolTurnRate * dt * (patrolSpeed >= 0f ? 1f : -1f);
-
-        Vector3 position = transform.position;
-        Vector3 forward = Quaternion.Euler(0f, yaw, 0f) * Vector3.forward;
-        position += forward * (speed * dt);
-        float targetY = patrolHeight + Mathf.Sin(Time.time * 0.45f + bobPhase) * patrolBob;
-        position.y = Mathf.MoveTowards(position.y, targetY, verticalSpeed * 0.5f * dt);
-        return position;
-    }
-
-    Vector3 Manual(float dt)
-    {
-        float throttle = (Input.GetKey(KeyCode.UpArrow) ? 1f : 0f) - (Input.GetKey(KeyCode.DownArrow) ? 1f : 0f);
-        float steer = (Input.GetKey(KeyCode.RightArrow) ? 1f : 0f) - (Input.GetKey(KeyCode.LeftArrow) ? 1f : 0f);
-        float lift = (Input.GetKey(KeyCode.PageUp) ? 1f : 0f) - (Input.GetKey(KeyCode.PageDown) ? 1f : 0f);
-
-        speed = Mathf.MoveTowards(speed, throttle * maxSpeed, acceleration * dt);
-        yaw += steer * turnSpeed * dt;
-
-        Vector3 position = transform.position;
-        Vector3 forward = Quaternion.Euler(0f, yaw, 0f) * Vector3.forward;
-        position += forward * (speed * dt);
-        position.y += lift * verticalSpeed * dt;
-        if (lift != 0f)
-            patrolHeight = Mathf.Min(position.y, WaterLevel - minDepthBelowSurface);
-        return position;
+        if (Cursor.lockState == CursorLockMode.Locked) Cursor.lockState = CursorLockMode.None;
     }
 }

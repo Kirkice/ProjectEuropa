@@ -2162,9 +2162,9 @@ PrefabInstance:
     m_TransformParent: {fileID: 0}
     m_Modifications:
     - target: {fileID: 9000000000000010, guid: c1a2b3c4d5e6f708192a3b4c5d6e7f02, type: 3}
-      propertyPath: startPitch
-      value: 8
-      objectReference: {fileID: 0}
+      propertyPath: vehicle
+      value: 
+      objectReference: {fileID: 8810000000000000007}
     - target: {fileID: 12685738866083332, guid: c1a2b3c4d5e6f708192a3b4c5d6e7f02, type: 3}
       propertyPath: m_LocalPosition.x
       value: 0
@@ -2313,11 +2313,11 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 9100000000000002, guid: f4e5d6c7b8a94001b2c3d4e5f6a7b508, type: 3}
       propertyPath: m_LocalPosition.z
-      value: -14
+      value: -26
       objectReference: {fileID: 0}
     - target: {fileID: 9100000000000002, guid: f4e5d6c7b8a94001b2c3d4e5f6a7b508, type: 3}
       propertyPath: m_LocalRotation.w
-      value: 1
+      value: 0.9659258
       objectReference: {fileID: 0}
     - target: {fileID: 9100000000000002, guid: f4e5d6c7b8a94001b2c3d4e5f6a7b508, type: 3}
       propertyPath: m_LocalRotation.x
@@ -2325,7 +2325,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 9100000000000002, guid: f4e5d6c7b8a94001b2c3d4e5f6a7b508, type: 3}
       propertyPath: m_LocalRotation.y
-      value: 0
+      value: -0.25881904
       objectReference: {fileID: 0}
     - target: {fileID: 9100000000000002, guid: f4e5d6c7b8a94001b2c3d4e5f6a7b508, type: 3}
       propertyPath: m_LocalRotation.z
@@ -2337,7 +2337,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 9100000000000002, guid: f4e5d6c7b8a94001b2c3d4e5f6a7b508, type: 3}
       propertyPath: m_LocalEulerAnglesHint.y
-      value: 0
+      value: -30
       objectReference: {fileID: 0}
     - target: {fileID: 9100000000000002, guid: f4e5d6c7b8a94001b2c3d4e5f6a7b508, type: 3}
       propertyPath: m_LocalEulerAnglesHint.z
@@ -2353,6 +2353,17 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 9100000000000041, guid: f4e5d6c7b8a94001b2c3d4e5f6a7b508, type: 3}
   m_PrefabInstance: {fileID: 8810000000000000004}
   m_PrefabAsset: {fileID: 0}
+--- !u!114 &8810000000000000007 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 9100000000000003, guid: f4e5d6c7b8a94001b2c3d4e5f6a7b508, type: 3}
+  m_PrefabInstance: {fileID: 8810000000000000004}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f4e5d6c7b8a94001b2c3d4e5f6a7b506, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::EuropaSeaVehicle
 --- !u!1001 &8810000000000000006
 PrefabInstance:
   m_ObjectHideFlags: 0

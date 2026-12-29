@@ -273,8 +273,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b1e2c3d4e5f6478899aabbccddeeff03, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::EuropaSeaCamera
-  moveSpeed: 8
-  boost: 4
-  lookSensitivity: 2.2
-  startYaw: 0
-  startPitch: -8
+  vehicle: {fileID: 0}
+  cabinPrefab: {fileID: 1356802182788231723, guid: 031ae2842163d43cdb9a9d8f83c3aefc, type: 3}
+  pilotFov: 84
+  eye: {x: 0, y: 0.24, z: 0.62}
+  chaseOffset: {x: 2.6, y: 1.75, z: -5.6}

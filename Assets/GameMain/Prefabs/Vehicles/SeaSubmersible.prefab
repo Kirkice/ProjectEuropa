@@ -53,11 +53,9 @@ MonoBehaviour:
   turnSpeed: 65
   verticalSpeed: 2.5
   terrainClearance: 2.35
-  autoPatrol: 1
-  patrolSpeed: 2.2
-  patrolTurnRate: 18
-  patrolBob: 0.6
-  manualHoldTime: 2.5
+  exterior: {fileID: 9070937206702236451}
+  lookSensitivity: 2.2
+  boost: 2
   minDepthBelowSurface: 0.4
 --- !u!114 &9100000000000004
 MonoBehaviour:
