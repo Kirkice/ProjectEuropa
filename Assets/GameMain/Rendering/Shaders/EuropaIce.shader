@@ -47,6 +47,8 @@ Shader "Europa/Ice Shell"
             float4 _JupiterSphere, _JupiterRotation;
             float4 _IceBounds;
             float _JupiterReflection, _RiftDaylight;
+            float4x4 _FloeModel;
+            float4 _FloeSpan;
         CBUFFER_END
         TEXTURE2D(_Banks);
         SAMPLER(sampler_Banks);
@@ -54,6 +56,9 @@ Shader "Europa/Ice Shell"
         #include "Packages/com.unity.render-pipelines.high-definition/Runtime/Lighting/AtmosphericScattering/EuropaMist.hlsl"
         #include "IceSkirt.hlsl"
         #include "EuropaRiftWall.hlsl"
+        // Match the sea ice cap geometry in all passes, including the waterline capture.
+        static const float _SnowDepth = 0.34, _SnowScale = 0.38, _SnowCoverage = 0.9;
+        #include "EuropaFloeMotion.hlsl"
 
         ENDHLSL
 
@@ -66,11 +71,23 @@ Shader "Europa/Ice Shell"
             HLSLPROGRAM
             #pragma vertex DepthVertex
             #pragma fragment DepthFragment
-            float4 DepthVertex(float3 positionOS : POSITION) : SV_POSITION
+            float4 DepthVertex(FloeInput i) : SV_POSITION
             {
-                return TransformWorldToHClip(TransformObjectToWorld(positionOS));
+                if (_FloeSpan.y > 0) return FloePose(i).positionCS;
+                return TransformWorldToHClip(TransformObjectToWorld(i.position));
             }
             void DepthFragment() {}
+            ENDHLSL
+        }
+
+        Pass
+        {
+            Name "IceThickness"
+            Tags { "LightMode"="IceThickness" }
+            Cull Off ZWrite Off ZTest Always Blend One One BlendOp Max
+            HLSLPROGRAM
+            #pragma vertex Top
+            #pragma fragment Height
             ENDHLSL
         }
 
@@ -83,9 +100,7 @@ Shader "Europa/Ice Shell"
             HLSLPROGRAM
             #pragma vertex Mirror
             #pragma fragment MirrorIce
-            float4x4 _MirrorObjectToWorld, _FloeVP;
-            float4 _OceanFogSunParams;
-            float _OceanWaterLevel;
+            float4x4 _MirrorObjectToWorld;
             TEXTURE2D(_Strata);
             SAMPLER(sampler_Strata);
             struct MirrorVertex
@@ -95,13 +110,24 @@ Shader "Europa/Ice Shell"
                 float3 normal : TEXCOORD1;
                 float2 visibility : TEXCOORD2;
             };
-            MirrorVertex Mirror(float3 p : POSITION, float3 n : NORMAL, float4 relief : COLOR)
+            MirrorVertex Mirror(FloeInput i, float4 relief : COLOR)
             {
                 MirrorVertex o;
-                float3 world = mul(_MirrorObjectToWorld, float4(p,1)).xyz;
+                float3 world;
+                if (_FloeSpan.y > 0)
+                {
+                    FloeVertex f = FloePose(i);
+                    world = f.p;
+                    o.normal = normalize(f.normal);
+                    o.visibility = float2(1, f.snow.z);
+                }
+                else
+                {
+                    world = mul(_MirrorObjectToWorld, float4(i.position,1)).xyz;
+                    o.normal = normalize(mul((float3x3)_MirrorObjectToWorld, i.normal));
+                    o.visibility = relief.rg;
+                }
                 o.world = world;
-                o.normal = normalize(mul((float3x3)_MirrorObjectToWorld, n));
-                o.visibility = relief.rg;
                 world.y = 2 * _OceanWaterLevel - world.y;
                 o.positionCS = mul(_FloeVP, float4(world,1));
                 return o;
@@ -113,6 +139,13 @@ Shader "Europa/Ice Shell"
                 float2 uv = float2(abs(n.x) > abs(n.z) ? i.world.z : i.world.x, i.world.y);
                 float grain = SAMPLE_TEXTURE2D(_Strata, sampler_Strata, uv * _DetailScale * 0.04).g;
                 float direct = saturate(dot(n, _OceanFogSunParams.xyz)) * i.visibility.x;
+                if (_FloeSpan.y > 0)
+                {
+                    clip(i.world.y - _OceanWaterLevel - WaterHeight(i.world.xz));
+                    float weight = 1 - smoothstep(125, 230, distance(i.world, _FloeEye.xyz));
+                    float3 cap = lerp(_DeepIce.rgb, _Rime.rgb, saturate(n.y + grain * _SnowCover + i.visibility.y));
+                    return float4(cap * (0.35 + 0.7 * direct) * weight, weight);
+                }
                 if (i.world.y < _SeaRiftSpan.y + 1.0 / _SeaRiftSpan.z)
                     return float4(RiftWall(i.world, n, _OceanFogSunParams.xyz), 1);
                 float3 ice = lerp(_DeepIce.rgb, _Rime.rgb, saturate(n.y + 0.38 * grain));
@@ -214,22 +247,37 @@ Shader "Europa/Ice Shell"
                 float3 normalWS : TEXCOORD1;
                 // RG: solar and cavity visibility. B: broken face. A: plate layer or terrain depth.
                 float4 relief : COLOR;
+                float4 icePosition : TEXCOORD2; // local metres, snow support
             };
 
-            Varyings Vert(float3 positionOS : POSITION, float3 normalOS : NORMAL, float4 relief : COLOR)
+            Varyings Vert(FloeInput i, float4 relief : COLOR)
             {
                 Varyings o;
-                o.positionRWS = TransformObjectToWorld(positionOS);
+                if (_FloeSpan.y > 0)
+                {
+                    FloeVertex f = FloePose(i);
+                    o.positionRWS = GetCameraRelativePositionWS(f.p);
+                    o.positionCS = f.positionCS;
+                    o.normalWS = normalize(f.normal);
+                    o.relief = float4(1, 1, 0, 0);
+                    // Keep the fracture field attached to the ice as it drifts and pitches.
+                    o.icePosition = float4(f.snow.x, i.position.y * _FloeSpan.w, f.snow.y, f.snow.z);
+                    return o;
+                }
+                o.positionRWS = TransformObjectToWorld(i.position);
                 o.relief = relief;
                 o.positionCS = TransformWorldToHClip(o.positionRWS);
-                o.normalWS = TransformObjectToWorldNormal(normalOS);
+                o.normalWS = TransformObjectToWorldNormal(i.normal);
+                o.icePosition = 0;
                 return o;
             }
 
             float4 Frag(Varyings i) : SV_Target
             {
                 float3 V = GetWorldSpaceNormalizeViewDir(i.positionRWS);
-                float3 world = GetAbsolutePositionWS(i.positionRWS);
+                bool floating = _FloeSpan.y > 0;
+                float3 position = GetAbsolutePositionWS(i.positionRWS);
+                float3 world = floating ? i.icePosition.xyz : position;
                 float2 p = world.xz;
                 float distanceToEye = distance(GetCurrentViewPosition(), i.positionRWS);
                 float3 face = SafeNormalize(i.normalWS);
@@ -280,7 +328,7 @@ Shader "Europa/Ice Shell"
                 shelf.x += .24 * shelf.y + .25 * (shell.a - .5);
                 float scour = (1 - smoothstep(.18, 1.15, dot(shelf,shelf))) * smoothstep(.64,.93,face.y);
                 float packed = smoothstep(.43,.78,detail.a + .25 * detail.b + .18 * (shell.b - .5));
-                float blueIce = scour * (.96 - .69 * packed);
+                float blueIce = floating ? 0 : scour * (.96 - .69 * packed);
                 frost *= 1 - .78 * blueIce;
                 salts *= 1 - .86 * blueIce;
 
@@ -307,6 +355,16 @@ Shader "Europa/Ice Shell"
                 float chipped = smoothstep(0.12, 0.48, 1.0 - face.y) * (1.0 - wall);
                 snow = max(snow, chipped * smoothstep(0.20, 0.56, detail.a + 0.25 * detail.b));
                 snow *= 1 - blueIce;
+                float waterline = 0;
+                if (floating)
+                {
+                    waterline = position.y - _OceanWaterLevel - WaterHeight(position.xz);
+                    // Let wind-packed snow collect on supported ledges, leaving
+                    // steep faces, deep fissures and the wave-washed rim exposed.
+                    float deposit = i.icePosition.w + .32 * (detail.a - .4) + .2 * (bank.a - .5);
+                    float cap = smoothstep(.12, .61, deposit) * smoothstep(.25, .78, face.y);
+                    snow = max(snow, cap * (1 - .65 * fissure)) * smoothstep(.04, .27, waterline);
+                }
                 float clearIce = (1.0 - snow) * (1.0 - saturate(frost + 0.65 * salts + fissure));
                 float polish = clearIce * (1.0 - hoar) * (1.0 - exposed);
                 float2 facets = (grain + 0.55 * micro) * _CrystalSlope * (1.0 - 0.48 * polish);
@@ -362,6 +420,12 @@ Shader "Europa/Ice Shell"
                 float rough = lerp(0.13 + frost * frost * 0.32 + fissure * 0.25 + salts * 0.14, 0.88, snow);
                 rough = lerp(rough, 0.22 + 0.43 * hoar, exposed);
                 rough = lerp(rough, 0.115, polish);
+                if (floating)
+                {
+                    float wet = 1 - smoothstep(.025, .29, waterline);
+                    rough = lerp(rough, .12, wet);
+                    base *= 1 - .4 * wet;
+                }
                 float alpha = rough * rough;
                 float a2 = alpha * alpha;
                 float denom = 1.0 + (a2 - 1.0) * NoH * NoH;
@@ -377,6 +441,27 @@ Shader "Europa/Ice Shell"
                 float3 diffuse = base * (float3(0.055, 0.085, 0.14) + sun * (0.055 + 0.46 * NoL));
                 // Diffuse multiple scattering in snow fills the blue shadows between ridges.
                 float3 powder = snowAlbedo * (float3(0.14, 0.19, 0.27) + sun * (0.16 + 0.84 * NoL));
+                // Sea uses its own sky and submerged lighting, not the landing site's
+                // Jupiter bounce, rover imprints or terrain skirt.
+                if (floating)
+                {
+                    float3 reflection = OceanSky(reflect(-V, N));
+                    float3 cap = lerp(lerp(diffuse, reflection, rim) + glint, powder, snow);
+                    float2 field = FloeUV(position.xz);
+                    float4 span = SAMPLE_TEXTURE2D_LOD(_FloeHeights, s_linear_clamp_sampler, field, 0);
+                    float coverage = max(span.b, span.a);
+                    float column = max(0, (span.x + span.y) / max(.001, coverage) - 64);
+                    float trust = smoothstep(.1, .92, coverage) * FloeWeight(field);
+                    float width = lerp(1.4, column, _FloeField.z > 0 ? trust : 0);
+                    float back = saturate(dot(-V, L));
+                    float3 glow = exp(-float3(2.6,.61,.38) * (.2 + width)) * _Transmission
+                                * (.052 + .18 * back * back + .085 * rim) * (1 - snow) * sun;
+                    cap += glow;
+                    if (waterline < .05)
+                        cap = lerp(OceanShadeSurface(base, glow, position, N, rough, .9, 1, false, 0, 0, false),
+                                   cap, smoothstep(-.05, .05, waterline));
+                    return float4(cap, 1);
+                }
                 float3 center = _JupiterSphere.xyz - world;
                 float facing = saturate(0.16 + 0.84 * dot(N, SafeNormalize(center)));
                 float3 bounce = lerp(base, snowAlbedo, snow) * facing * (0.11 + 0.16 * exposed);
@@ -444,8 +529,6 @@ Shader "Europa/Ice Shell"
                 float edge = 1.0 - smoothstep(20, 44, min(margin.x, margin.y));
                 if (edge > 0)
                     ice = lerp(ice, IceSkirt(p, distanceToEye, horizon), edge);
-                if (_RiftDaylight > 0)
-                    ice = RiftMist(ice, world);
                 return float4(ice, 1);
             }
             ENDHLSL

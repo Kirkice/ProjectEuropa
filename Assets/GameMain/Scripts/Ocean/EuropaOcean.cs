@@ -13,7 +13,6 @@ public sealed class EuropaOcean : MonoBehaviour
     [SerializeField] float meshSize = 2000f;
     [SerializeField] bool followCamera = true;
     [SerializeField] Camera targetCamera;
-    [SerializeField] MeshRenderer jupiter;
     [SerializeField] MeshRenderer riftSurface;
 
     [SerializeField] Transform diveLight;
@@ -49,10 +48,6 @@ public sealed class EuropaOcean : MonoBehaviour
     [SerializeField] float foamScale = 6f;
     [SerializeField] float foamAmountMultiplier = 5f;
     [SerializeField] float subSurfaceFoamScale = 30f;
-
-    [Header("Rift atmosphere")]
-    [SerializeField, Range(0f, 2f)] float surfaceScattering = 1f;
-    [SerializeField, Range(0f, 1f)] float seaMist = 0.64f;
 
     [Header("Water illumination")]
     [SerializeField] float waterTransmission = 0.7f;
@@ -122,12 +117,10 @@ public sealed class EuropaOcean : MonoBehaviour
     void OnEnable()
     {
         Initialize();
-        RenderPipelineManager.beginCameraRendering += DrawIce;
     }
 
     void OnDisable()
     {
-        RenderPipelineManager.beginCameraRendering -= DrawIce;
         Release();
     }
 
@@ -168,7 +161,7 @@ public sealed class EuropaOcean : MonoBehaviour
         Clear(foamRT[1]);
         foamIndex = 0;
         iceFloes = new EuropaIceFloes(gameObject.scene, waterLevel);
-        iceFloes.SetEnvironment(jupiter, riftSurface);
+        iceFloes.SetRift(riftSurface);
 
         mesh = EuropaOceanGrid.Build(meshResolution, meshSize);
         meshFilter = GetComponent<MeshFilter>();
@@ -328,7 +321,6 @@ public sealed class EuropaOcean : MonoBehaviour
     void PushFogGlobals()
     {
         Shader.SetGlobalFloat("_OceanWaterLevel", waterLevel);
-        Shader.SetGlobalVector("_OceanAir", new Vector4(surfaceScattering, seaMist, waterLevel, 0));
         Shader.SetGlobalFloat("_OceanShaftStrength", shaftStrength);
         float frame = time * 25f;
         int index = Mathf.FloorToInt(frame);
@@ -342,11 +334,7 @@ public sealed class EuropaOcean : MonoBehaviour
         Light sun = RenderSettings.sun;
         Vector3 sunDir = sun ? -sun.transform.forward : new Vector3(0.32f, 0.43f, 0.85f).normalized;
         Shader.SetGlobalVector("_OceanFogSunParams", new Vector4(sunDir.x, sunDir.y, sunDir.z, scatteringPhase));
-        // Underwater radiance is calibrated to the expedition sun (130 klux).
-        // Keep its spectral tint, but follow the same light as the HDRP sky.
         Color direct = sunColor.linear * sunIntensity;
-        if (sun)
-            direct *= sun.color.linear * (sun.isActiveAndEnabled ? sun.intensity / 130000f : 0f);
         Shader.SetGlobalVector("_OceanFogLightColor", new Vector4(direct.r, direct.g, direct.b, sunAttenuation));
         Shader.SetGlobalVector("_OceanFogAmbientColor", ambientColor.linear * ambientIntensity);
         if (diveLight && diveLight.gameObject.activeInHierarchy && diveLight.position.y < waterLevel)
@@ -377,15 +365,8 @@ public sealed class EuropaOcean : MonoBehaviour
         terrain?.Draw(cam);
         treeSpires.Draw(cam, time);
         shoals.Draw(cam, time);
-        snow?.Draw(cam, waterLevel, time);
-    }
-
-    // Each view needs its own mirrored projection and waterline footprint.
-    void DrawIce(ScriptableRenderContext context, Camera cam)
-    {
-        if (!initialized) return;
-        if (cam.cameraType != CameraType.SceneView && cam != (targetCamera ? targetCamera : Camera.main)) return;
         iceFloes.Draw(cam, time, displacementRT, patchLength);
+        snow?.Draw(cam, waterLevel, time);
     }
 
     void Release()

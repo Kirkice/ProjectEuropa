@@ -61,10 +61,15 @@ Shader "Hidden/Europa/Waterscape Fog"
                 float3 direction = normalize(ray);
 
                 if (sky)
+                {
+                    // Uncovered pixels beyond the grid meet the same horizon as the water.
+                    if (cameraAbs.y >= _OceanWaterLevel)
+                        return float4(OceanSky(direction), 1.0);
                     return float4(OceanWaterRay(0.0, cameraAbs, direction, 560.0) + OceanShafts(uv, 560), 1.0);
+                }
                 float3 color = CustomPassLoadCameraColor(pixel, 0.0);
                 float metres = length(ray);
-                [branch] if (metres < 22.0)
+                [branch] if (cameraAbs.y < _OceanWaterLevel && metres < 22.0)
                 {
                     float contact = ReefContact(int2(pixel), LinearEyeDepth(rawDepth, _ZBufferParams));
                     float nearWeight = 1.0 - smoothstep(12.0, 22.0, metres);

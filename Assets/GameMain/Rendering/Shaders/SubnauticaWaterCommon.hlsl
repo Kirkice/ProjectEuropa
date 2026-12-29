@@ -42,7 +42,6 @@ float3 OceanShafts(float2 uv, float metres)
 // Camera-local ice field in absolute XZ. The mip chain widens the penumbra
 // with depth. Project along the refracted sun ray, not the camera ray.
 float4 _FloeField; // centre XZ, inverse width (0 when inactive), unused
-float4 _FloeEye;   // wave field origin, inverse wave patch size in metres
 TEXTURE2D(_FloeHeights); // 32 + top, 32 - bottom, above-wave coverage, below-wave coverage
 
 float2 FloeUV(float2 p)
@@ -116,6 +115,22 @@ float IceSunlight(float3 p)
 float4 _OceanExtinction[4];
 float4 _OceanScattering[4];
 float4 _OceanEmission[4];
+
+float3 OceanSky(float3 dir, float sunDisk = 1.0)
+{
+    float h = saturate(dir.y);
+    float facing = saturate(dot(dir, _OceanFogSunParams.xyz));
+    float3 sky = lerp(float3(0.39,0.55,0.77), float3(0.055,0.14,0.36), sqrt(h));
+    float3 sun = _OceanFogLightColor.rgb * 0.033;
+    return sky + sun * (0.16 * pow(facing, 5.0) + 0.52 * pow(facing, 38.0)
+                      + sunDisk * 2.0 * pow(facing, 1600.0));
+}
+
+float3 OceanAerial(float3 color, float3 dir, float metres)
+{
+    float3 horizon = OceanSky(normalize(float3(dir.x, 0.001, dir.z)));
+    return lerp(horizon, color, exp(-0.0058 * metres));
+}
 
 struct OceanMedium
 {
@@ -231,7 +246,8 @@ float MarineHighlight(float3 N, float3 L, float3 V, float roughness)
 // Opaque passes supply material normals and shade once, before the color pyramid.
 // Emission escapes surface lighting, but travels through water just like reflected light.
 float3 OceanShadeSurface(float3 albedo, float3 emission, float3 p, float3 normal, float roughness, float ao,
-                         float skyVisibility = 1.0, bool marine = false, float transmission = 0.0, float sheen = 0.0)
+                         float skyVisibility = 1.0, bool marine = false, float transmission = 0.0, float sheen = 0.0,
+                         bool reefLighting = true)
 {
     float depth = max(0.0, _OceanWaterLevel - p.y);
     float3 sun = UnderwaterSun();
@@ -248,7 +264,7 @@ float3 OceanShadeSurface(float3 albedo, float3 emission, float3 p, float3 normal
     float reflectedSky = saturate(reflect(-view, normal).y * 0.8 + 0.34);
     float3 skylight = ambient * reflectedSky * (0.018 + 0.46 * grazing * grazing * grazing)
                     * (1.0 - 0.65 * roughness);
-    float3 local = ReefIrradiance(p, normal, ao);
+    float3 local = reefLighting ? ReefIrradiance(p, normal, ao) : 0;
     float3 L = SafeNormalize(_OceanLamp.xyz - p);
     float3 lamp = 3.0 * OceanLampColor * OceanLampIntensity(p);
     if (marine)
@@ -363,10 +379,9 @@ float3 EuropaOceanFog(float3 color, float3 dir, float distanceToHit, float3 eye)
 {
     float height = eye.y - _OceanWaterLevel;
     float crossing = -height / (abs(dir.y) > 1e-6 ? dir.y : 1e-6);
-    // Transparent receivers (vent plumes, bubbles and jellyfish) may be seen
-    // from either side. Integrate only the submerged segment of the ray.
     float entry = height > 0.0 ? (dir.y < 0.0 ? min(crossing, distanceToHit) : distanceToHit) : 0.0;
     float exitDist = height <= 0.0 && dir.y > 0.0 ? min(crossing, distanceToHit) : distanceToHit;
-    return OceanWaterRay(color, eye + dir * entry, dir, exitDist - entry);
+    color = OceanWaterRay(color, eye + dir * entry, dir, exitDist - entry);
+    return entry > 0.0 ? OceanAerial(color, dir, entry) : color;
 }
 #endif

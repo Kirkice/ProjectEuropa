@@ -24,8 +24,6 @@ Shader "Europa/Ice Floe"
         #include "Packages/com.unity.render-pipelines.core/ShaderLibrary/Common.hlsl"
         #include "Packages/com.unity.render-pipelines.core/ShaderLibrary/Packing.hlsl"
         #include "Packages/com.unity.render-pipelines.high-definition/Runtime/ShaderLibrary/ShaderVariables.hlsl"
-        #include "SubnauticaWaterCommon.hlsl"
-        #include "Packages/com.unity.render-pipelines.high-definition/Runtime/Lighting/AtmosphericScattering/EuropaMist.hlsl"
         #include "EuropaRiftWall.hlsl"
 
         CBUFFER_START(UnityPerMaterial)
@@ -34,94 +32,12 @@ Shader "Europa/Ice Floe"
             float4x4 _FloeModel;
             float4 _FloeSpan; // baseline radius, mobility, seed, uniform scale
         CBUFFER_END
-        float4x4 _FloeVP;
-        TEXTURE2D(_FloeWaves);
+        #include "EuropaFloeMotion.hlsl"
         TEXTURE2D(_MainTex); SAMPLER(sampler_MainTex);
         TEXTURE2D(_BumpMap); SAMPLER(sampler_BumpMap);
         TEXTURE2D(_SpecTex); SAMPLER(sampler_SpecTex);
 
-        float Hash21(float2 p)
-        {
-            p = frac(p * float2(123.34, 456.21));
-            p += dot(p, p + 45.32);
-            return frac(p.x * p.y);
-        }
-
-        float Noise(float2 p)
-        {
-            float2 c = floor(p), f = frac(p);
-            f = f * f * (3.0 - 2.0 * f);
-            return lerp(lerp(Hash21(c), Hash21(c + float2(1,0)), f.x),
-                        lerp(Hash21(c + float2(0,1)), Hash21(c + 1), f.x), f.y);
-        }
-
-        float3 Wave(float2 xz)
-        {
-            float range = distance(xz, _FloeEye.xz);
-            float2 slope;
-            return OceanSwell(xz, range, slope)
-                 + OceanChop(TEXTURE2D_ARGS(_FloeWaves, s_linear_repeat_sampler), xz * _FloeEye.w, range);
-        }
-
-        float WaterHeight(float2 xz)
-        {
-            // Undo horizontal displacement before sampling the local crest.
-            return Wave(xz - Wave(xz).xz).y;
-        }
-
-        // Shortest rotation from world up to the sampled normal, without shear.
-        float3 Tilt(float3 v, float3 up)
-        {
-            float3 axis = float3(up.z, 0, -up.x);
-            float3 turn = cross(axis, v);
-            return v + turn + cross(axis, turn) / (1 + up.y);
-        }
-
-        struct Attributes
-        {
-            float3 position : POSITION;
-            float3 normal : NORMAL;
-            float4 tangent : TANGENT;
-            float2 uv : TEXCOORD0;
-            float2 support : TEXCOORD1;
-        };
-        struct Varyings
-        {
-            float4 positionCS : SV_POSITION;
-            float3 p : TEXCOORD0;
-            float3 normal : TEXCOORD1;
-            float4 tangent : TEXCOORD2;
-            float2 uv : TEXCOORD3;
-            float3 snow : TEXCOORD4;
-        };
-
-        Varyings Pose(Attributes i)
-        {
-            float3 anchor = _FloeModel._m03_m13_m23;
-            float2 dx = float2(_FloeSpan.x, 0);
-            float west = Wave(anchor.xz - dx).y, east = Wave(anchor.xz + dx).y;
-            float south = Wave(anchor.xz - dx.yx).y, north = Wave(anchor.xz + dx.yx).y;
-            float3 motion = Wave(anchor.xz);
-            motion.y = lerp((west + east + south + north) * 0.25, motion.y, 0.36);
-            motion *= _FloeSpan.y;
-            float3 up = normalize(float3((west-east) * _FloeSpan.y, 2 * dx.x, (south-north) * _FloeSpan.y));
-            float3 relative = mul((float3x3)_FloeModel, i.position);
-            float2 q = i.position.xz * _FloeSpan.w + _FloeSpan.z;
-            float drift = Noise(q * _SnowScale * float2(0.63,1.36));
-            float snow = smoothstep(0.23, 0.91, i.support.x + 0.22 * i.support.y + 0.45 * (drift - 0.5))
-                       * smoothstep(-0.05, 0.45, anchor.y + relative.y - _OceanWaterLevel) * _SnowCoverage;
-            relative.y += _SnowDepth * snow * (0.44 + 1.08 * drift);
-            Varyings o;
-            o.p = anchor + motion + Tilt(relative, up);
-            o.positionCS = TransformWorldToHClip(GetCameraRelativePositionWS(o.p));
-            o.normal = Tilt(mul((float3x3)_FloeModel, i.normal), up);
-            o.tangent = float4(Tilt(mul((float3x3)_FloeModel, i.tangent.xyz), up), i.tangent.w);
-            o.uv = i.uv;
-            o.snow = float3(q, snow);
-            return o;
-        }
-
-        float3 ShadeIce(Varyings i, float3 eye, float waterline, bool mirror)
+        float3 ShadeIce(FloeVertex i, float3 eye, float waterline, bool mirror)
         {
             float3 face = normalize(i.normal);
             float3 V = SafeNormalize(eye - i.p);
@@ -169,8 +85,7 @@ Shader "Europa/Ice Floe"
 
             float3 ambient = lerp(_AmbientGround.rgb, _AmbientSky.rgb, N.y * 0.5 + 0.5);
             float3 reflected = reflect(-V, N);
-            float3 sky = mirror ? _AmbientSky.rgb : SampleSkyTexture(reflected, rough * 6, 0).rgb * GetCurrentExposureMultiplier();
-            float3 env = lerp(float3(0.018,0.095,0.145), sky, smoothstep(-0.14,0.19,reflected.y));
+            float3 env = lerp(float3(0.018,0.095,0.145), OceanSky(reflected), smoothstep(-0.14,0.19,reflected.y));
             float3 f0 = 0.028 + float3(0.0, spec.g, spec.b) * 0.047;
             float3 F = f0 + (1 - f0) * edge;
             float3 color = albedo * (ambient * (0.84 + snow * 0.35) + sun * (INV_PI * nl));
@@ -188,7 +103,7 @@ Shader "Europa/Ice Floe"
             Tags { "LightMode"="DepthForwardOnly" }
             ColorMask 0 ZWrite On
             HLSLPROGRAM
-            #pragma vertex Pose
+            #pragma vertex FloePose
             #pragma fragment Depth
             void Depth() {}
             ENDHLSL
@@ -199,15 +114,12 @@ Shader "Europa/Ice Floe"
             Tags { "LightMode"="ForwardOnly" }
             ZTest Equal ZWrite Off
             HLSLPROGRAM
-            #pragma vertex Pose
+            #pragma vertex FloePose
             #pragma fragment Frag
-            float4 Frag(Varyings i) : SV_Target
+            float4 Frag(FloeVertex i) : SV_Target
             {
                 float waterline = i.p.y - _OceanWaterLevel - WaterHeight(i.p.xz);
-                float3 color = ShadeIce(i, _WorldSpaceCameraPos.xyz, waterline, false);
-                float3 specular = 0;
-                ApplyEuropaSurfaceMist(GetCameraRelativePositionWS(i.p), GetCurrentExposureMultiplier(), color, specular);
-                return float4(RiftMist(color, i.p), 1);
+                return float4(ShadeIce(i, _WorldSpaceCameraPos.xyz, waterline, false), 1);
             }
             ENDHLSL
         }
@@ -219,24 +131,6 @@ Shader "Europa/Ice Floe"
             HLSLPROGRAM
             #pragma vertex Top
             #pragma fragment Height
-            Varyings Top(Attributes i)
-            {
-                Varyings o = Pose(i);
-                float2 pos = FloeUV(o.p.xz) * 2 - 1;
-                #if UNITY_UV_STARTS_AT_TOP
-                    pos.y = -pos.y;
-                #endif
-                o.positionCS = float4(pos,0.5,1);
-                return o;
-            }
-            float4 Height(Varyings i) : SV_Target
-            {
-                float y = i.p.y - _OceanWaterLevel;
-                float h = y - WaterHeight(i.p.xz);
-                // Max blending over both sides records the upper/lower surfaces
-                // and how far each extends across the local wave in one draw.
-                return float4(32 + y, 32 - y, smoothstep(-0.14,0,h), smoothstep(-0.14,0,-h));
-            }
             ENDHLSL
         }
         Pass
@@ -247,15 +141,15 @@ Shader "Europa/Ice Floe"
             HLSLPROGRAM
             #pragma vertex Mirror
             #pragma fragment ReflectIce
-            Varyings Mirror(Attributes i)
+            FloeVertex Mirror(FloeInput i)
             {
-                Varyings o = Pose(i);
+                FloeVertex o = FloePose(i);
                 float3 p = o.p;
                 p.y = 2 * _OceanWaterLevel - p.y;
                 o.positionCS = mul(_FloeVP, float4(p,1));
                 return o;
             }
-            float4 ReflectIce(Varyings i) : SV_Target
+            float4 ReflectIce(FloeVertex i) : SV_Target
             {
                 float waterline = i.p.y - _OceanWaterLevel - WaterHeight(i.p.xz);
                 clip(waterline);

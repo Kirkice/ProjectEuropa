@@ -14,20 +14,15 @@ public sealed class EuropaIceFloes : IDisposable
     readonly CommandBuffer capture;
     Material captureMaterial;
     int heightPass, mirrorPass;
-    MeshRenderer planet, cliff;
+    MeshRenderer cliff;
     MaterialPropertyBlock originalProperties;
-    int planetPass, cliffPass;
+    int cliffPass;
 
-    internal void SetEnvironment(MeshRenderer jupiter, MeshRenderer rift)
+    internal void SetRift(MeshRenderer surface)
     {
-        planet = jupiter;
-        cliff = rift;
-        if (planet) planetPass = planet.sharedMaterial.FindPass("IceMirror");
-        if (!cliff) return;
+        if (!surface) return;
+        cliff = surface;
         cliffPass = cliff.sharedMaterial.FindPass("IceMirror");
-
-        // IceLand's outer skirt is a blend into distant terrain cards. The
-        // freestanding Sea rift has no cards, and its scale is scene-authored.
         if (cliff.HasPropertyBlock())
         {
             originalProperties = new MaterialPropertyBlock();
@@ -37,18 +32,11 @@ public sealed class EuropaIceFloes : IDisposable
         cliff.GetPropertyBlock(properties);
         var b = cliff.bounds;
         properties.SetFloat("_RiftDaylight", 1f);
+        // Keep IceLand's terrain skirt outside the freestanding ice walls.
+        properties.SetVector("_IceBounds", new Vector4(b.min.x - 50, b.min.z - 50, b.max.x + 50, b.max.z + 50));
+        cliff.SetPropertyBlock(properties);
         Shader.SetGlobalTexture("_SeaRiftStrata", cliff.sharedMaterial.GetTexture("_Strata"));
         Shader.SetGlobalVector("_SeaRiftSpan", new Vector4(level, b.min.y, 4f / b.size.y, 0));
-        properties.SetVector("_IceBounds", new Vector4(b.min.x - 50, b.min.z - 50, b.max.x + 50, b.max.z + 50));
-        if (planet)
-        {
-            var t = planet.transform;
-            var p = t.position;
-            var q = t.rotation;
-            properties.SetVector("_JupiterSphere", new Vector4(p.x, p.y, p.z, t.lossyScale.x * .48f));
-            properties.SetVector("_JupiterRotation", new Vector4(q.x, q.y, q.z, q.w));
-        }
-        cliff.SetPropertyBlock(properties);
     }
 
     public EuropaIceFloes(Scene scene, float waterLevel)
@@ -95,7 +83,7 @@ public sealed class EuropaIceFloes : IDisposable
         foreach (var floe in EuropaIceFloe.Active)
         {
             if (floe.gameObject.scene != scene || !floe.Surface.enabled) continue;
-            if (!floe.Anchored || !Application.isPlaying) floe.UpdatePose(time);
+            floe.UpdatePose(time);
             var position = floe.Position;
             if (footprint && Mathf.Max(Mathf.Abs(position.x - cx), Mathf.Abs(position.z - cz)) < FieldSize * 0.5f + floe.Radius + 1f)
                 Capture(floe.Surface, false);
@@ -104,27 +92,22 @@ public sealed class EuropaIceFloes : IDisposable
 
         if (reflect)
         {
-            // Mirror the sky proxy first; the opaque rift and nearby floes occlude it.
+            // Reflect only ice, not the ocean or the scene camera's post-processing.
             Matrix4x4 vp = GL.GetGPUProjectionMatrix(cam.nonJitteredProjectionMatrix, true) * cam.worldToCameraMatrix;
             Shader.SetGlobalMatrix("_FloeVP", vp);
             capture.SetRenderTarget(mirror);
             capture.ClearRenderTarget(true, true, Color.clear);
-            Mirror(planet, planetPass);
-            Mirror(cliff, cliffPass);
+            if (cliff && cliff.enabled && cliff.gameObject.activeInHierarchy && cliffPass >= 0)
+            {
+                capture.SetGlobalMatrix("_MirrorObjectToWorld", cliff.localToWorldMatrix);
+                capture.DrawRenderer(cliff, cliff.sharedMaterial, 0, cliffPass);
+            }
             foreach (var floe in EuropaIceFloe.Active)
                 if (floe.gameObject.scene == scene && floe.Surface.enabled &&
                     (floe.Anchored || (floe.Position - eye).sqrMagnitude < 260f * 260f))
                     Capture(floe.Surface, true);
         }
         Graphics.ExecuteCommandBuffer(capture);
-    }
-
-    void Mirror(MeshRenderer renderer, int pass)
-    {
-        if (!renderer || !renderer.enabled || !renderer.gameObject.activeInHierarchy || pass < 0) return;
-        capture.SetGlobalMatrix("_MirrorObjectToWorld", renderer.localToWorldMatrix);
-        capture.SetGlobalMatrix("_MirrorWorldToObject", renderer.worldToLocalMatrix);
-        capture.DrawRenderer(renderer, renderer.sharedMaterial, 0, pass);
     }
 
     void Capture(MeshRenderer surface, bool reflection)
